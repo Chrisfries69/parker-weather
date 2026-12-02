@@ -8,6 +8,22 @@ Static site, no build step, no API keys. Files in this folder go in the root of 
 
 All paths are relative, so it also works from a project subpath like `https://USER.github.io/REPO/`.
 
-Data, fetched in the browser on load, on Refresh, and every 10 minutes: api.weather.gov (points, forecast, forecastHourly, active alerts), Open-Meteo forecast, Open-Meteo air quality. Radar: Windy embed and the NWS KFTG loop GIF.
+Fetched in the browser on load, on Refresh, and every 10 minutes (imagery more often):
+
+- National Weather Service (api.weather.gov): forecast, hourly, alerts, Area Forecast Discussion, airport observations, and the local WFO radar loop (Parker: BOU / KAPA / KFTG; Omaha: OAX / KOMA / KOAX)
+- Iowa Environmental Mesonet: hourly liquid precip from the city’s ASOS (KAPA Centennial or KOMA Eppley)
+- CoCoRaHS daily gauges near the selected city via RCC ACIS
+- Open-Meteo: current conditions, hourly and 10-day forecast, past accumulation (labeled estimated), multi-model comparison, sun/moon, air quality and pollen
+- RainViewer: animated radar tiles on a zoomable map
+- NOAA NESDIS STAR: GOES-19 (East) GeoColor, IR, and water-vapor stills animated in the page
+- NCEP WPC and SPC: published outlook graphics
+- CDOT COtrip public 511 API (`api-511x-co.carsprogram.org`, keyless, CORS `*`, the same GeoJSON the official COtrip map uses): road reports and cameras near Parker. The documented developer API at `data.cotrip.org` needs a free key and is not used.
+- Nebraska 511 official GraphQL (`https://new.511.nebraska.gov/api/graphql`, keyless, CORS `*` on GET): winter conditions, incidents, closures, and roadwork near Omaha
+- Official CDOT camera stills from the COtrip catalog (and COtrip snapshot stills for cameras that only publish a live video stream) and official NDOT stills from the HighwayCamerasDOT ArcGIS service (`giscat.ne.gov`, CORS-enabled)
+- FAA NAS Status and ASWS: public and keyless, but no CORS, so the page links the official FAA status pages for DEN and OMA instead of inventing a delay number
+
+A dash means a source failed or did not report a value. Zero is only shown when the source reported zero.
+
+Locations: Parker, Colorado (default) and Omaha, Nebraska. Switch with the tabs at the top, or open `?loc=omaha` / `?loc=parker`. The last city is remembered in localStorage. Times display in the active city’s zone (MT or CT).
 
 iPhone/iPad: open the URL in Safari, Share, Add to Home Screen. It opens full screen.

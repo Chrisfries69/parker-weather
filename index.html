@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Parker Weather</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Live weather for Parker, Colorado: NWS and Open-Meteo forecasts, alerts, radar, sunrise and sunset.">
+<meta name="description" content="Live weather for Parker, Colorado and Omaha, Nebraska: animated radar and GOES satellite, measured precipitation, road conditions, airport delay links, NWS and Open-Meteo forecasts, alerts, and models.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b0d12">
 <meta name="color-scheme" content="dark">
@@ -16,6 +16,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
 <style>
 html{background:#0b0d12;-webkit-text-size-adjust:100%}
 body{margin:0;background:#0b0d12}
@@ -100,20 +103,183 @@ body{margin:0;background:#0b0d12}
 .pkwx .na-t{color:var(--mu);font-style:italic}
 .pkwx .foot{font-size:12px;color:var(--mu);line-height:1.5;margin-top:6px}
 .pkwx .foot a{color:var(--cream)}
+
+.pkwx h3{margin:16px 0 8px;font-size:13px;font-weight:600;color:var(--tx)}
+.pkwx h3 .tag{margin-left:8px;font-weight:600}
+.pkwx .tag{display:inline-block;font-size:10px;text-transform:uppercase;letter-spacing:.6px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mu);vertical-align:middle}
+.pkwx .tag.meas{color:var(--ok);border-color:#235a43}
+.pkwx .tag.est{color:var(--cream);border-color:#5a5240}
+.pkwx .accum-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pkwx .accum-cell{background:var(--card2);border-radius:12px;padding:10px 12px;min-width:0}
+.pkwx .accum-cell .lab{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mu);font-weight:600}
+.pkwx .accum-cell .val{font-size:22px;font-weight:700;letter-spacing:-.3px;margin-top:2px;line-height:1.15}
+.pkwx .accum-cell .val.na{font-size:16px;font-weight:600;color:var(--mu);font-style:italic}
+.pkwx .accum-cell .sub{font-size:12px;color:var(--mu);margin-top:3px;line-height:1.35}
+.pkwx .bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:132px;margin-top:4px}
+.pkwx .barcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;gap:3px}
+.pkwx .barpair{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:100%;flex:1}
+.pkwx .bar{width:44%;max-width:18px;border-radius:5px 5px 2px 2px;min-height:2px;align-self:flex-end}
+.pkwx .bar.liq{background:linear-gradient(#7ec2ff,#3a7bd5)}
+.pkwx .bar.snow{background:linear-gradient(#fdf2d0,#c8b896)}
+.pkwx .bar.zero{background:var(--line);min-height:2px}
+.pkwx .bar.miss{background:transparent;border:1px dashed var(--line);min-height:10px}
+.pkwx .barlab{font-size:10px;color:var(--mu);text-align:center;line-height:1.2}
+.pkwx .barlab b{display:block;color:var(--tx);font-weight:600;font-size:11px}
+.pkwx .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin:6px 0 2px}
+.pkwx .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.pkwx .legend .liq{background:#3a7bd5}
+.pkwx .legend .snow{background:#c8b896}
+.pkwx .legend .miss{border:1px dashed var(--line);background:transparent}
+@media (min-width:700px){.pkwx .accum-grid{grid-template-columns:repeat(3,1fr)}}
+.pkwx .alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.pkwx .alert{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--card2);border-left-width:4px}
+.pkwx .alert.bad{border-left-color:var(--bad);background:#261519}
+.pkwx .alert.warn{border-left-color:var(--warn);background:#221d12}
+.pkwx .alert.ok{border-left-color:var(--ok)}
+.pkwx .alert b{display:block;margin-bottom:2px}
+.pkwx .alert .d{color:var(--mu);font-size:13px}
+.pkwx .live-grid{display:grid;gap:16px;grid-template-columns:1fr}
+.pkwx .live-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.pkwx .live-head b{font-size:14px;margin-right:4px}
+.pkwx .seg{display:flex;flex-wrap:wrap;gap:4px}
+.pkwx .seg button{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:12px;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:40px}
+.pkwx .seg button.on{background:var(--sc);border-color:var(--sc);color:#fff}
+.pkwx .live-pane{min-width:0}
+.pkwx .mapwrap,.pkwx .satwrap{height:360px;position:relative;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.pkwx #pk-radar-map{height:100%;width:100%;background:#0b0d12}
+.pkwx .satwrap img{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.pkwx .live-ctrl{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pkwx .live-ctrl .btn{padding:8px 12px;min-height:40px}
+.pkwx .live-ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--sc)}
+.pkwx .live-ctrl .when{font-size:12px;color:var(--mu);white-space:nowrap;min-width:7.5em;text-align:right}
+.pkwx .pk-pin{background:var(--sc);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(228,28,56,.28)}
+.pkwx .leaflet-container{font:inherit;background:#0b0d12}
+.pkwx .leaflet-control-attribution{background:rgba(11,13,18,.75)!important;color:var(--mu)!important;font-size:10px!important}
+.pkwx .leaflet-control-attribution a{color:var(--cream)!important}
+.pkwx .leaflet-bar a{background:var(--card)!important;color:var(--tx)!important;border-bottom-color:var(--line)!important;width:36px!important;height:36px!important;line-height:36px!important}
+.pkwx .chartwrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pkwx .chartwrap svg{display:block;width:100%;height:240px;min-width:520px}
+.pkwx .afd pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--card2);border-radius:12px;padding:12px;margin:8px 0 0;max-height:420px;overflow:auto;color:var(--tx)}
+.pkwx .afd ul{margin:0;padding-left:1.15em}
+.pkwx .afd li{margin:0 0 6px}
+.pkwx details{margin-top:8px}
+.pkwx summary{cursor:pointer;color:var(--cream);font-weight:600}
+.pkwx .outlooks{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.pkwx .outlooks figure{margin:0}
+.pkwx .outlooks img{display:block;width:100%;height:auto;border-radius:12px;background:#111;border:1px solid var(--line);min-height:80px}
+.pkwx .outlooks figcaption{font-size:12px;color:var(--mu);margin-top:6px}
+@media (min-width:900px){
+  .pkwx .live-grid{grid-template-columns:1fr 1fr}
+  .pkwx .mapwrap,.pkwx .satwrap{height:460px}
+}
+
+.pkwx .brand{min-width:0}
+.pkwx .loc-switch{margin-top:8px}
 @media (max-width:480px){.pkwx .big{font-size:56px}.pkwx header{align-items:flex-start}.pkwx .frame iframe{height:360px}}
 @media (min-width:900px){.pkwx{font-size:16px}}
+
+.pkwx .roads-grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:800px){.pkwx .roads-grid{grid-template-columns:1.15fr .85fr}}
+.pkwx h3.rh{margin:0 0 8px;font-size:13px;letter-spacing:0;text-transform:none;color:var(--tx);font-weight:650}
+.pkwx h3.rh::before{display:none}
+.pkwx .road-list{display:flex;flex-direction:column;gap:8px}
+.pkwx .road-item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;border-left:4px solid var(--line)}
+.pkwx .road-item.winter{border-left-color:#7ec2ff}
+.pkwx .road-item.closure{border-left-color:var(--bad)}
+.pkwx .road-item.incident{border-left-color:var(--warn)}
+.pkwx .road-item.chain{border-left-color:#f5b73b}
+.pkwx .road-item.work{border-left-color:#8e96aa}
+.pkwx .road-item.flood{border-left-color:#3a7bd5}
+.pkwx .road-item b{display:block;font-size:14px}
+.pkwx .road-item .d{color:var(--mu);font-size:13px;margin-top:2px}
+.pkwx .road-item .meta{font-size:11px;color:var(--mu);margin-top:4px;text-align:left}
+.pkwx .rbadge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px;border:1px solid var(--line);color:var(--mu)}
+.pkwx .cam-grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:700px){.pkwx .cam-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pkwx .cam-grid figure{margin:0;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pkwx .cam-grid img{display:block;width:100%;height:110px;object-fit:cover;background:#111}
+@media (min-width:700px){.pkwx .cam-grid img{height:140px}}
+.pkwx .cam-grid figcaption{font-size:11px;color:var(--mu);padding:6px 8px;background:var(--card2);line-height:1.35}
+.pkwx .airport{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px}
+.pkwx .airport b{display:block;margin-bottom:4px}
+.pkwx .linkrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pkwx .pill.na{color:var(--mu)}
+
 </style>
 </head>
 <body>
 <div class="pkwx" id="pkwx">
 <div class="wrap">
   <header>
-    <h1>Parker, Colorado<small>Live weather &middot; all times Mountain (MT)</small></h1>
+    <div class="brand">
+      <h1 id="pk-heading">Parker, Colorado<small id="pk-sub">Live weather &middot; all times Mountain (MT)</small></h1>
+      <div class="seg loc-switch" id="pk-loc" role="tablist" aria-label="City">
+        <button type="button" data-loc="parker" class="on" aria-pressed="true">Parker</button>
+        <button type="button" data-loc="omaha" aria-pressed="false">Omaha</button>
+      </div>
+    </div>
     <div style="display:flex;align-items:center;gap:12px">
       <div class="meta"><div id="pk-updated">Loading&hellip;</div><div>Auto-refresh every 10 min</div></div>
       <button class="btn primary" id="pk-refresh" type="button" aria-label="Refresh weather"><span class="spin">&#8635;</span> Refresh</button>
     </div>
   </header>
+
+  <div id="pk-alerts" class="alerts"></div>
+
+  <section class="card full" style="margin-bottom:14px" id="pk-live-sec">
+    <h2>Live radar &amp; satellite</h2>
+    <div class="live-grid">
+      <div>
+        <div class="live-head">
+          <b>Radar</b>
+          <div class="seg" id="pk-radar-mode" role="tablist" aria-label="Radar source">
+            <button type="button" class="on" data-mode="rv" aria-pressed="true">RainViewer</button>
+            <button type="button" data-mode="kftg" aria-pressed="false" id="pk-radar-nws-btn">NWS KFTG</button>
+            <button type="button" data-mode="windy" aria-pressed="false">Windy</button>
+          </div>
+        </div>
+        <div class="live-pane" id="pk-radar-pane-rv">
+          <div class="frame mapwrap"><div id="pk-radar-map" role="img" aria-label="Animated radar map"></div></div>
+          <div class="live-ctrl">
+            <button class="btn" id="pk-rv-play" type="button" aria-label="Pause radar animation">Pause</button>
+            <input id="pk-rv-scrub" type="range" min="0" max="0" value="0" aria-label="Radar time">
+            <span class="when" id="pk-rv-time">Loading&hellip;</span>
+          </div>
+          <div class="cap" id="pk-rv-cap">Animated RainViewer radar tiles. The catalog refreshes on its own so new scans show up without a full page reload.</div>
+        </div>
+        <div class="live-pane" id="pk-radar-pane-kftg" hidden>
+          <div class="frame"><img id="pk-kftg" alt="NWS KFTG Denver/Boulder radar loop" referrerpolicy="no-referrer"></div>
+          <div class="cap" id="pk-kftg-cap">NWS KFTG (Denver/Boulder) official radar loop.</div>
+        </div>
+        <div class="live-pane" id="pk-radar-pane-windy" hidden>
+          <div class="frame"><iframe id="pk-windy" title="Windy radar map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+            data-src="https://embed.windy.com/embed2.html?lat=39.52&amp;lon=-104.76&amp;detailLat=39.52&amp;detailLon=-104.76&amp;width=650&amp;height=450&amp;zoom=8&amp;level=surface&amp;overlay=radar&amp;product=radar&amp;menu=&amp;message=true&amp;marker=true&amp;calendar=now&amp;pressure=&amp;type=map&amp;location=coordinates&amp;detail=&amp;metricWind=mph&amp;metricTemp=%C2%B0F&amp;radarRange=-1" src="about:blank"></iframe></div>
+          <div class="cap" id="pk-windy-cap">Windy live radar (interactive).</div>
+        </div>
+      </div>
+      <div>
+        <div class="live-head">
+          <b>Satellite</b>
+          <div class="seg" id="pk-sat-prod" role="tablist" aria-label="Satellite product">
+            <button type="button" class="on" data-p="GEOCOLOR" aria-pressed="true">GeoColor</button>
+            <button type="button" data-p="13" aria-pressed="false">Infrared</button>
+            <button type="button" data-p="08" aria-pressed="false">Water vapor</button>
+          </div>
+          <div class="seg" id="pk-sat-sec" role="tablist" aria-label="Satellite sector">
+            <button type="button" class="on" id="pk-sat-region" data-s="sr" aria-pressed="true">S. Rockies</button>
+            <button type="button" data-s="conus" aria-pressed="false">CONUS</button>
+          </div>
+        </div>
+        <div class="frame satwrap"><img id="pk-sat" alt="GOES-East satellite animation"></div>
+        <div class="live-ctrl">
+          <button class="btn" id="pk-sat-play" type="button" aria-label="Pause satellite animation">Pause</button>
+          <input id="pk-sat-scrub" type="range" min="0" max="0" value="0" aria-label="Satellite time">
+          <span class="when" id="pk-sat-time">Loading&hellip;</span>
+        </div>
+        <div class="cap" id="pk-sat-cap">NOAA GOES-19 (East) 5-minute stills, animated here. CONUS shows the full country. Source: NESDIS STAR.</div>
+      </div>
+    </div>
+  </section>
 
   <section class="card full" style="margin-bottom:14px">
     <h2>Heads-up</h2>
@@ -126,20 +292,43 @@ body{margin:0;background:#0b0d12}
       <div id="pk-now"><span class="na-t">Loading&hellip;</span></div>
     </section>
     <section class="card">
-      <h2>Sun &amp; air</h2>
+      <h2>Sun, moon &amp; air</h2>
       <div id="pk-sun"><span class="na-t">Loading&hellip;</span></div>
     </section>
   </div>
 
+  <section class="card full" style="margin-bottom:14px" id="pk-roads-sec">
+    <h2>Roads &amp; airport delays</h2>
+    <div id="pk-roads-body"><span class="na-t">Loading&hellip;</span></div>
+  </section>
+
+  <section class="card full" style="margin-bottom:14px" id="pk-accum-sec">
+    <h2>Actual accumulation</h2>
+    <div id="pk-accum"><span class="na-t">Loading&hellip;</span></div>
+  </section>
+
   <section class="card full" style="margin-bottom:14px">
-    <h2>NWS vs Open-Meteo</h2>
-    <div id="pk-compare"><span class="na-t">Loading&hellip;</span></div>
+    <h2>Hourly chart (next 48 hours)</h2>
+    <div class="legend"><span><i class="liq"></i>Liquid precip (in)</span><span><i class="snow"></i>Snowfall (in)</span><span style="color:#ff5468">Temperature line (&deg;F)</span></div>
+    <div class="chartwrap" id="pk-chart"><span class="na-t">Loading&hellip;</span></div>
+    <div class="cap">Open-Meteo forecast hours from now. Bars are hourly amounts, not running totals. A missing hour is skipped, not shown as zero.</div>
   </section>
 
   <section class="card full" style="margin-bottom:14px">
     <h2>Next 36 hours</h2>
     <div class="hourly" id="pk-hourly"><span class="na-t">Loading&hellip;</span></div>
     <div class="cap">Per hour: temp &deg;F, chance of precip, wind gust mph (amber = 30+), snowfall inches. Open-Meteo.</div>
+  </section>
+
+  <section class="card full" style="margin-bottom:14px">
+    <h2>Model comparison</h2>
+    <div id="pk-models"><span class="na-t">Loading&hellip;</span></div>
+    <div class="cap">Same location, several weather models via Open-Meteo. These are model forecasts, not observations. A dash means that model did not return a value.</div>
+  </section>
+
+  <section class="card full" style="margin-bottom:14px">
+    <h2>NWS vs Open-Meteo</h2>
+    <div id="pk-compare"><span class="na-t">Loading&hellip;</span></div>
   </section>
 
   <div class="grid">
@@ -154,18 +343,14 @@ body{margin:0;background:#0b0d12}
   </div>
 
   <section class="card full" style="margin-bottom:14px">
-    <h2>Radar</h2>
-    <div class="radar">
-      <div>
-        <div class="frame"><iframe id="pk-windy" title="Windy radar map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
-          src="https://embed.windy.com/embed2.html?lat=39.52&amp;lon=-104.76&amp;detailLat=39.52&amp;detailLon=-104.76&amp;width=650&amp;height=450&amp;zoom=8&amp;level=surface&amp;overlay=radar&amp;product=radar&amp;menu=&amp;message=true&amp;marker=true&amp;calendar=now&amp;pressure=&amp;type=map&amp;location=coordinates&amp;detail=&amp;metricWind=mph&amp;metricTemp=%C2%B0F&amp;radarRange=-1"></iframe></div>
-        <div class="cap">Windy live radar (interactive). If the map is blank, <a href="https://www.windy.com/39.519/-104.761?radar,39.519,-104.761,8" target="_blank" rel="noopener">open Windy</a>.</div>
-      </div>
-      <div>
-        <div class="frame"><img id="pk-kftg" alt="NWS KFTG Denver/Boulder radar loop" referrerpolicy="no-referrer"></div>
-        <div class="cap" id="pk-kftg-cap">NWS KFTG (Denver/Boulder) radar loop.</div>
-      </div>
-    </div>
+    <h2>NWS forecast discussion</h2>
+    <div class="afd" id="pk-afd"><span class="na-t">Loading&hellip;</span></div>
+  </section>
+
+  <section class="card full" style="margin-bottom:14px">
+    <h2>Outlooks</h2>
+    <div class="outlooks" id="pk-outlooks"></div>
+    <div class="cap" id="pk-outlooks-cap">Official graphics from NCEP, loaded as published. If an image is missing, that product was not available.</div>
   </section>
 
   <section class="card full" style="margin-bottom:14px">
@@ -178,8 +363,9 @@ body{margin:0;background:#0b0d12}
     <h2>Sources</h2>
     <div class="src" id="pk-src"></div>
     <div class="foot">
-      Data: <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a> (api.weather.gov), <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecast and air quality. Nothing is stored or faked: anything a source does not return shows as unavailable.
+      Data: <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a> (api.weather.gov), <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> ASOS observations for the selected city (KAPA Centennial or KOMA Eppley), <a href="https://www.cocorahs.org/" target="_blank" rel="noopener">CoCoRaHS</a> daily gauges via <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS</a>, and <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecast, air quality, and model/analysis accumulation. Nothing is stored or faked: if a source fails or does not report a value, it shows as a dash (not reported), never as zero.
       The comparison table uses matching windows for both sources: Day = 6 AM&ndash;6 PM, Night = 6 PM&ndash;6 AM. A dash in an NWS chance cell means NWS lists no chance for that period. Heads-ups are automatic guidance computed from the forecast, not official warnings.
+      Road conditions come from the official public 511 map APIs: CDOT COtrip (<a href="https://api-511x-co.carsprogram.org" target="_blank" rel="noopener">api-511x-co.carsprogram.org</a>, the same keyless GeoJSON the <a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip map</a> uses) and Nebraska 511 GraphQL at <a href="https://new.511.nebraska.gov/" target="_blank" rel="noopener">new.511.nebraska.gov</a> (CORS-enabled GET). Camera stills are official CDOT and NDOT images. The documented COtrip developer API at data.cotrip.org requires a free API key (we do not use it). FAA NAS Status and ASWS delay feeds are public and keyless but send no CORS headers, so this page cannot read live delay numbers in the browser; it links the official FAA pages instead of inventing a status.
     </div>
   </section>
 </div>
@@ -188,29 +374,87 @@ body{margin:0;background:#0b0d12}
 <script>
 (function(){
 'use strict';
-var LAT=39.5186, LON=-104.7614, TZ='America/Denver';
 var NWS='https://api.weather.gov';
+var LOCS={
+  parker:{
+    id:'parker', name:'Parker', state:'Colorado', short:'Parker, CO',
+    lat:39.5186, lon:-104.7614, tz:'America/Denver', tzAbbr:'MT', tzName:'Mountain',
+    afd:'BOU', radarId:'KFTG', radarName:'NWS KFTG (Denver/Boulder)',
+    asosId:'KAPA', iemStation:'APA', asosName:'Centennial Airport',
+    goesSector:'sr', goesSectorLabel:'S. Rockies', goesSectorFull:'Southern Rockies',
+    weatherbug:'https://www.weatherbug.com/weather-forecast/now/parker-co-80138',
+    roadsUrl:'https://www.cotrip.org/', roadsLabel:'CDOT COtrip road conditions',
+    roadsKind:'cotrip',
+    airportIata:'DEN', airportIcao:'KDEN', airportName:'Denver International Airport',
+    airportPage:'https://www.flydenver.com/', airportPageLabel:'DEN airport site',
+    camRoutes:['I-25','E-470','C-470','CO 83','CO-83'],
+    eventMiles:25, camMiles:16
+  },
+  omaha:{
+    id:'omaha', name:'Omaha', state:'Nebraska', short:'Omaha, NE',
+    lat:41.2565, lon:-95.9345, tz:'America/Chicago', tzAbbr:'CT', tzName:'Central',
+    afd:'OAX', radarId:'KOAX', radarName:'NWS KOAX (Omaha/Valley)',
+    asosId:'KOMA', iemStation:'OMA', asosName:'Eppley Airfield',
+    goesSector:'umv', goesSectorLabel:'MS Valley', goesSectorFull:'Upper Mississippi Valley',
+    weatherbug:'https://www.weatherbug.com/weather-forecast/now/omaha-ne-68102',
+    roadsUrl:'https://www.511.nebraska.gov/', roadsLabel:'Nebraska 511 road conditions',
+    roadsKind:'ndot',
+    airportIata:'OMA', airportIcao:'KOMA', airportName:'Eppley Airfield',
+    airportPage:'https://www.flyoma.com/', airportPageLabel:'OMA (Eppley) airport site',
+    camRoutes:['I-80','I-680','I-480'],
+    eventMiles:20, camMiles:14,
+    roadsBBox:{north:41.45,south:41.05,east:-95.70,west:-96.20}
+  }
+};
+function locIdFromQuery(){
+  try{
+    var q=new URLSearchParams(location.search).get('loc');
+    if(!q) return null;
+    q=String(q).toLowerCase().trim();
+    return LOCS[q]?q:null;
+  }catch(e){return null;}
+}
+function resolveLocId(){
+  var q=locIdFromQuery(); if(q) return q;
+  try{var s=localStorage.getItem('pkwx-loc'); if(s&&LOCS[s]) return s;}catch(e){}
+  return 'parker';
+}
+var loc=LOCS[resolveLocId()], LAT=loc.lat, LON=loc.lon, TZ=loc.tz;
+function tzTag(){return loc.tzAbbr;}
+
 var root=document.getElementById('pkwx');
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
 /* ---------- Apps row (folder order) ---------- */
-var APPS=[
- ['Apple Weather','https://apps.apple.com/us/app/weather/id1069513131','App Store'],
- ['RadarScope','https://apps.apple.com/us/app/radarscope/id288419283','App Store'],
- ['RadarOmega','https://apps.apple.com/us/app/radaromega-doppler-radar-app/id1439881811','App Store'],
- ['MyRadar','https://myradar.com/layers','Opens app'],
- ['Windy','https://www.windy.com/39.519/-104.761?radar,39.519,-104.761,8','Opens app'],
- ['CARROT','https://apps.apple.com/us/app/carrot-weather-alerts-radar/id961390574','App Store'],
- ['The Weather Channel','https://weather.com/weather/today/l/39.5186,-104.7614','Opens app'],
- ['WeatherFront','https://apps.apple.com/us/app/weatherfront-radar-models/id6739154126','App Store'],
- ['AccuWeather','https://apps.apple.com/us/app/accuweather-weather-forecast/id300048137','App Store'],
- ['WeatherBug','https://www.weatherbug.com/weather-forecast/now/parker-co-80138','Opens app'],
- ['WindCompass','https://apps.apple.com/us/app/wind-compass/id662297095','App Store'],
- ['Precip','https://precip.ai/','Opens app'],
- ['National Weather Service','https://forecast.weather.gov/MapClick.php?lat=39.5186&lon=-104.7614','Parker forecast']
-];
-$('pk-apps').innerHTML=APPS.map(function(a){return '<a class="app" href="'+esc(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'<small>'+esc(a[2])+'</small></a>';}).join('');
+function windyOpenUrl(){
+  var la=LAT.toFixed(3), lo=LON.toFixed(3);
+  return 'https://www.windy.com/'+la+'/'+lo+'?radar,'+la+','+lo+',8';
+}
+function windyEmbedUrl(){
+  var la=LAT.toFixed(2), lo=LON.toFixed(2);
+  return 'https://embed.windy.com/embed2.html?lat='+la+'&lon='+lo+'&detailLat='+la+'&detailLon='+lo+'&width=650&height=450&zoom=8&level=surface&overlay=radar&product=radar&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=mph&metricTemp=%C2%B0F&radarRange=-1';
+}
+function locApps(){
+  return [
+    ['Apple Weather','https://apps.apple.com/us/app/weather/id1069513131','App Store'],
+    ['RadarScope','https://apps.apple.com/us/app/radarscope/id288419283','App Store'],
+    ['RadarOmega','https://apps.apple.com/us/app/radaromega-doppler-radar-app/id1439881811','App Store'],
+    ['MyRadar','https://myradar.com/layers','Opens app'],
+    ['Windy',windyOpenUrl(),'Opens app'],
+    ['CARROT','https://apps.apple.com/us/app/carrot-weather-alerts-radar/id961390574','App Store'],
+    ['The Weather Channel','https://weather.com/weather/today/l/'+LAT+','+LON,'Opens app'],
+    ['WeatherFront','https://apps.apple.com/us/app/weatherfront-radar-models/id6739154126','App Store'],
+    ['AccuWeather','https://apps.apple.com/us/app/accuweather-weather-forecast/id300048137','App Store'],
+    ['WeatherBug',loc.weatherbug,'Opens app'],
+    ['WindCompass','https://apps.apple.com/us/app/wind-compass/id662297095','App Store'],
+    ['Precip','https://precip.ai/','Opens app'],
+    ['National Weather Service','https://forecast.weather.gov/MapClick.php?lat='+LAT+'&lon='+LON,loc.name+' forecast']
+  ];
+}
+function renderApps(){
+  $('pk-apps').innerHTML=locApps().map(function(a){return '<a class="app" href="'+esc(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'<small>'+esc(a[2])+'</small></a>';}).join('');
+}
 
 /* ---------- helpers ---------- */
 var WX={0:['Clear','\u2600\uFE0F'],1:['Mostly clear','\uD83C\uDF24\uFE0F'],2:['Partly cloudy','\u26C5'],3:['Overcast','\u2601\uFE0F'],45:['Fog','\uD83C\uDF2B\uFE0F'],48:['Rime fog','\uD83C\uDF2B\uFE0F'],
@@ -265,12 +509,12 @@ function loadOM(){
   var url='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
   '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day'+
   '&hourly=temperature_2m,precipitation_probability,precipitation,snowfall,wind_gusts_10m,weather_code,uv_index'+
-  '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_gusts_10m_max,sunrise,sunset,daylight_duration,uv_index_max'+
+  '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_gusts_10m_max,sunrise,sunset,daylight_duration,sunshine_duration,uv_index_max,moonrise,moonset,moon_phase'+
   '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone='+encodeURIComponent(TZ)+'&forecast_days=10';
   return getJSON(url).then(function(j){if(!j.hourly||!j.daily||!j.current)throw new Error('incomplete response');return {ok:true,d:j};}).catch(function(e){return {ok:false,err:String(e.message||e)};});
 }
 function loadAQ(){
-  var url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+LAT+'&longitude='+LON+'&current=us_aqi,pm2_5,pm10,ozone&timezone='+encodeURIComponent(TZ);
+  var url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+LAT+'&longitude='+LON+'&current=us_aqi,pm2_5,pm10,ozone,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&timezone='+encodeURIComponent(TZ);
   return getJSON(url).then(function(j){if(!j.current)throw new Error('incomplete response');return {ok:true,d:j};}).catch(function(e){return {ok:false,err:String(e.message||e)};});
 }
 
@@ -304,7 +548,7 @@ function renderNow(om,nws){
   '<div class="kv"><div>Wind<b>'+r0(c.wind_speed_10m)+' mph '+esc(compass(c.wind_direction_10m))+'</b></div><div>Gusts<b>'+r0(c.wind_gusts_10m)+' mph</b></div>'+
   '<div>Humidity<b>'+r0(c.relative_humidity_2m)+'%</b></div><div>Cloud cover<b>'+r0(c.cloud_cover)+'%</b></div>'+
   '<div>Pressure<b>'+(c.pressure_msl!=null?(c.pressure_msl*0.02953).toFixed(2)+' inHg':'\u2014')+'</b></div><div>Precip now<b>'+(c.precipitation!=null?c.precipitation.toFixed(2)+' in':'\u2014')+'</b></div></div>'+
-  '<div class="cap">Open-Meteo reading at '+esc(t12(c.time))+' MT.</div>'+nwsNowLine(nws);
+  '<div class="cap">Open-Meteo reading at '+esc(t12(c.time))+' '+tzTag()+'.</div>'+nwsNowLine(nws);
 }
 function nwsNowLine(nws){
   if(nws&&nws.hourly&&nws.hourly.periods&&nws.hourly.periods.length){var p=nws.hourly.periods[0];
@@ -316,14 +560,24 @@ function renderSun(om,aq){
   if(om.ok){
     var d=om.d.daily,sr=d.sunrise[0],ss=d.sunset[0];
     var len=(naiveMs(ss)-naiveMs(sr))/60000;
-    var lenY=null;
-    h+='<div class="sun"><div>&#127749; Sunrise<b>'+esc(t12(sr))+'</b></div><div>&#127751; Sunset<b>'+esc(t12(ss))+'</b></div><div>&#9728;&#65039; Day length<b>'+Math.floor(len/60)+'h '+Math.round(len%60)+'m</b></div></div>';
+    h+='<div class="sun"><div>&#127749; Sunrise<b>'+esc(t12(sr))+'</b></div><div>&#127751; Sunset<b>'+esc(t12(ss))+'</b></div><div>&#9728;&#65039; Day length<b>'+Math.floor(len/60)+'h '+Math.round(len%60)+'m</b></div>';
+    var mr=d.moonrise&&d.moonrise[0], ms=d.moonset&&d.moonset[0], mp=num(d.moon_phase&&d.moon_phase[0]);
+    var ph=moonLabel(mp);
+    h+='<div>&#127769; Moonrise<b>'+(mr?esc(t12(mr)):'\u2014')+'</b></div><div>&#127769; Moonset<b>'+(ms?esc(t12(ms)):'\u2014')+'</b></div><div>Phase<b>'+(ph?esc(ph):'\u2014')+'</b></div></div>';
     var uv=num(d.uv_index_max[0]);
+    var suns=num(d.sunshine_duration&&d.sunshine_duration[0]);
     h+='<div class="kv"><div>UV index (max today)<b>'+(uv==null?'\u2014':uv.toFixed(1)+' '+uvLabel(uv))+'</b></div>';
-  }else{h+='<div class="na-t">Sunrise, sunset and UV unavailable ('+esc(om.err)+').</div><div class="kv">';}
+    if(suns!=null) h+='<div>Sunshine duration<b>'+Math.floor(suns/3600)+'h '+Math.round((suns%3600)/60)+'m</b></div>';
+  }else{h+='<div class="na-t">Sunrise, sunset, moon and UV unavailable ('+esc(om.err)+').</div><div class="kv">';}
   if(aq.ok){var c=aq.d.current,a=num(c.us_aqi);
-    h+='<div>Air quality (US AQI)<b>'+(a==null?'\u2014':Math.round(a)+' \u00B7 '+aqiLabel(a))+'</b></div><div>PM2.5<b>'+(num(c.pm2_5)==null?'\u2014':c.pm2_5.toFixed(1)+' \u00B5g/m\u00B3')+'</b></div><div>Ozone<b>'+(num(c.ozone)==null?'\u2014':Math.round(c.ozone)+' \u00B5g/m\u00B3')+'</b></div></div>';
+    h+='<div>Air quality (US AQI)<b>'+(a==null?'\u2014':Math.round(a)+' \u00B7 '+aqiLabel(a))+'</b></div><div>PM2.5<b>'+(num(c.pm2_5)==null?'\u2014':c.pm2_5.toFixed(1)+' \u00B5g/m\u00B3')+'</b></div><div>Ozone<b>'+(num(c.ozone)==null?'\u2014':Math.round(c.ozone)+' \u00B5g/m\u00B3')+'</b></div>';
+    h+='<div>NO\u2082<b>'+(num(c.nitrogen_dioxide)==null?'\u2014':c.nitrogen_dioxide.toFixed(1)+' \u00B5g/m\u00B3')+'</b></div>';
+    var pollens=[['Grass',c.grass_pollen],['Ragweed',c.ragweed_pollen],['Birch',c.birch_pollen],['Alder',c.alder_pollen],['Mugwort',c.mugwort_pollen],['Olive',c.olive_pollen]];
+    var anyP=false, phtml='';
+    pollens.forEach(function(x){ if(num(x[1])!=null){anyP=true;phtml+=x[0]+' '+x[1].toFixed(0)+' grains/m\u00B3; ';} });
+    h+='<div>Pollen<b>'+(anyP?esc(phtml.replace(/; $/,'')):'not reported')+'</b></div></div>';
   }else{h+='<div style="grid-column:1/-1" class="na-t">Air quality unavailable ('+esc(aq.err)+').</div></div>';}
+  h+='<div class="cap">Sun and moon from Open-Meteo. Air quality from the Open-Meteo air-quality model. Pollen is shown as not reported when the source returns no value (typical in winter).</div>';
   el.innerHTML=h;
 }
 function uvLabel(u){return u<3?'Low':u<6?'Moderate':u<8?'High':u<11?'Very high':'Extreme';}
@@ -385,7 +639,7 @@ function renderNWSText(nws){
   var el=$('pk-nws');
   if(!nws.forecast||!nws.forecast.periods){el.innerHTML='<span class="na-t">NWS forecast text unavailable'+(nws.err?' ('+esc(nws.err)+')':'')+'.</span>';return;}
   el.innerHTML=nws.forecast.periods.slice(0,6).map(function(p){return '<div><b>'+esc(p.name)+' \u00B7 '+esc(p.temperature)+'&deg;'+esc(p.temperatureUnit)+'</b>'+esc(p.detailedForecast)+'</div>';}).join('')+
-  '<div class="cap">Updated by NWS '+esc(toMT12(nws.forecast.updateTime||nws.forecast.generatedAt))+' MT. Grid '+esc(nws.grid||'')+'.</div>';
+  '<div class="cap">Updated by NWS '+esc(toMT12(nws.forecast.updateTime||nws.forecast.generatedAt))+' '+tzTag()+'. Grid '+esc(nws.grid||'')+'.</div>';
 }
 
 /* ---------- heads-up strip ---------- */
@@ -396,8 +650,8 @@ function headsUp(om,nws,nowStr){
   // NWS alerts
   if(nws.alerts){
     if(nws.alerts.length){nws.alerts.forEach(function(f){var p=f.properties;var sev=p.severity;
-      add(sev==='Extreme'||sev==='Severe'?'bad':'warn','\uD83D\uDEA8','NWS: '+p.event,(p.headline||'')+(p.expires?' (until '+toMT12(p.expires)+' MT)':''));});}
-    else add('ok','\u2705','No active NWS alerts','None for Parker right now.');
+      add(sev==='Extreme'||sev==='Severe'?'bad':'warn','\uD83D\uDEA8','NWS: '+p.event,(p.headline||'')+(p.expires?' (until '+toMT12(p.expires)+' '+tzTag()+')':''));});}
+    else add('ok','\u2705','No active NWS alerts','None for '+loc.name+' right now.');
   }else add('na','\u2753','NWS alerts unavailable','Could not check active alerts'+(nws.alertsErr?' ('+nws.alertsErr+')':'')+'.');
 
   if(om.ok){
@@ -421,7 +675,7 @@ function headsUp(om,nws,nowStr){
       if(pop>=30&&/freezing|sleet|ice|wintry/i.test(sf)&&!nwsIce)nwsIce=p;
       if(pop>=30&&/snow/i.test(sf)&&!nwsSnow)nwsSnow=p;});}
     if(iceHrs.length||nwsIce){
-      var when=iceHrs.length?'around '+h12(h.time[iceHrs[0]])+' '+dayWord(h.time[iceHrs[0]],nowStr):'NWS: '+esc(nwsIce.shortForecast)+' at '+toMT12(nwsIce.startTime)+' MT';
+      var when=iceHrs.length?'around '+h12(h.time[iceHrs[0]])+' '+dayWord(h.time[iceHrs[0]],nowStr):'NWS: '+esc(nwsIce.shortForecast)+' at '+toMT12(nwsIce.startTime)+' '+tzTag();
       add('bad','\uD83E\uDDCA','Ice risk on roads','Freezing or sub-32\u00B0F precipitation possible '+when+'. Slow down and expect slick bridges.');
     }else if(refreeze!=null){
       add('warn','\uD83E\uDDCA','Refreeze risk','Wet roads may freeze after temps drop to 32\u00B0F or below around '+h12(h.time[refreeze])+' '+dayWord(h.time[refreeze],nowStr)+'.');
@@ -462,36 +716,1287 @@ function renderStrip(chips){
   $('pk-strip').innerHTML=chips.map(function(c){return '<div class="chip '+c.l+'"><span class="ic">'+c.ic+'</span><div><b>'+esc(c.t)+'</b><span class="d">'+esc(c.d)+'</span></div></div>';}).join('');
 }
 
+/* ---------- accumulation + extra fetchers ---------- */
+function getText(url,ms){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=setTimeout(function(){if(ctl)ctl.abort();},ms||15000);
+  return fetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined})
+    .then(function(r){clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .catch(function(e){clearTimeout(to);throw e;});
+}
+function postJSON(url,body,ms){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=setTimeout(function(){if(ctl)ctl.abort();},ms||20000);
+  return fetch(url,{method:'POST',cache:'no-store',signal:ctl?ctl.signal:undefined,headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .catch(function(e){clearTimeout(to);throw e;});
+}
+function milesBetween(lat1,lon1,lat2,lon2){
+  var R=3958.8, p=Math.PI/180;
+  var dlat=(lat2-lat1)*p, dlon=(lon2-lon1)*p;
+  var a=Math.sin(dlat/2)*Math.sin(dlat/2)+Math.cos(lat1*p)*Math.cos(lat2*p)*Math.sin(dlon/2)*Math.sin(dlon/2);
+  return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function parseAmt(v){
+  if(v==null||v===''||v==='M'||v==='S'||v==='-999'||v==='null') return {ok:false};
+  var s=String(v).trim(), flag='';
+  if(s.toUpperCase()==='T'||s.toUpperCase()==='TRACE') return {ok:true,trace:true,val:0};
+  if(/[A-Za-z]$/.test(s)){flag=s.slice(-1).toUpperCase();s=s.slice(0,-1);}
+  if(s.toUpperCase()==='T') return {ok:true,trace:true,val:0,flag:flag,unclean:flag==='A'||flag==='S'};
+  var n=parseFloat(s);
+  if(!isFinite(n)) return {ok:false,flag:flag};
+  return {ok:true,val:n,flag:flag,unclean:flag==='A'||flag==='S'};
+}
+function fmtInch(parsed){
+  if(!parsed||!parsed.ok) return {html:'<span class="na">\u2014</span>',text:'not reported'};
+  if(parsed.unclean) return {html:'<span class="na">\u2014</span>',text:'flagged, not a clean daily total'};
+  if(parsed.trace&&!(parsed.val>0)) return {html:'T',text:'trace'};
+  var v=parsed.val, s=v.toFixed(2);
+  if(+s===0&&v!==0) s=v.toFixed(3);
+  if(parsed.trace) return {html:s+' in',text:'plus trace'};
+  return {html:s+' in',text:''};
+}
+function sumAmts(list){
+  var sum=0, traces=0, n=0, unclean=0;
+  list.forEach(function(p){
+    if(!p||!p.ok) return;
+    if(p.unclean){unclean++;return;}
+    n++;
+    if(p.trace&&!(p.val>0)) traces++;
+    else sum+=p.val;
+  });
+  if(!n&&!unclean) return {ok:false};
+  if(unclean&&!n) return {ok:false,note:'flagged values not summed'};
+  return {ok:true,val:sum,trace:traces>0&&!(sum>0),traces:traces,n:n,unclean:unclean};
+}
+function nwsInches(obj){
+  if(!obj||obj.value==null||!isFinite(obj.value)) return null;
+  var u=String(obj.unitCode||''), v=obj.value;
+  if(/mm/.test(u)) return v/25.4;
+  if(/cm/.test(u)) return v/2.54;
+  if(/(inch|in)/.test(u)) return v;
+  if(/ft|foot/.test(u)) return v*12;
+  if(/:m\b/.test(u)||u.slice(-2)===':m') return v*39.3701;
+  return null;
+}
+
+function loadIEM(){
+  var today=nowMT().slice(0,10), start=addDays(today,-8), end=addDays(today,1);
+  function parts(d){var a=d.split('-');return {y:a[0],m:+a[1],d:+a[2]};}
+  var a=parts(start), b=parts(end);
+  var url='https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station='+encodeURIComponent(loc.iemStation)+'&data=p01i&year1='+a.y+'&month1='+a.m+'&day1='+a.d+'&year2='+b.y+'&month2='+b.m+'&day2='+b.d+'&tz='+encodeURIComponent(TZ)+'&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3';
+  return getText(url,20000).then(function(t){
+    var lines=t.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+    if(lines.length<2) throw new Error('no rows');
+    var rows=[];
+    for(var i=1;i<lines.length;i++){
+      var c=lines[i].split(',');
+      if(c.length<3) continue;
+      var ts=c[1].trim().replace(' ','T');
+      rows.push({t:ts,p:parseAmt(c[2].trim())});
+    }
+    if(!rows.length) throw new Error('no observations');
+    return {ok:true,rows:rows,last:rows[rows.length-1].t};
+  }).catch(function(e){return {ok:false,err:String(e.message||e)};});
+}
+function loadACIS(){
+  var today=nowMT().slice(0,10), start=addDays(today,-7);
+  var dlat=10/69, dlon=10/(69*Math.cos(LAT*Math.PI/180));
+  var payload={bbox:[LON-dlon,LAT-dlat,LON+dlon,LAT+dlat],sdate:start,edate:today,elems:[{name:'pcpn',interval:'dly',units:'inch'},{name:'snow',interval:'dly',units:'inch'},{name:'snwd',interval:'dly',units:'inch'}],meta:'name,state,ll,elev,sids'};
+  return postJSON('https://data.rcc-acis.org/MultiStnData',payload,20000).then(function(j){
+    var dates=[]; for(var d=start;d<=today;d=addDays(d,1)) dates.push(d);
+    var stns=(j.data||[]).map(function(st){
+      var meta=st.meta||{}, ll=meta.ll||[], sid=(meta.sids&&meta.sids[0])||'';
+      var days=(st.data||[]).map(function(row,i){
+        var dt,vals;
+        if(row&&typeof row[0]==='string'&&/^\d{4}-\d\d-\d\d/.test(row[0])){dt=row[0].slice(0,10);vals=row.slice(1);}
+        else {dt=dates[i];vals=row||[];}
+        return {date:dt,pcpn:parseAmt(vals[0]),snow:parseAmt(vals[1]),snwd:parseAmt(vals[2])};
+      });
+      var dist=(ll.length>=2)?milesBetween(LAT,LON,ll[1],ll[0]):null;
+      var isCoco=/^US1/.test(String(sid).split(' ')[0]);
+      return {name:meta.name||sid,sid:String(sid).split(' ')[0],dist:dist,days:days,isCoco:isCoco};
+    });
+    return {ok:true,stns:stns,dates:dates};
+  }).catch(function(e){return {ok:false,err:String(e.message||e)};});
+}
+function loadNWSObs(){
+  return nwsGet(NWS+'/stations/'+loc.asosId+'/observations/latest').then(function(j){
+    var p=j.properties||{};
+    return {ok:true,p:p,t:p.timestamp||null,name:p.stationName||loc.asosName,id:p.stationId||loc.asosId,
+      h1:nwsInches(p.precipitationLastHour),h3:nwsInches(p.precipitationLast3Hours),h6:nwsInches(p.precipitationLast6Hours),
+      depth:nwsInches(p.snowDepth)};
+  }).catch(function(e){return {ok:false,err:String(e.message||e)};});
+}
+function loadOMPast(){
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
+    '&hourly=precipitation,rain,snowfall,snow_depth&daily=precipitation_sum,rain_sum,snowfall_sum'+
+    '&past_days=7&forecast_days=1&timezone='+encodeURIComponent(TZ)+'&precipitation_unit=inch';
+  return getJSON(url).then(function(j){
+    if(!j.hourly||!j.hourly.time) throw new Error('incomplete response');
+    return {ok:true,d:j};
+  }).catch(function(e){return {ok:false,err:String(e.message||e)};});
+}
+function loadModels(){
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
+    '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max'+
+    '&models=best_match,gfs_seamless,ecmwf_ifs025,gfs_graphcast025,ncep_nam_conus,gem_seamless'+
+    '&forecast_days=8&timezone='+encodeURIComponent(TZ)+'&temperature_unit=fahrenheit&precipitation_unit=inch';
+  return getJSON(url).then(function(j){
+    if(!j.daily||!j.daily.time) throw new Error('incomplete response');
+    return {ok:true,d:j};
+  }).catch(function(e){return {ok:false,err:String(e.message||e)};});
+}
+function loadAFD(){
+  return nwsGet(NWS+'/products/types/AFD/locations/'+loc.afd).then(function(list){
+    var items=list['@graph']||list.graph||[];
+    if(!items.length) throw new Error('no discussions posted');
+    var id=items[0]['@id']||(NWS+'/products/'+items[0].id);
+    return nwsGet(id).then(function(p){
+      if(!p.productText) throw new Error('empty product');
+      return {ok:true,text:p.productText,t:p.issuanceTime,office:p.issuingOffice||('K'+loc.afd),name:p.productName||'Area Forecast Discussion'};
+    });
+  }).catch(function(e){return {ok:false,err:String(e.message||e)};});
+}
+
+function iemWindow(iem,hours,nowStr){
+  if(!iem.ok||!iem.rows) return {ok:false};
+  var end=naiveMs(nowStr), start=end-hours*3600000, list=[], n=0;
+  iem.rows.forEach(function(r){
+    var t=naiveMs(r.t);
+    if(t>start&&t<=end){n++;if(r.p&&r.p.ok) list.push(r.p);}
+  });
+  if(!list.length) return {ok:false,note:n?'observations had no precip field':'no observations in window'};
+  var s=sumAmts(list);
+  s.obs=list.length;
+  s.from=null;s.to=null;
+  return s;
+}
+function iemStorm(iem,nowStr){
+  if(!iem.ok||!iem.rows) return {ok:false};
+  var end=naiveMs(nowStr), start=end-72*3600000;
+  var rows=iem.rows.filter(function(r){var t=naiveMs(r.t);return t>start&&t<=end;});
+  if(!rows.length) return {ok:false};
+  function wet(p){return p&&p.ok&&!p.unclean&&(p.trace||(p.val!=null&&p.val>0));}
+  var i=rows.length-1, gap=0, lastWet=-1;
+  while(i>=0&&!wet(rows[i].p)){i--;}
+  if(i<0) return {ok:true,val:0,trace:false,empty:true,n:0};
+  lastWet=i;
+  var begin=i;
+  gap=0;
+  for(i=lastWet-1;i>=0;i--){
+    if(wet(rows[i].p)){begin=i;gap=0;}
+    else {gap++; if(gap>=6) break;}
+  }
+  var s=sumAmts(rows.slice(begin,lastWet+1).map(function(r){return r.p;}));
+  s.start=rows[begin].t;s.end=rows[lastWet].t;
+  var ended=naiveMs(rows[lastWet].t)<end-6*3600000;
+  s.ended=ended;s.empty=false;
+  return s;
+}
+function omPastWindow(om,hours,nowStr,key){
+  if(!om.ok||!om.d||!om.d.hourly) return {ok:false};
+  var h=om.d.hourly, cut=nowStr.slice(0,13)+':00';
+  // only complete hours strictly before the current hour
+  var idx=[];
+  for(var i=0;i<h.time.length;i++){if(h.time[i]<cut) idx.push(i);}
+  if(!idx.length) return {ok:false};
+  var sel=idx.slice(-hours), miss=0, n=0, sum=0;
+  sel.forEach(function(i){
+    var v=num(h[key]?h[key][i]:null);
+    if(v==null) miss++;
+    else {sum+=v;n++;}
+  });
+  if(!n) return {ok:false};
+  return {ok:true,val:sum,n:n,miss:miss,from:h.time[sel[0]],to:h.time[sel[sel.length-1]]};
+}
+function omSnowDepth(om,nowStr){
+  if(!om.ok||!om.d||!om.d.hourly||!om.d.hourly.snow_depth) return {ok:false};
+  var h=om.d.hourly, cut=nowStr.slice(0,13)+':00', i=-1;
+  for(var k=0;k<h.time.length;k++){if(h.time[k]<=cut) i=k;}
+  if(i<0) return {ok:false};
+  var v=num(h.snow_depth[i]);
+  if(v==null) return {ok:false};
+  var unit=(om.d.hourly_units&&om.d.hourly_units.snow_depth)||'';
+  var inches=v;
+  if(/ft|foot/i.test(unit)) inches=v*12;
+  else if(/cm/i.test(unit)) inches=v/2.54;
+  else if(/^m$|metre|meter/i.test(unit)) inches=v*39.3701;
+  else if(/inch/i.test(unit)) inches=v;
+  else if(/ft/i.test(unit)) inches=v*12;
+  // default from Open-Meteo with precipitation_unit=inch is ft
+  else inches=v*12;
+  return {ok:true,val:inches,t:h.time[i],unit:unit};
+}
+
+function cellHTML(title, parsed, sub){
+  var f=fmtInch(parsed);
+  var na=!parsed||!parsed.ok;
+  return '<div class="accum-cell"><div class="lab">'+esc(title)+'</div><div class="val'+(na?' na':'')+'">'+(na?'\u2014':f.html)+'</div><div class="sub">'+esc(na?(parsed&&parsed.note)||'not reported':(sub||f.text||''))+'</div></div>';
+}
+function cellFromSum(title, s, sub){
+  if(!s||!s.ok) return cellHTML(title, {ok:false,note:s&&s.note}, '');
+  return cellHTML(title, s, sub);
+}
+
+function bestCoco(acis){
+  if(!acis.ok) return null;
+  var list=acis.stns.filter(function(s){return s.isCoco&&s.dist!=null;});
+  list.sort(function(a,b){return a.dist-b.dist;});
+  // prefer stations with a report in last 3 days
+  var today=nowMT().slice(0,10);
+  function recent(s){
+    return s.days.some(function(d){return d.date>=addDays(today,-2)&&(d.pcpn.ok||d.snow.ok||d.snwd.ok);});
+  }
+  var rec=list.filter(recent);
+  return (rec[0]||list[0]||null);
+}
+function cocoDays(stn, dates){
+  var map={};
+  stn.days.forEach(function(d){map[d.date]=d;});
+  return dates.map(function(dt){return map[dt]||{date:dt,pcpn:{ok:false},snow:{ok:false},snwd:{ok:false}};});
+}
+
+function renderAccum(iem,acis,obs,omp,nowStr){
+  var el=$('pk-accum');
+  var h='';
+  h+='<p class="cap" style="margin-top:0">Measured numbers come from nearby gauges. Open-Meteo numbers are model/analysis estimates, not a rain gauge. A dash means the source did not report a value \u2014 never treated as zero.</p>';
+
+  h+='<h3>Measured <span class="tag meas">gauge</span></h3>';
+  if(iem.ok){
+    var s1=iemWindow(iem,1,nowStr), s24=iemWindow(iem,24,nowStr), s72=iemWindow(iem,72,nowStr), s7=iemWindow(iem,168,nowStr);
+    var storm=iemStorm(iem,nowStr);
+    var last=iem.last?t12(iem.last)+' '+tzTag():'';
+    var src=loc.asosId+' / '+loc.asosName+', IEM ASOS hourly gauge. Last obs '+last+'.';
+    h+='<div class="accum-grid">';
+    h+=cellFromSum('Last 1 hour liquid', s1, 'liquid \u00B7 '+src);
+    h+=cellFromSum('Last 24 hours liquid', s24, 'liquid \u00B7 sum of hourly '+loc.asosId+' reports');
+    h+=cellFromSum('Last 72 hours liquid', s72, 'liquid \u00B7 sum of hourly '+loc.asosId+' reports');
+    h+=cellFromSum('Last 7 days liquid', s7, 'liquid \u00B7 sum of hourly '+loc.asosId+' reports');
+    // snowfall not in METAR p01i
+    h+='<div class="accum-cell"><div class="lab">Snowfall ('+loc.asosId+' hourly)</div><div class="val na">\u2014</div><div class="sub">not reported \u00B7 ASOS hourly files are liquid only</div></div>';
+    if(storm.ok&&storm.empty) h+='<div class="accum-cell"><div class="lab">This storm ('+loc.asosId+')</div><div class="val">0.00 in</div><div class="sub">no precip in the last 72 hours at '+loc.asosId+'</div></div>';
+    else if(storm.ok) h+=cellFromSum('This storm ('+loc.asosId+')', storm, (storm.ended?'ended \u00B7 ':'active \u00B7 ')+'liquid since '+(storm.start?t12(storm.start)+' '+tzTag():'')+' \u00B7 6-hour dry gap ends a storm');
+    else h+=cellHTML('This storm ('+loc.asosId+')', {ok:false}, '');
+    h+='</div>';
+  }else{
+    h+='<p class="na-t">'+loc.asosId+' hourly gauge unavailable'+(iem.err?' ('+esc(iem.err)+')':'')+'.</p>';
+  }
+  if(obs.ok){
+    var bits=[];
+    function ob(l,v){ if(v==null) bits.push(l+': not reported'); else bits.push(l+': '+v.toFixed(v<0.01&&v>0?3:2)+' in'); }
+    ob('NWS last 1h',obs.h1);ob('3h',obs.h3);ob('6h',obs.h6);ob('snow depth',obs.depth);
+    h+='<div class="cap">NWS observation fields at '+esc(loc.asosId)+' ('+esc(obs.t?toMT12(obs.t)+' '+tzTag(): 'time not reported')+'): '+esc(bits.join(' \u00B7 '))+'. These fields are often empty even when the IEM gauge has a number.</div>';
+  }else{
+    h+='<div class="cap">NWS '+esc(loc.asosId)+' latest observation unavailable'+(obs.err?' ('+esc(obs.err)+')':'')+'.</div>';
+  }
+
+  if(acis.ok){
+    var today=nowMT().slice(0,10);
+    var showDates=[]; for(var d=addDays(today,-6);d<=today;d=addDays(d,1)) showDates.push(d);
+    var nearby=acis.stns.filter(function(s){return s.isCoco&&s.dist!=null&&s.dist<=8;});
+    nearby.sort(function(a,b){return a.dist-b.dist;});
+    function hasRecent(s){return s.days.some(function(d){return d.date>=addDays(today,-2)&&(d.pcpn.ok||d.snow.ok||d.snwd.ok);});}
+    var table=nearby.filter(hasRecent).slice(0,5);
+    var chartStn=bestCoco(acis);
+    if(table.length){
+      h+='<div class="cap" style="margin-top:12px"><b>Nearby CoCoRaHS gauges</b> (daily, usually the 24 hours ending about 7 AM local on the date shown). Source: ACIS / CoCoRaHS.</div>';
+      h+='<table><thead><tr><th>Station</th><th>Latest day</th><th>Liquid</th><th>Snow</th><th>Depth</th></tr></thead><tbody>';
+      table.forEach(function(s){
+        var last=null;
+        for(var i=s.days.length-1;i>=0;i--){
+          var day=s.days[i], usable=(day.pcpn.ok&&!day.pcpn.unclean)||(day.snow.ok&&!day.snow.unclean)||(day.snwd.ok&&!day.snwd.unclean);
+          if(usable){last=day;break;}
+        }
+        if(!last) return;
+        h+='<tr><td>'+esc(s.name)+'<div class="cap" style="margin:0">'+esc(s.dist!=null?s.dist.toFixed(1)+' mi \u00B7 '+s.sid:'')+'</div></td><td>'+esc(md(last.date))+'</td><td>'+fmtInch(last.pcpn).html+'</td><td>'+fmtInch(last.snow).html+'</td><td>'+fmtInch(last.snwd).html+'</td></tr>';
+      });
+      h+='</tbody></table>';
+    }else{
+      h+='<p class="na-t">No nearby CoCoRaHS reports in the last 2 days.</p>';
+    }
+    if(chartStn){
+      var series=cocoDays(chartStn, showDates);
+      var snow7=sumAmts(series.map(function(x){return x.snow;}));
+      var liq7=sumAmts(series.map(function(x){return x.pcpn;}));
+      h+='<div class="cap" style="margin-top:12px"><b>Last 7 days</b> at '+esc(chartStn.name)+(chartStn.dist!=null?' ('+chartStn.dist.toFixed(1)+' mi)' :'')+'. Liquid 7-day: '+(liq7.ok?fmtInch(liq7).html.replace(/<\/?span[^>]*>/g,''):'\u2014')+' \u00B7 Snow 7-day: '+(snow7.ok?fmtInch(snow7).html.replace(/<\/?span[^>]*>/g,''):'\u2014')+(liq7.n||snow7.n?' \u00B7 sum of reported days only':'')+'. Today may still be unreported.</div>';
+      h+=barChart(series.map(function(x){return {label:md(x.date),liq:x.pcpn,snow:x.snow,today:x.date===today};}));
+    }
+  }else{
+    h+='<p class="na-t">CoCoRaHS / ACIS gauges unavailable'+(acis.err?' ('+esc(acis.err)+')':'')+'.</p>';
+  }
+
+  h+='<h3>Estimated <span class="tag est">Open-Meteo</span></h3>';
+  if(omp.ok){
+    var e1=omPastWindow(omp,1,nowStr,'precipitation'), e24=omPastWindow(omp,24,nowStr,'precipitation'), e72=omPastWindow(omp,72,nowStr,'precipitation'), e7=omPastWindow(omp,168,nowStr,'precipitation');
+    var sn1=omPastWindow(omp,1,nowStr,'snowfall'), sn24=omPastWindow(omp,24,nowStr,'snowfall'), sn72=omPastWindow(omp,72,nowStr,'snowfall'), sn7=omPastWindow(omp,168,nowStr,'snowfall');
+    var dep=omSnowDepth(omp,nowStr);
+    h+='<div class="accum-grid">';
+    h+=cellFromSum('Last 1 hour liquid', e1, 'estimated \u00B7 complete hours only');
+    h+=cellFromSum('Last 24 hours liquid', e24, 'estimated');
+    h+=cellFromSum('Last 72 hours liquid', e72, 'estimated');
+    h+=cellFromSum('Last 7 days liquid', e7, 'estimated');
+    h+=cellFromSum('Last 24 hours snow', sn24, 'estimated snowfall');
+    h+=cellFromSum('Last 7 days snow', sn7, 'estimated snowfall');
+    h+=cellFromSum('Snow depth now', dep, 'estimated \u00B7 converted to inches from '+((omp.d.hourly_units&&omp.d.hourly_units.snow_depth)||'the published unit'));
+    // storm from om hourly precip last 72h complete
+    var cut=nowStr.slice(0,13)+':00', hh=omp.d.hourly, idx=[];
+    for(var i=0;i<hh.time.length;i++){if(hh.time[i]<cut) idx.push(i);}
+    idx=idx.slice(-72);
+    var lastW=-1;
+    for(var i=idx.length-1;i>=0;i--){var pv=num(hh.precipitation[idx[i]])||0, sv=num(hh.snowfall[idx[i]])||0; if(pv>0||sv>0){lastW=i;break;}}
+    if(lastW<0) h+='<div class="accum-cell"><div class="lab">This storm (estimated)</div><div class="val">0.00 in</div><div class="sub">no precip in the last 72 complete hours</div></div>';
+    else {
+      var begin=lastW, dry=0;
+      for(var i=lastW-1;i>=0;i--){var pv=num(hh.precipitation[idx[i]])||0, sv=num(hh.snowfall[idx[i]])||0; if(pv>0||sv>0){begin=i;dry=0;} else {dry++; if(dry>=6) break;}}
+      var liq=0,sno=0,okn=0;
+      for(var i=begin;i<=lastW;i++){var pv=num(hh.precipitation[idx[i]]), sv=num(hh.snowfall[idx[i]]); if(pv!=null){liq+=pv;okn++;} if(sv!=null)sno+=sv;}
+      var ended=lastW<idx.length-6;
+      h+='<div class="accum-cell"><div class="lab">This storm (estimated)</div><div class="val">'+(okn?liq.toFixed((liq>0&&liq<0.01)?3:2)+' in':'\u2014')+'</div><div class="sub">liquid \u00B7 snow '+sno.toFixed(2)+' in \u00B7 '+(ended?'ended':'active')+' \u00B7 since '+esc(t12(hh.time[idx[begin]]))+' '+tzTag()+'</div></div>';
+    }
+    h+='</div>';
+    // daily estimated bars from complete hours
+    var today=nowStr.slice(0,10);
+    var days=[]; for(var d=addDays(today,-6);d<=today;d=addDays(d,1)) days.push(d);
+    var buckets={};
+    days.forEach(function(d){buckets[d]={liq:0,snow:0,n:0,miss:0};});
+    for(var i=0;i<hh.time.length;i++){
+      if(hh.time[i]>=cut) continue;
+      var day=hh.time[i].slice(0,10); if(!buckets[day]) continue;
+      var pv=num(hh.precipitation[i]), sv=num(hh.snowfall[i]);
+      if(pv==null) buckets[day].miss++; else {buckets[day].liq+=pv;buckets[day].n++;}
+      if(sv!=null) buckets[day].snow+=sv;
+    }
+    h+='<div class="cap" style="margin-top:12px"><b>Estimated daily totals</b> from Open-Meteo complete hours. Today is so far only.</div>';
+    h+=barChart(days.map(function(d){var b=buckets[d];return {label:md(d),liq:b.n?{ok:true,val:b.liq}: {ok:false},snow:b.n?{ok:true,val:b.snow}:{ok:false},today:d===today};}));
+  }else{
+    h+='<p class="na-t">Open-Meteo accumulation unavailable'+(omp.err?' ('+esc(omp.err)+')':'')+'.</p>';
+  }
+  el.innerHTML=h;
+}
+function barChart(items){
+  var max=0;
+  items.forEach(function(it){
+    if(it.liq&&it.liq.ok&&!it.liq.unclean&&it.liq.val>max) max=it.liq.val;
+    if(it.snow&&it.snow.ok&&!it.snow.unclean&&it.snow.val>max) max=it.snow.val;
+  });
+  if(max<=0) max=0.25;
+  var s='<div class="legend"><span><i class="liq"></i>Liquid (in)</span><span><i class="snow"></i>Snow (in)</span><span><i class="miss"></i>Not reported</span></div><div class="bars">';
+  items.forEach(function(it){
+    function bar(p, cls){
+      if(!p||!p.ok||p.unclean) return '<div class="bar miss" title="not reported"></div>';
+      if(p.trace&&!(p.val>0)) return '<div class="bar '+cls+' zero" title="trace" style="height:4px"></div>';
+      var ht=Math.max(2, Math.round((p.val/max)*100));
+      return '<div class="bar '+cls+(p.val===0?' zero':'')+'" style="height:'+ht+'%" title="'+esc((p.val===0?'0.00':p.val.toFixed(2))+' in')+'"></div>';
+    }
+    var lab=(it.liq&&it.liq.ok&&!it.liq.unclean)?(it.liq.trace&&!(it.liq.val>0)?'T':(it.liq.val===0?'0':it.liq.val.toFixed(2))):'\u2014';
+    s+='<div class="barcol"><div class="barpair">'+bar(it.liq,'liq')+bar(it.snow,'snow')+'</div><div class="barlab"><b>'+esc(lab)+'</b>'+esc(it.label)+(it.today?'*':'')+'</div></div>';
+  });
+  return s+'</div>';
+}
+
+function moonLabel(f){
+  if(f==null||!isFinite(f)) return null;
+  if(f<=0.03||f>=0.97) return 'New moon';
+  if(f<0.22) return 'Waxing crescent';
+  if(f<=0.28) return 'First quarter';
+  if(f<0.47) return 'Waxing gibbous';
+  if(f<=0.53) return 'Full moon';
+  if(f<0.72) return 'Waning gibbous';
+  if(f<=0.78) return 'Last quarter';
+  return 'Waning crescent';
+}
+
+function renderChart(om){
+  var el=$('pk-chart');
+  if(!om.ok){el.innerHTML='<span class="na-t">Hourly chart unavailable ('+esc(om.err)+').</span>';return;}
+  var h=om.d.hourly, from=nowMT().slice(0,13)+':00';
+  var i0=h.time.findIndex(function(t){return t>=from;});
+  if(i0<0){el.innerHTML='<span class="na-t">No upcoming hours returned.</span>';return;}
+  var n=Math.min(48,h.time.length-i0), W=640,H=240,padL=36,padR=12,padT=16,padB=36;
+  var temps=[], precip=[], snow=[], labels=[];
+  var tmin=null,tmax=null,pmax=0;
+  for(var i=0;i<n;i++){
+    var T=num(h.temperature_2m[i0+i]), p=num(h.precipitation[i0+i]), s=num(h.snowfall[i0+i]);
+    temps.push(T); precip.push(p); snow.push(s); labels.push(h.time[i0+i]);
+    if(T!=null){tmin=tmin==null?T:Math.min(tmin,T);tmax=tmax==null?T:Math.max(tmax,T);}
+    if(p!=null&&p>pmax)pmax=p; if(s!=null&&s>pmax)pmax=s;
+  }
+  if(tmin==null){el.innerHTML='<span class="na-t">No temperatures to chart.</span>';return;}
+  if(tmax===tmin){tmax=tmin+5;tmin=tmin-5;}
+  else {var pad=(tmax-tmin)*0.15;tmax+=pad;tmin-=pad;}
+  if(pmax<=0) pmax=0.1;
+  function x(i){return padL+(i+0.5)*(W-padL-padR)/n;}
+  function yT(v){return padT+(H-padT-padB)*(1-(v-tmin)/(tmax-tmin));}
+  function yP(v){return (H-padB)-(H-padT-padB)*0.45*(v/pmax);}
+  var barW=Math.max(2,(W-padL-padR)/n*0.3);
+  var parts=[], i;
+  // grid
+  for(var g=0;g<5;g++){
+    var tv=tmin+(tmax-tmin)*g/4, yy=yT(tv);
+    parts.push('<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="#252b3a" stroke-width="1"/>');
+    parts.push('<text x="'+(padL-6)+'" y="'+(yy+4)+'" fill="#8e96aa" font-size="11" text-anchor="end">'+Math.round(tv)+'</text>');
+  }
+  for(i=0;i<n;i++){
+    var xc=x(i);
+    if(precip[i]!=null&&precip[i]>0) parts.push('<rect x="'+(xc-barW-1)+'" y="'+yP(precip[i])+'" width="'+barW+'" height="'+(H-padB-yP(precip[i]))+'" fill="#3a7bd5" rx="1"/>');
+    if(snow[i]!=null&&snow[i]>0) parts.push('<rect x="'+(xc+1)+'" y="'+yP(snow[i])+'" width="'+barW+'" height="'+(H-padB-yP(snow[i]))+'" fill="#c8b896" rx="1"/>');
+  }
+  var d='';
+  for(i=0;i<n;i++){if(temps[i]==null) continue; d+=(d?' L':'M')+x(i)+' '+yT(temps[i]);}
+  parts.push('<path d="'+d+'" fill="none" stroke="#ff5468" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>');
+  for(i=0;i<n;i++){
+    if(i%6!==0&&i!==n-1) continue;
+    parts.push('<text x="'+x(i)+'" y="'+(H-12)+'" fill="#8e96aa" font-size="11" text-anchor="middle">'+esc(h12(labels[i]))+'</text>');
+  }
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="48-hour temperature and precipitation chart">'+parts.join('')+'</svg>';
+}
+
+var MODEL_META=[
+  ['best_match','Open-Meteo best match'],
+  ['gfs_seamless','GFS'],
+  ['ecmwf_ifs025','ECMWF IFS'],
+  ['gfs_graphcast025','GraphCast'],
+  ['ncep_nam_conus','NAM'],
+  ['gem_seamless','Canadian GEM']
+];
+function renderModels(mod){
+  var el=$('pk-models');
+  if(!mod.ok){el.innerHTML='<span class="na-t">Model comparison unavailable ('+esc(mod.err)+').</span>';return;}
+  var d=mod.d.daily, today=nowMT().slice(0,10), cols=[];
+  for(var i=0;i<d.time.length&&cols.length<5;i++){if(d.time[i]>=today) cols.push(i);}
+  if(!cols.length){el.innerHTML='<span class="na-t">No upcoming model days returned.</span>';return;}
+  var h='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table><thead><tr><th>Model</th>';
+  cols.forEach(function(i){h+='<th>'+(d.time[i]===today?'Today':esc(dow(d.time[i])))+'<div class="cap" style="margin:0">'+esc(md(d.time[i]))+'</div></th>';});
+  h+='</tr></thead><tbody>';
+  MODEL_META.forEach(function(m){
+    var key=m[0], any=false;
+    ['temperature_2m_max_','temperature_2m_min_','precipitation_sum_','snowfall_sum_','precipitation_probability_max_'].forEach(function(p){
+      var arr=d[p+key]; if(!arr) return;
+      for(var j=0;j<arr.length;j++){ if(num(arr[j])!=null) any=true; }
+    });
+    if(!any) return;
+    h+='<tr><td>'+esc(m[1])+'</td>';
+    cols.forEach(function(i){
+      var hi=num((d['temperature_2m_max_'+key]||[])[i]), lo=num((d['temperature_2m_min_'+key]||[])[i]);
+      var pr=num((d['precipitation_sum_'+key]||[])[i]), sn=num((d['snowfall_sum_'+key]||[])[i]), pp=num((d['precipitation_probability_max_'+key]||[])[i]);
+      var line=(hi==null&&lo==null)?'\u2014':(r0(hi)+'\u00B0 / '+r0(lo)+'\u00B0');
+      var extra=[];
+      if(pr!=null) extra.push(pr.toFixed(pr>0&&pr<0.01?3:2)+' in');
+      if(sn!=null&&sn>0) extra.push(sn.toFixed(1)+'" snow');
+      if(pp!=null) extra.push(Math.round(pp)+'%');
+      h+='<td>'+line+'<div class="cap" style="margin:0">'+(extra.length?esc(extra.join(' \u00B7 ')):'\u2014')+'</div></td>';
+    });
+    h+='</tr>';
+  });
+  h+='</tbody></table></div>';
+  el.innerHTML=h;
+}
+function renderAFD(afd){
+  var el=$('pk-afd');
+  if(!afd.ok){el.innerHTML='<span class="na-t">NWS Area Forecast Discussion unavailable ('+esc(afd.err)+').</span>';return;}
+  var txt=afd.text.replace(/\r/g,''), keys=[], m, re=/^\.KEY MESSAGES\.\.\.\s*([\s\S]*?)(?:\n&&|\n\.[A-Z])/m;
+  var km=txt.match(re);
+  if(km){
+    km[1].split(/\n/).forEach(function(line){
+      var s=line.replace(/^\s+/,'').replace(/\s+$/,'');
+      if(/^[-*•]/.test(s)) keys.push(s.replace(/^[-*•]\s*/,''));
+    });
+  }
+  var h='<div class="cap" style="margin-top:0">'+esc(afd.name)+' \u00B7 '+esc(afd.office)+' \u00B7 issued '+(afd.t?esc(toMT12(afd.t))+' '+tzTag():'time not reported')+'. Key messages below are the office\u2019s own text, not a rewrite.</div>';
+  if(keys.length){h+='<ul>';keys.forEach(function(k){h+='<li>'+esc(k)+'</li>';});h+='</ul>';}
+  else h+='<p class="na-t">No Key Messages section found in this issuance.</p>';
+  h+='<details><summary>Full discussion</summary><pre>'+esc(txt)+'</pre></details>';
+  el.innerHTML=h;
+}
+function renderAlerts(nws){
+  var el=$('pk-alerts');
+  if(!nws.alerts){el.innerHTML='<div class="alert"><b>NWS alerts unavailable</b><div class="d">Could not check active alerts'+(nws.alertsErr?' ('+esc(nws.alertsErr)+')':'')+'.</div></div>';return;}
+  if(!nws.alerts.length){el.innerHTML='<div class="alert ok"><b>No active NWS alerts</b><div class="d">None posted for '+esc(loc.name)+' right now.</div></div>';return;}
+  el.innerHTML=nws.alerts.map(function(f){
+    var p=f.properties||{}, sev=p.severity||'';
+    var lvl=(sev==='Extreme'||sev==='Severe')?'bad':'warn';
+    return '<div class="alert '+lvl+'"><b>'+esc(p.event||'NWS alert')+'</b><div class="d">'+esc(p.headline||p.description||'')+(p.expires?' \u00B7 until '+toMT12(p.expires)+' '+tzTag():'')+'</div></div>';
+  }).join('');
+}
+function renderOutlooks(){
+  var t=Date.now();
+  var items=[
+    ['WPC Day 1 probability of \u2265 4" snow','https://www.wpc.ncep.noaa.gov/wwd/day1_psnow_gt_04.gif?t='+t,'https://www.wpc.ncep.noaa.gov/wwd/winter_wx.shtml'],
+    ['WPC Day 2 probability of \u2265 4" snow','https://www.wpc.ncep.noaa.gov/wwd/day2_psnow_gt_04.gif?t='+t,'https://www.wpc.ncep.noaa.gov/wwd/winter_wx.shtml'],
+    ['WPC Day 3 probability of \u2265 4" snow','https://www.wpc.ncep.noaa.gov/wwd/day3_psnow_gt_04.gif?t='+t,'https://www.wpc.ncep.noaa.gov/wwd/winter_wx.shtml'],
+    ['WPC 24-hour QPF','https://www.wpc.ncep.noaa.gov/qpf/fill_94qwbg.gif?t='+t,'https://www.wpc.ncep.noaa.gov/qpf/qpf2.shtml'],
+    ['SPC Day 1 convective outlook','https://www.spc.noaa.gov/products/outlook/day1otlk.png?t='+t,'https://www.spc.noaa.gov/products/outlook/'],
+    ['SPC Day 2 convective outlook','https://www.spc.noaa.gov/products/outlook/day2otlk.png?t='+t,'https://www.spc.noaa.gov/products/outlook/']
+  ];
+  $('pk-outlooks').innerHTML=items.map(function(it,i){
+    return '<figure><a href="'+esc(it[2])+'" target="_blank" rel="noopener"><img id="pk-otlk-'+i+'" alt="'+esc(it[0])+'" src="'+esc(it[1])+'" referrerpolicy="no-referrer"></a><figcaption>'+esc(it[0])+'</figcaption></figure>';
+  }).join('');
+  items.forEach(function(it,i){
+    var img=$('pk-otlk-'+i);
+    img.onerror=function(){img.style.display='none';img.parentNode.parentNode.querySelector('figcaption').textContent=it[0]+' \u2014 not available';};
+  });
+}
+
+/* ---------- live radar (RainViewer + Leaflet) ---------- */
+var rv={map:null,layer:null,frames:[],idx:0,playing:true,timer:null,host:'',ready:false,err:null};
+function pad2(n){return n<10?'0'+n:''+n;}
+function utcToMTLabel(sec){
+  return fmtMT(new Date(sec*1000),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+}
+function initLeafletMap(){
+  if(rv.map||typeof L==='undefined') return !!rv.map;
+  try{
+    L.Icon.Default.imagePath='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/';
+    rv.map=L.map('pk-radar-map',{zoomControl:true,attributionControl:true}).setView([LAT,LON],9);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:16}).addTo(rv.map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{attribution:'',maxZoom:16,pane:'overlayPane'}).addTo(rv.map);
+    if(rv.marker) rv.map.removeLayer(rv.marker);
+    rv.marker=L.marker([LAT,LON],{icon:L.divIcon({className:'pk-pin',iconSize:[16,16],iconAnchor:[8,8]}),title:loc.short}).addTo(rv.map);
+    setTimeout(function(){if(rv.map) rv.map.invalidateSize();},200);
+    return true;
+  }catch(e){rv.err=String(e.message||e);return false;}
+}
+function rvUrl(frame){
+  return rv.host+frame.path+'/256/{z}/{x}/{y}/6/1_1.png';
+}
+function rvSet(i){
+  if(!rv.frames.length) return;
+  rv.idx=Math.max(0,Math.min(i,rv.frames.length-1));
+  var f=rv.frames[rv.idx];
+  if(!rv.layer){
+    rv.layer=L.tileLayer(rvUrl(f),{tileSize:256,opacity:0.85,zIndex:10,maxZoom:12,opacity_ie:0.85});
+    rv.layer.addTo(rv.map);
+  }else rv.layer.setUrl(rvUrl(f));
+  $('pk-rv-time').textContent=utcToMTLabel(f.time)+' '+tzTag();
+  var scr=$('pk-rv-scrub');
+  scr.max=String(rv.frames.length-1);
+  scr.value=String(rv.idx);
+}
+function rvTick(){
+  if(!rv.playing||!rv.frames.length) return;
+  var next=rv.idx+1;
+  if(next>=rv.frames.length){rvSet(rv.frames.length-1); clearInterval(rv.timer); rv.timer=setTimeout(function(){rv.timer=setInterval(rvTick,450); rvSet(0);},1400); return;}
+  rvSet(next);
+}
+function rvPlay(on){
+  rv.playing=on;
+  $('pk-rv-play').textContent=on?'Pause':'Play';
+  $('pk-rv-play').setAttribute('aria-label',on?'Pause radar animation':'Play radar animation');
+  if(rv.timer){clearInterval(rv.timer);clearTimeout(rv.timer);rv.timer=null;}
+  if(on) rv.timer=setInterval(rvTick,450);
+}
+function loadRainViewer(){
+  return getJSON('https://api.rainviewer.com/public/weather-maps.json',15000).then(function(j){
+    rv.host=j.host||'https://tilecache.rainviewer.com';
+    var past=j.radar&&j.radar.past||[];
+    var nowc=j.radar&&j.radar.nowcast||[];
+    var frames=past.concat(nowc);
+    if(!frames.length) throw new Error('no radar frames');
+    if(!initLeafletMap()) throw new Error(rv.err||'Leaflet did not load');
+    if(rv.map){rv.map.setView([LAT,LON],9); if(rv.marker) rv.marker.setLatLng([LAT,LON]);}
+    rv.frames=frames; rv.ready=true; rv.err=null;
+    rvSet(frames.length-1);
+    rvPlay(rv.playing);
+    var last=frames[frames.length-1];
+    $('pk-rv-cap').textContent='Animated RainViewer radar (NEXRAD-style colors) centered on '+loc.name+'. '+(past.length)+' past scan'+(past.length===1?'':'s')+(nowc.length?' + '+nowc.length+' nowcast':'')+'. Latest scan '+utcToMTLabel(last.time)+' '+tzTag()+'. Catalog auto-refreshes.';
+    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{radar:true});
+    if(lastSources) setSources.apply(null,lastSources);
+    return true;
+  }).catch(function(e){
+    rv.err=String(e.message||e); rv.ready=false;
+    $('pk-rv-time').textContent='Unavailable';
+    $('pk-rv-cap').innerHTML='RainViewer radar unavailable ('+esc(rv.err)+'). Try the NWS radar or Windy tabs.';
+    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{radar:false,radarErr:rv.err});
+    return false;
+  });
+}
+
+/* ---------- live GOES satellite stills animator ---------- */
+var sat={prod:'GEOCOLOR',sector:loc.goesSector,frames:[],idx:0,playing:true,timer:null,ready:false,err:null,seq:0};
+function goesStamp(d){
+  var y=d.getUTCFullYear();
+  var doy=Math.floor((Date.UTC(y,d.getUTCMonth(),d.getUTCDate())-Date.UTC(y,0,1))/86400000)+1;
+  function p(n){return n<10?'0'+n:''+n;}
+  function p3(n){return n<10?'00'+n:n<100?'0'+n:''+n;}
+  return ''+y+p3(doy)+p(d.getUTCHours())+p(d.getUTCMinutes());
+}
+function goesSlots(count){
+  var now=new Date(), m=now.getUTCMinutes();
+  var slotMin=5*Math.floor((Math.max(m,1)-1)/5)+1;
+  var t=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),now.getUTCHours(),0,0);
+  if(m===0||slotMin<0){t-=3600000;slotMin=56;}
+  t+=slotMin*60000;
+  var out=[],i;
+  for(i=0;i<count;i++) out.push(new Date(t-i*5*60000));
+  return out.reverse();
+}
+function goesRegional(sector){return sector&&sector!=='conus';}
+function goesUrl(d,sector,prod){
+  var stamp=goesStamp(d);
+  if(goesRegional(sector)){
+    var s=sector.toLowerCase();
+    var mid=prod==='GEOCOLOR'?s+'-GEOCOLOR':s+'-'+prod;
+    return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/'+s+'/'+prod+'/'+stamp+'_GOES19-ABI-'+mid+'-600x600.jpg';
+  }
+  var mid=prod==='GEOCOLOR'?'CONUS-GEOCOLOR':'CONUS-'+prod;
+  return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/'+prod+'/'+stamp+'_GOES19-ABI-'+mid+'-625x375.jpg';
+}
+function goesLatest(sector,prod){
+  if(goesRegional(sector)) return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/'+sector.toLowerCase()+'/'+prod+'/600x600.jpg?t='+Date.now();
+  return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/'+prod+'/625x375.jpg?t='+Date.now();
+}
+function satSet(i){
+  if(!sat.frames.length) return;
+  sat.idx=Math.max(0,Math.min(i,sat.frames.length-1));
+  var f=sat.frames[sat.idx];
+  $('pk-sat').src=f.url;
+  $('pk-sat-time').textContent=fmtMT(f.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' '+tzTag();
+  var scr=$('pk-sat-scrub'); scr.max=String(sat.frames.length-1); scr.value=String(sat.idx);
+}
+function satTick(){
+  if(!sat.playing||!sat.frames.length) return;
+  var next=sat.idx+1;
+  if(next>=sat.frames.length){satSet(sat.frames.length-1); clearInterval(sat.timer); sat.timer=setTimeout(function(){sat.timer=setInterval(satTick,500); satSet(0);},1500); return;}
+  satSet(next);
+}
+function satPlay(on){
+  sat.playing=on;
+  $('pk-sat-play').textContent=on?'Pause':'Play';
+  $('pk-sat-play').setAttribute('aria-label',on?'Pause satellite animation':'Play satellite animation');
+  if(sat.timer){clearInterval(sat.timer);clearTimeout(sat.timer);sat.timer=null;}
+  if(on) sat.timer=setInterval(satTick,500);
+}
+function loadSatellite(){
+  var seq=++sat.seq;
+  var img=$('pk-sat');
+  img.src=goesLatest(sat.sector,sat.prod);
+  img.onerror=function(){if(seq!==sat.seq)return; $('pk-sat-time').textContent='Unavailable'; $('pk-sat-cap').innerHTML='GOES stills unavailable right now. <a href="https://www.star.nesdis.noaa.gov/GOES/index.php" target="_blank" rel="noopener">Open NESDIS STAR</a>.';};
+  var slots=goesSlots(18), need=slots.length, got=0, frames=new Array(need);
+  slots.forEach(function(d,i){
+    var url=goesUrl(d,sat.sector,sat.prod);
+    var im=new Image();
+    im.onload=function(){frames[i]={t:d,url:url}; done();};
+    im.onerror=function(){frames[i]=null; done();};
+    im.src=url;
+  });
+  function done(){
+    got++;
+    if(got!==need||seq!==sat.seq) return;
+    sat.frames=frames.filter(Boolean);
+    if(!sat.frames.length){
+      sat.ready=false; sat.err='no frames';
+      $('pk-sat-time').textContent='Latest still';
+      window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:!!img.naturalWidth});
+      return;
+    }
+    sat.ready=true; sat.err=null;
+    satSet(sat.frames.length-1);
+    satPlay(sat.playing);
+    var prodName=sat.prod==='GEOCOLOR'?'GeoColor':sat.prod==='13'?'Clean IR (band 13)':'Water vapor (band 8)';
+    var secName=goesRegional(sat.sector)?((sat.sector===loc.goesSector?loc.goesSectorFull:sat.sector)+' sector'):'CONUS';
+    $('pk-sat-cap').textContent='NOAA GOES-19 (East) \u00B7 '+prodName+' \u00B7 '+secName+' \u00B7 '+sat.frames.length+' frames at 5-minute intervals, animated in this page. Source: NESDIS STAR. Auto-refreshes as new stills arrive.';
+    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:true,satFrames:sat.frames.length});
+    if(lastSources) setSources.apply(null,lastSources);
+  }
+}
+
+function bindLiveControls(){
+  $('pk-rv-play').addEventListener('click',function(){rvPlay(!rv.playing);});
+  $('pk-rv-scrub').addEventListener('input',function(){rvPlay(false);rvSet(+this.value);});
+  $('pk-sat-play').addEventListener('click',function(){satPlay(!sat.playing);});
+  $('pk-sat-scrub').addEventListener('input',function(){satPlay(false);satSet(+this.value);});
+  $('pk-radar-mode').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var mode=b.getAttribute('data-mode');
+    Array.prototype.forEach.call($('pk-radar-mode').querySelectorAll('button'),function(x){var on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false');});
+    ['rv','kftg','windy'].forEach(function(m){var p=$('pk-radar-pane-'+m); if(p) p.hidden=m!==mode;});
+    if(mode==='rv'&&rv.map) setTimeout(function(){rv.map.invalidateSize();},100);
+    if(mode==='windy'){var wf=$('pk-windy'); if(wf&&!wf.getAttribute('data-loaded')){wf.src=wf.getAttribute('data-src'); wf.setAttribute('data-loaded','1');}}
+    if(mode==='kftg') refreshKFTG();
+  });
+  $('pk-sat-prod').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    sat.prod=b.getAttribute('data-p');
+    Array.prototype.forEach.call($('pk-sat-prod').querySelectorAll('button'),function(x){var on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false');});
+    loadSatellite();
+  });
+  $('pk-sat-sec').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    sat.sector=b.getAttribute('data-s');
+    Array.prototype.forEach.call($('pk-sat-sec').querySelectorAll('button'),function(x){var on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false');});
+    loadSatellite();
+  });
+}
+function refreshKFTG(){
+  var k=$('pk-kftg');
+  var name=loc.radarName, id=loc.radarId, href='https://radar.weather.gov/station/'+id.toLowerCase()+'/standard';
+  k.alt=name+' radar loop';
+  k.onload=function(){$('pk-kftg-cap').innerHTML=esc(name)+' radar loop, loaded '+esc(fmtMT(new Date(),{hour:'numeric',minute:'2-digit'}))+' '+tzTag()+'. Radar images can lag a few minutes.';};
+  k.onerror=function(){$('pk-kftg-cap').innerHTML=esc(name)+' radar loop unavailable right now. <a href="'+esc(href)+'" target="_blank" rel="noopener">Open NWS radar</a>.';};
+  k.src='https://radar.weather.gov/ridge/standard/'+id+'_loop.gif?cb='+Date.now();
+}
+function updateWindy(){
+  var wf=$('pk-windy'), cap=$('pk-windy-cap');
+  wf.setAttribute('data-src', windyEmbedUrl());
+  if(wf.getAttribute('data-loaded')) wf.src=windyEmbedUrl();
+  if(cap) cap.innerHTML='Windy live radar (interactive). If the map is blank, <a href="'+esc(windyOpenUrl())+'" target="_blank" rel="noopener">open Windy</a>.';
+}
+function updateLocChrome(){
+  var heading=$('pk-heading'), sub=$('pk-sub');
+  if(heading){
+    heading.childNodes[0].nodeValue=loc.name+', '+loc.state;
+    if(sub) sub.innerHTML='Live weather &middot; all times '+esc(loc.tzName)+' ('+esc(loc.tzAbbr)+')';
+  }
+  document.title=loc.name+' Weather';
+  var btn=$('pk-radar-nws-btn');
+  if(btn) btn.textContent=loc.radarId;
+  var region=$('pk-sat-region');
+  if(region){ region.setAttribute('data-s', loc.goesSector); region.textContent=loc.goesSectorLabel; }
+  var map=$('pk-radar-map');
+  if(map) map.setAttribute('aria-label','Animated radar map centered on '+loc.short);
+  renderApps();
+  updateWindy();
+  var oc=$('pk-outlooks-cap');
+  if(oc) oc.innerHTML='Official graphics from NCEP, loaded as published. If an image is missing, that product was not available.';
+  Array.prototype.forEach.call(document.querySelectorAll('#pk-loc button'), function(b){
+    var on=b.getAttribute('data-loc')===loc.id;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+}
+function applyLoc(id, opts){
+  opts=opts||{};
+  if(!LOCS[id]) return;
+  loc=LOCS[id]; LAT=loc.lat; LON=loc.lon; TZ=loc.tz;
+  try{ localStorage.setItem('pkwx-loc', id); }catch(e){}
+  try{
+    var url=new URL(location.href);
+    var had=url.searchParams.has('loc');
+    if(!opts.initial || had){
+      if(url.searchParams.get('loc')!==id){ url.searchParams.set('loc', id); history.replaceState({}, '', url.pathname+url.search+url.hash); }
+    }
+  }catch(e){}
+  sat.sector=loc.goesSector;
+  sat.prod=sat.prod||'GEOCOLOR';
+  var region=$('pk-sat-region');
+  if(region){
+    Array.prototype.forEach.call($('pk-sat-sec').querySelectorAll('button'), function(b){
+      var on=(b===region);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on?'true':'false');
+    });
+  }
+  updateLocChrome();
+  if(opts.initial) return;
+  loadGen++; busy=false;
+  loadSatellite();
+  loadRainViewer();
+  refreshKFTG();
+  refresh();
+}
+function bindLocSwitch(){
+  $('pk-loc').addEventListener('click', function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var id=b.getAttribute('data-loc');
+    if(id&&id!==loc.id) applyLoc(id);
+  });
+}
+function startLive(){
+  applyLoc(loc.id, {initial:true});
+  bindLocSwitch();
+  bindLiveControls();
+  loadRainViewer();
+  loadSatellite();
+  refreshKFTG();
+  renderOutlooks();
+  setInterval(function(){loadRainViewer();},2*60*1000);
+  setInterval(function(){loadSatellite();},5*60*1000);
+}
+
+
+/* ---------- roads & airport delays ---------- */
+var lastRoads=null;
+var NDOT_GQL='https://new.511.nebraska.gov/api/graphql';
+var COTRIP_API='https://api-511x-co.carsprogram.org';
+var NDOT_EV_Q='query MapFeatures($input: MapFeaturesArgs!){ mapFeaturesQuery(input:$input){ mapFeatures{ title tooltip uri bbox __typename ... on Event { priority description } } error{ message type } } }';
+var NDOT_CAM_Q='query MapFeatures($input: MapFeaturesArgs!){ mapFeaturesQuery(input:$input){ mapFeatures{ title tooltip uri bbox __typename ... on Camera { active views(limit:5){ url category } } } error{ message type } } }';
+
+function htmlText(s){
+  if(!s) return {text:'', typ:null, phrases:[]};
+  var d=document.createElement('div');
+  d.innerHTML=s;
+  var typ=null, el=d.querySelector('[data-test-desc-type]');
+  if(el) typ=el.getAttribute('data-test-desc-type');
+  var phrases=[];
+  var spans=d.querySelectorAll('[data-test-desc-phrase]');
+  for(var i=0;i<spans.length;i++){
+    var ph=(spans[i].textContent||'').replace(/\s+/g,' ').trim();
+    if(ph) phrases.push(ph);
+  }
+  var text=(d.textContent||'').replace(/\s+/g,' ').trim();
+  return {text:text, typ:typ, phrases:phrases};
+}
+function clipTxt(s,n){
+  s=String(s||'').replace(/\s+/g,' ').trim();
+  if(s.length<=n) return s;
+  return s.slice(0,n).replace(/\s+\S*$/,'')+'\u2026';
+}
+function eventKind(typ, title){
+  typ=String(typ||'');
+  var t=String(title||'').toLowerCase();
+  if(typ==='winterDriving' || typ==='winter') return 'winter';
+  if(typ==='roadClosures' || typ==='closures' || typ==='roadClosure') return 'closure';
+  if(typ==='chainLaws' || typ==='chain') return 'chain';
+  if(typ==='roadWork' || typ==='constructionReports' || typ==='construction') return 'work';
+  if(typ==='floodReports' || typ==='flooding') return 'flood';
+  if(/\b(roadwork|construction work|utility work|bridge work|bridge construction|paving|maintenance operations|road maintenance)\b/.test(t)) return 'work';
+  if(typ==='roadReports' || typ==='incidents'){
+    if(/\bclosed\b/.test(t) && !/lane closed/.test(t)) return 'closure';
+    return 'incident';
+  }
+  if(/\bclosed\b/.test(t) && !/lane closed/.test(t)) return 'closure';
+  return 'incident';
+}
+function kindLabel(k){
+  return {winter:'Winter conditions', closure:'Closure', incident:'Incident', chain:'Chain / traction', work:'Roadwork', flood:'Flooding'}[k]||'Report';
+}
+function kindRank(k){ return {closure:0, incident:1, flood:2, chain:3, winter:4, work:5}[k]||9; }
+function parseBBox(b){
+  if(!b) return null;
+  var w,s,e,n;
+  if(Array.isArray(b) && b.length>=4){
+    var a=b.map(Number);
+    if(Math.abs(a[0])>90 && Math.abs(a[1])<=90){ w=a[0]; s=a[1]; e=a[2]; n=a[3]; }
+    else if(Math.abs(a[1])>90 && Math.abs(a[0])<=90){ s=a[0]; w=a[1]; n=a[2]; e=a[3]; }
+    else { w=Math.min(a[0],a[2]); e=Math.max(a[0],a[2]); s=Math.min(a[1],a[3]); n=Math.max(a[1],a[3]); }
+  }else if(typeof b==='object'){
+    if(b.west==null && b.xmin==null) return null;
+    w=Number(b.west!=null?b.west:b.xmin);
+    s=Number(b.south!=null?b.south:b.ymin);
+    e=Number(b.east!=null?b.east:b.xmax);
+    n=Number(b.north!=null?b.north:b.ymax);
+  }else return null;
+  if(!isFinite(w)||!isFinite(s)||!isFinite(e)||!isFinite(n)) return null;
+  return {west:w,south:s,east:e,north:n, lat:(s+n)/2, lon:(w+e)/2};
+}
+function geomCenter(geom){
+  if(!geom || !geom.coordinates) return null;
+  var pts=[], t=geom.type, c=geom.coordinates;
+  function walk(x, depth){ if(depth===0){ pts.push(x); return; } for(var i=0;i<x.length;i++) walk(x[i], depth-1); }
+  var depth={Point:0,MultiPoint:1,LineString:1,MultiLineString:2,Polygon:2,MultiPolygon:3}[t];
+  if(depth==null) return null;
+  walk(c, depth);
+  if(!pts.length) return null;
+  var lat=0, lon=0;
+  for(var i=0;i<pts.length;i++){ lon+=pts[i][0]; lat+=pts[i][1]; }
+  return {lat:lat/pts.length, lon:lon/pts.length};
+}
+function bboxTouches(bb, lat, lon, miles){
+  if(!bb) return false;
+  if(lat>=bb.south && lat<=bb.north && lon>=bb.west && lon<=bb.east) return true;
+  var clat=Math.min(bb.north, Math.max(bb.south, lat));
+  var clon=Math.min(bb.east, Math.max(bb.west, lon));
+  return milesBetween(lat,lon,clat,clon)<=miles;
+}
+function routePreferred(route, name, prefs){
+  var s=((route||'')+' '+(name||'')).toLowerCase();
+  for(var i=0;i<(prefs||[]).length;i++){
+    if(s.indexOf(String(prefs[i]).toLowerCase())>=0) return true;
+  }
+  return false;
+}
+function fmtEpoch(ms){
+  if(ms==null || ms==='') return '';
+  var n=Number(ms);
+  if(!isFinite(n)){
+    var d=new Date(ms);
+    if(isNaN(d.getTime())) return '';
+    return fmtMT(d,{hour:'numeric',minute:'2-digit'})+' '+tzTag();
+  }
+  if(n<1e12) n*=1000;
+  var d=new Date(n);
+  if(isNaN(d.getTime())) return '';
+  return fmtMT(d,{hour:'numeric',minute:'2-digit'})+' '+tzTag();
+}
+function stillFromCotripViews(views){
+  views=views||[];
+  var i,v,m;
+  for(i=0;i<views.length;i++){
+    v=views[i];
+    if(v && !v.broken && v.type==='STILL_IMAGE' && v.url) return {url:v.url, ts:v.imageTimestamp, name:v.name||'', official:true};
+  }
+  for(i=0;i<views.length;i++){
+    v=views[i];
+    if(!v || v.broken || !v.url) continue;
+    m=String(v.url).match(/\/rtplive\/([^/]+)\/playlist\.m3u8/i);
+    if(m) return {url:'https://cocam.carsprogram.org/Snapshots/'+m[1]+'.flv.png', ts:v.imageTimestamp, name:v.name||'', official:false};
+  }
+  return null;
+}
+function dedupEvents(list){
+  var seen={}, out=[];
+  for(var i=0;i<list.length;i++){
+    var e=list[i];
+    var k=e.id || (e.kind+'|'+(e.route||'')+'|'+(e.title||''));
+    if(seen[k]) continue;
+    seen[k]=1;
+    out.push(e);
+  }
+  return out;
+}
+function fetchJSONPlain(url, ms){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=setTimeout(function(){if(ctl)ctl.abort();}, ms||25000);
+  return fetch(url,{cache:'no-store', signal:ctl?ctl.signal:undefined})
+    .then(function(r){clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); return r.json();})
+    .catch(function(e){clearTimeout(to); throw e;});
+}
+
+function loadCotripRoads(){
+  var evUrls=[
+    COTRIP_API+'/events/map-features?eventClassifications=winterDriving',
+    COTRIP_API+'/events/map-features?eventClassifications=roadClosures',
+    COTRIP_API+'/events/map-features?eventClassifications=roadReports',
+    COTRIP_API+'/events/map-features?eventClassifications=chainLaws',
+    COTRIP_API+'/events/map-features?eventClassifications=roadWork&maxBeginDateOffset=7200000'
+  ];
+  var evP=evUrls.map(function(u){
+    return fetchJSONPlain(u, 25000).then(function(j){return {ok:true, features:(j&&j.features)||[]};}, function(e){return {ok:false, err:String(e&&e.message||e), features:[]};});
+  });
+  var camP=fetchJSONPlain(COTRIP_API+'/cameras/map-features', 25000).then(function(j){return {ok:true, features:(j&&j.features)||[]};}, function(e){return {ok:false, err:String(e&&e.message||e), features:[]};});
+  return Promise.all(evP.concat([camP])).then(function(parts){
+    var evParts=parts.slice(0,-1), cams=parts[parts.length-1];
+    var evOk=evParts.some(function(p){return p.ok;});
+    var evErr=evParts.filter(function(p){return !p.ok;}).map(function(p){return p.err;}).join('; ');
+    var feats=[];
+    evParts.forEach(function(p){ if(p.ok) feats=feats.concat(p.features); });
+    var events=[], statewideWinter=0;
+    for(var i=0;i<feats.length;i++){
+      var f=feats[i], pr=f&&f.properties||{};
+      if(pr.active===false) continue;
+      var parsed=htmlText(pr.description||'');
+      var typ=parsed.typ||'';
+      if(typ==='wazeReports' || typ==='truckersReports') continue;
+      var title=clipTxt((pr.tooltip||pr.title||'').replace(/<[^>]+>/g,' '), 160);
+      var kind=eventKind(typ, title);
+      var center=geomCenter(f.geometry);
+      if(!center){ var bx=parseBBox((pr.eventReport&&pr.eventReport.bounds)||pr.bounds||pr.bbox); if(bx) center={lat:bx.lat,lon:bx.lon}; }
+      var dist=center?milesBetween(LAT,LON,center.lat,center.lon):null;
+      var bb=parseBBox((pr.eventReport&&pr.eventReport.bounds)||pr.bbox);
+      var touches=bb?bboxTouches(bb,LAT,LON,loc.eventMiles):false;
+      var near=(dist!=null && dist<=loc.eventMiles) || touches;
+      if(kind==='winter' && !near){ statewideWinter++; continue; }
+      if(!near) continue;
+      var detail=parsed.phrases.length?parsed.phrases.join('. '):parsed.text;
+      events.push({
+        id:pr.id||('co-'+i), kind:kind, typ:typ, route:pr.route||'', title:title||(pr.route||'Road report'),
+        detail:clipTxt(detail, 280), dist:dist, updated:pr.updated, source:'CDOT COtrip'
+      });
+    }
+    events=dedupEvents(events);
+    events.sort(function(a,b){ var r=kindRank(a.kind)-kindRank(b.kind); if(r) return r; return (a.dist==null?999:a.dist)-(b.dist==null?999:b.dist); });
+    var work=events.filter(function(e){return e.kind==='work';});
+    var other=events.filter(function(e){return e.kind!=='work';});
+    events=other.slice(0,12).concat(work.slice(0,6));
+    var cameras=[];
+    if(cams.ok){
+      for(var c=0;c<cams.features.length;c++){
+        var cf=cams.features[c], cp=cf.properties||{};
+        var cc=geomCenter(cf.geometry);
+        if(!cc) continue;
+        var cd=milesBetween(LAT,LON,cc.lat,cc.lon);
+        if(cd>loc.camMiles) continue;
+        var still=stillFromCotripViews(cp.views);
+        if(!still||!still.url) continue;
+        var pref=routePreferred(cp.route, cp.name, loc.camRoutes);
+        cameras.push({id:cp.id||c, name:cp.name||cp.tooltip||'Camera', route:cp.route||'', url:still.url, ts:still.ts, dist:cd, pref:pref, official:!!still.official});
+      }
+      cameras.sort(function(a,b){
+        if(a.pref!==b.pref) return a.pref?-1:1;
+        var aj=/\.jpe?g(\?|$)/i.test(a.url||'')?0:1, bj=/\.jpe?g(\?|$)/i.test(b.url||'')?0:1;
+        if(aj!==bj) return aj-bj;
+        return a.dist-b.dist;
+      });
+      function camFam(c){
+        var s=((c.route||'')+' '+(c.name||'')).toUpperCase();
+        if(/\bI-?25\b/.test(s)) return 'I-25';
+        if(/E-?470/.test(s)) return 'E-470';
+        if(/C-?470/.test(s)) return 'C-470';
+        if(/CO-?\s?83|PARKER RD/.test(s)) return 'CO 83';
+        return 'other';
+      }
+      cameras.sort(function(a,b){
+        if(a.pref!==b.pref) return a.pref?-1:1;
+        var aj=/\.jpe?g(\?|$)/i.test(a.url||'')?0:1, bj=/\.jpe?g(\?|$)/i.test(b.url||'')?0:1;
+        if(aj!==bj) return aj-bj;
+        return a.dist-b.dist;
+      });
+      var buckets={}, picked=[], used={}, i,f,c;
+      for(i=0;i<cameras.length;i++){ f=camFam(cameras[i]); (buckets[f]=buckets[f]||[]).push(cameras[i]); }
+      function take(fam, n){
+        var arr=buckets[fam]||[];
+        for(i=0;i<arr.length && n>0 && picked.length<6;i++){
+          c=arr[i]; if(used[c.id]) continue;
+          used[c.id]=1; picked.push(c); n--;
+        }
+      }
+      take('I-25',2); take('E-470',1); take('C-470',1); take('CO 83',2);
+      ['I-25','E-470','C-470','CO 83','other'].forEach(function(fam){ take(fam, 6); });
+      cameras=picked;
+    }
+    return {ok:evOk, evErr:evOk?null:evErr, camOk:!!cams.ok, camErr:cams.err||null, events:events, cameras:cameras, statewideWinter:statewideWinter, sourceName:'CDOT COtrip', sourceUrl:loc.roadsUrl};
+  });
+}
+
+function loadNdotRoads(){
+  var slugs=['winterDriving','roadReports','roadClosures','constructionReports'];
+  var bb=loc.roadsBBox;
+  function one(slug){
+    var input={north:bb.north,south:bb.south,east:bb.east,west:bb.west,zoom:13,layerSlugs:[slug]};
+    var q=(slug==='normalCameras')?NDOT_CAM_Q:NDOT_EV_Q;
+    var url=NDOT_GQL+'?query='+encodeURIComponent(q)+'&variables='+encodeURIComponent(JSON.stringify({input:input}));
+    function go(){ return fetchJSONPlain(url, 20000); }
+    return go().catch(function(){ return new Promise(function(res){ setTimeout(res, 400); }).then(go); }).then(function(j){
+      if(j.errors) throw new Error((j.errors[0]&&j.errors[0].message)||'GraphQL error');
+      var q=(j.data&&j.data.mapFeaturesQuery)||{};
+      if(q.error&&q.error.message) throw new Error(q.error.message);
+      return {ok:true, slug:slug, features:q.mapFeatures||[]};
+    }, function(e){ return {ok:false, slug:slug, err:String(e&&e.message||e), features:[]}; });
+  }
+  return Promise.all(slugs.map(one)).then(function(parts){
+    var evOk=parts.slice(0,4).some(function(p){return p.ok;});
+    var evErr=parts.slice(0,4).filter(function(p){return !p.ok;}).map(function(p){return p.slug+': '+p.err;}).join('; ');
+    var events=[];
+    parts.slice(0,4).forEach(function(p){
+      if(!p.ok) return;
+      for(var i=0;i<p.features.length;i++){
+        var f=p.features[i];
+        if(!f) continue;
+        var typ=p.slug;
+        var title=clipTxt(f.title||f.tooltip||'', 160);
+        var parsed=htmlText(f.description||'');
+        if(parsed.typ) typ=parsed.typ;
+        if(typ==='wazeReports' || typ==='truckersReports') continue;
+        var kind=eventKind(typ, title);
+        var box=parseBBox(f.bbox);
+        var dist=null;
+        if(box){
+          if(LAT>=box.south && LAT<=box.north && LON>=box.west && LON<=box.east) dist=0;
+          else {
+            var clat=Math.min(box.north, Math.max(box.south, LAT));
+            var clon=Math.min(box.east, Math.max(box.west, LON));
+            dist=milesBetween(LAT,LON,clat,clon);
+          }
+        }
+        var touches=box?bboxTouches(box,LAT,LON,loc.eventMiles):true;
+        var pref=routePreferred('', title+' '+(f.tooltip||''), (loc.camRoutes||[]).concat(['US 6','US 75','NE 370','I-80','I-680','I-480']));
+        if(!(touches || pref || (dist!=null && dist<=loc.eventMiles))) continue;
+        var detail=parsed.phrases.length?parsed.phrases.join('. '):parsed.text;
+        var ts=f.lastUpdated && (f.lastUpdated.timestamp||f.lastUpdated);
+        events.push({id:f.uri||(p.slug+'-'+i), kind:kind, typ:typ, route:'', title:title||'Road report', detail:clipTxt(detail, 280), dist:dist, updated:ts, source:'Nebraska 511'});
+      }
+    });
+    events=dedupEvents(events);
+    // Merge identical winter titles (same statewide message on one route)
+    (function(){
+      var seen={}, keep=[];
+      for(var i=0;i<events.length;i++){
+        var e=events[i];
+        var k=(e.kind==='winter')?(e.kind+'|'+(e.title||'')) : null;
+        if(k && seen[k]) continue;
+        if(k) seen[k]=1;
+        keep.push(e);
+      }
+      events=keep;
+    })();
+    events.sort(function(a,b){ var r=kindRank(a.kind)-kindRank(b.kind); if(r) return r; return (a.dist==null?999:a.dist)-(b.dist==null?999:b.dist); });
+    var work=events.filter(function(e){return e.kind==='work';});
+    var winter=events.filter(function(e){return e.kind==='winter';});
+    var other=events.filter(function(e){return e.kind!=='work' && e.kind!=='winter';});
+    events=other.slice(0,8).concat(winter.slice(0,8)).concat(work.slice(0,6));
+    var cameras=[];
+    var camOk=false, camErr=null;
+    // Official NDOT camera inventory (ArcGIS), CORS-enabled. GraphQL camera views are unreliable on GET.
+    var gis=('https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0/query'
+      +'?where=1=1&outFields=name,city,route,location,Status,PhotoURL'
+      +'&f=json&outSR=4326&inSR=4326'
+      +'&geometry='+bb.west+','+bb.south+','+bb.east+','+bb.north
+      +'&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects');
+    return fetchJSONPlain(gis, 20000).then(function(gj){
+      camOk=true;
+      var feats=(gj&&gj.features)||[];
+      var seenUrl={};
+      for(var c=0;c<feats.length;c++){
+        var a=(feats[c].attributes)||{}, g=feats[c].geometry||{};
+        var url=(a.PhotoURL||'').trim();
+        if(!url || seenUrl[url]) continue;
+        seenUrl[url]=1;
+        var lat=g.y, lon=g.x;
+        if(lat==null || lon==null) continue;
+        var dist=milesBetween(LAT,LON,lat,lon);
+        if(dist>loc.camMiles) continue;
+        var rte=String(a.route||'').replace(/^0+/,'');
+        var rteLab=/^(80|680|480|29)$/.test(rte)?'I-'+rte:(/^(6|75|30|34)$/.test(rte)?'US '+rte:(rte?('NE '+rte):''));
+        var name=[rteLab, a.location||a.name||'Camera'].filter(Boolean).join(': ');
+        var pref=routePreferred(rteLab, name+' '+(a.name||''), loc.camRoutes);
+        cameras.push({id:a.OBJECTID||url, name:name, route:rteLab, url:url, ts:null, dist:dist, pref:pref, official:true});
+      }
+      cameras.sort(function(a,b){ if(a.pref!==b.pref) return a.pref?-1:1; return (a.dist==null?999:a.dist)-(b.dist==null?999:b.dist); });
+      cameras=cameras.slice(0,6);
+      return {ok:evOk, evErr:evOk?null:evErr, camOk:camOk, camErr:camErr, events:events, cameras:cameras, statewideWinter:0, sourceName:'Nebraska 511', sourceUrl:loc.roadsUrl};
+    }, function(e){
+      return {ok:evOk, evErr:evOk?null:evErr, camOk:false, camErr:String(e&&e.message||e), events:events, cameras:[], statewideWinter:0, sourceName:'Nebraska 511', sourceUrl:loc.roadsUrl};
+    });
+
+  });
+}
+
+function renderRoads(data){
+  var el=$('pk-roads-body');
+  if(!el) return;
+  data=data||{};
+  var html='';
+  html+='<div class="roads-grid">';
+  html+='<div>';
+  html+='<h3 class="rh">Road conditions near '+esc(loc.name)+'</h3>';
+  if(!data.ok){
+    html+='<p class="na-t">Road reports could not be loaded in this browser'+(data.evErr?' ('+esc(data.evErr)+')':'')+'. Open the official map instead of assuming conditions.</p>';
+  }else if(!data.events || !data.events.length){
+    html+='<p class="na-t">No incidents, closures, or winter-condition reports within about '+esc(String(loc.eventMiles))+' miles right now.';
+    if(data.statewideWinter) html+=' '+esc(String(data.statewideWinter))+' winter reports are listed elsewhere in the state.';
+    html+='</p>';
+  }else{
+    html+='<div class="road-list">';
+    data.events.forEach(function(e){
+      html+='<div class="road-item '+esc(e.kind)+'">';
+      html+='<b><span class="rbadge">'+esc(kindLabel(e.kind))+'</span>'+esc(e.title)+'</b>';
+      if(e.detail && e.detail.toLowerCase()!==e.title.toLowerCase()) html+='<div class="d">'+esc(e.detail)+'</div>';
+      var bits=[];
+      if(e.dist!=null && isFinite(e.dist) && e.dist>0.05 && e.dist<200) bits.push(e.dist<10?e.dist.toFixed(1)+' mi':Math.round(e.dist)+' mi');
+      if(e.updated) bits.push('Updated '+fmtEpoch(e.updated));
+      bits.push(e.source);
+      html+='<div class="meta">'+esc(bits.join(' · '))+'</div>';
+      html+='</div>';
+    });
+    html+='</div>';
+  }
+  html+='<p class="cap">Source: <a href="'+esc(loc.roadsUrl)+'" target="_blank" rel="noopener">'+esc(loc.roadsLabel)+'</a>. Official public 511 feed, not a third-party proxy. Always confirm on the official map before you drive.</p>';
+  html+='</div><div>';
+  html+='<h3 class="rh">Traffic cameras</h3>';
+  if(!data.camOk){
+    html+='<p class="na-t">Camera list could not be loaded'+(data.camErr?' ('+esc(data.camErr)+')':'')+'. Camera stills may still be opened on the official 511 map.</p>';
+  }else if(!data.cameras || !data.cameras.length){
+    html+='<p class="na-t">No still-image cameras found near '+esc(loc.name)+' right now.</p>';
+  }else{
+    html+='<div class="cam-grid">';
+    data.cameras.forEach(function(c){
+      var cap=c.name+(c.dist!=null?' · '+(c.dist<10?c.dist.toFixed(1):Math.round(c.dist))+' mi':'');
+      if(c.ts) cap+=' · '+fmtEpoch(c.ts);
+      html+='<figure><img src="'+esc(c.url)+'" alt="'+esc(c.name)+'" loading="lazy" referrerpolicy="no-referrer" onerror="var f=this.closest(\'figure\'); if(f) f.style.display=\'none\';">';
+      html+='<figcaption>'+esc(cap)+'</figcaption></figure>';
+    });
+    html+='</div>';
+    html+='<p class="cap">Stills from official '+esc(data.sourceName)+' cameras. Some highway cameras publish live video only; a still is shown when one is available. Broken images are hidden.</p>';
+  }
+
+  html+='<div class="airport" id="pk-airport">';
+  html+='<h3 class="rh">'+esc(loc.airportIata)+' \u00B7 '+esc(loc.airportName)+'</h3>';
+  html+='<p class="d" style="margin:0 0 8px;color:var(--mu);font-size:13px">FAA delay feeds (NAS Status XML and ASWS JSON) are public and need no API key, but they do not send Access-Control-Allow-Origin, so this page cannot read live delay numbers in the browser. No delay status is invented here. Open the official FAA page for '+esc(loc.airportIata)+'.</p>';
+  html+='<div class="linkrow">';
+  html+='<a class="btn" href="https://nasstatus.faa.gov/" target="_blank" rel="noopener">FAA NAS Status</a>';
+  html+='<a class="btn" href="'+esc(loc.airportPage)+'" target="_blank" rel="noopener">'+esc(loc.airportPageLabel)+'</a>';
+  html+='<a class="btn" href="'+esc(loc.roadsUrl)+'" target="_blank" rel="noopener">'+esc(data.sourceName||loc.roadsLabel)+'</a>';
+  html+='</div></div>';
+
+  html+='</div></div>';
+  el.innerHTML=html;
+}
+
+function loadRoads(gen){
+  var el=$('pk-roads-body');
+  if(el) el.innerHTML='<span class="na-t">Loading road conditions and cameras&hellip;</span>';
+  lastRoads=null;
+  var p=(loc.roadsKind==='ndot')?loadNdotRoads():loadCotripRoads();
+  return p.then(function(data){
+    if(gen!==loadGen) return;
+    lastRoads=data;
+    renderRoads(data);
+    if(lastSources) setSources.apply(null, lastSources);
+    if(window.__pkwxDone){ window.__pkwxDone.roads=!!data.ok; window.__pkwxDone.cams=!!(data.camOk); }
+    window.__pkwxRoads=data;
+  }, function(e){
+    if(gen!==loadGen) return;
+    var data={ok:false, evErr:String(e&&e.message||e), camOk:false, events:[], cameras:[], sourceName:loc.roadsLabel, sourceUrl:loc.roadsUrl};
+    lastRoads=data;
+    renderRoads(data);
+    if(lastSources) setSources.apply(null, lastSources);
+    if(window.__pkwxDone){ window.__pkwxDone.roads=false; window.__pkwxDone.cams=false; }
+    window.__pkwxRoads=data;
+  });
+}
+
 /* ---------- main ---------- */
 var busy=false,lastOK=0,timer=null;
-function setSources(nws,om,aq){
-  function pill(n,ok,err,extra){return '<span class="pill '+(ok?'ok':'bad')+'" title="'+esc(err||'')+'">'+esc(n)+': '+(ok?'loaded'+(extra||''):'unavailable')+'</span>';}
-  $('pk-src').innerHTML=pill('NWS forecast',!!nws.forecast,nws.err)+pill('NWS hourly',!!nws.hourly,nws.err)+pill('NWS alerts',!!nws.alerts,nws.alertsErr||nws.err)+pill('Open-Meteo',om.ok,om.err)+pill('Open-Meteo air quality',aq.ok,aq.err);
+var lastSources=null;
+function setSources(nws,om,aq,extra){
+  extra=extra||{};
+  lastSources=[nws,om,aq,extra];
+  function pill(n,ok,err,extraTxt){return '<span class="pill '+(ok?'ok':'bad')+'" title="'+esc(err||'')+'">'+esc(n)+': '+(ok?'loaded'+(extraTxt||''):'unavailable')+'</span>';}
+  $('pk-src').innerHTML=
+    pill('NWS forecast',!!nws.forecast,nws.err)+
+    pill('NWS hourly',!!nws.hourly,nws.err)+
+    pill('NWS alerts',!!nws.alerts,nws.alertsErr||nws.err)+
+    pill('NWS discussion',!!(extra.afd&&extra.afd.ok),extra.afd&&extra.afd.err)+
+    pill('NWS observations',!!(extra.obs&&extra.obs.ok),extra.obs&&extra.obs.err)+
+    pill(loc.asosId+' gauge (IEM)',!!(extra.iem&&extra.iem.ok),extra.iem&&extra.iem.err, extra.iem&&extra.iem.last?' · last '+t12(extra.iem.last):'')+
+    pill('CoCoRaHS (ACIS)',!!(extra.acis&&extra.acis.ok),extra.acis&&extra.acis.err)+
+    pill('Open-Meteo',om.ok,om.err)+
+    pill('Open-Meteo accumulation',!!(extra.omp&&extra.omp.ok),extra.omp&&extra.omp.err)+
+    pill('Open-Meteo models',!!(extra.mod&&extra.mod.ok),extra.mod&&extra.mod.err)+
+    pill('Open-Meteo air quality',aq.ok,aq.err)+
+    pill('RainViewer',!!(window.__pkwxLive&&window.__pkwxLive.radar),rv.err)+
+    pill('GOES-19 satellite',!!(window.__pkwxLive&&window.__pkwxLive.sat),sat.err)+
+    (function(){
+      var rd=lastRoads||extra.roads;
+      var name=loc.roadsKind==='ndot'?'Nebraska 511':'CDOT COtrip';
+      var ev=rd?pill(name+' roads',!!rd.ok,rd.evErr, rd.ok&&rd.events?' · '+rd.events.length+' near '+loc.name:''):'<span class="pill na">'+esc(name)+' roads: loading</span>';
+      var cam=rd?pill(name+' cameras',!!rd.camOk,rd.camErr, rd.camOk&&rd.cameras?' · '+rd.cameras.length+' stills':''):'<span class="pill na">'+esc(name)+' cameras: loading</span>';
+      var faa='<span class="pill na" title="Public keyless feeds; no Access-Control-Allow-Origin, so the browser cannot read them">FAA delays: link only (no CORS)</span>';
+      return ev+cam+faa;
+    })();
 }
+var loadGen=0;
 function refresh(){
   if(busy)return;busy=true;
+  var gen=++loadGen;
   root.classList.add('loading');$('pk-refresh').disabled=true;
-  var k=$('pk-kftg');k.onload=function(){$('pk-kftg-cap').innerHTML='NWS KFTG (Denver/Boulder) radar loop, loaded '+esc(fmtMT(new Date(),{hour:'numeric',minute:'2-digit'}))+' MT. Radar images can lag a few minutes.';};
-  k.onerror=function(){$('pk-kftg-cap').innerHTML='NWS KFTG radar loop unavailable right now. <a href="https://radar.weather.gov/station/kftg/standard" target="_blank" rel="noopener">Open NWS radar</a>.';};
-  k.src='https://radar.weather.gov/ridge/standard/KFTG_loop.gif?cb='+Date.now();
-  var wf=$('pk-windy');wf.src=wf.src; // reload map
-  Promise.all([loadNWS(),loadOM(),loadAQ()]).then(function(r){
-    var nws=r[0],om=r[1],aq=r[2],nowStr=nowMT();
+  refreshKFTG();
+  renderOutlooks();
+  loadRoads(gen);
+  var wf=$('pk-windy');
+  if(wf&&wf.getAttribute('data-loaded')&&wf.getAttribute('src')&&wf.src&&wf.src.indexOf('windy.com')>=0){wf.src=wf.src;}
+  Promise.all([loadNWS(),loadOM(),loadAQ(),loadIEM(),loadACIS(),loadNWSObs(),loadOMPast(),loadModels(),loadAFD()]).then(function(r){
+    if(gen!==loadGen)return;
+    var nws=r[0],om=r[1],aq=r[2],iem=r[3],acis=r[4],obs=r[5],omp=r[6],mod=r[7],afd=r[8],nowStr=nowMT();
     try{
+      renderAlerts(nws);
       renderNow(om,nws);renderSun(om,aq);renderCompare(om,nws,nowStr);renderHourly(om);renderDays(om);renderNWSText(nws);
-      renderStrip(headsUp(om,nws,nowStr));setSources(nws,om,aq);
+      renderChart(om);renderAccum(iem,acis,obs,omp,nowStr);renderModels(mod);renderAFD(afd);
+      renderStrip(headsUp(om,nws,nowStr));setSources(nws,om,aq,{iem:iem,acis:acis,obs:obs,omp:omp,mod:mod,afd:afd});
     }catch(e){console.warn('render problem',e);}
-    var any=(nws.ok||om.ok||aq.ok);
-    if(any){lastOK=Date.now();$('pk-updated').textContent='Updated '+fmtMT(new Date(lastOK),{weekday:'short',hour:'numeric',minute:'2-digit'})+' MT';}
-    else{$('pk-updated').textContent='All sources unavailable'+(lastOK?' \u00B7 last good '+fmtMT(new Date(lastOK),{hour:'numeric',minute:'2-digit'})+' MT':'');}
-    document.title='Parker '+(om.ok?Math.round(om.d.current.temperature_2m)+'\u00B0F':'Weather');
+    var any=(nws.ok||om.ok||aq.ok||iem.ok||acis.ok||omp.ok);
+    if(any){lastOK=Date.now();$('pk-updated').textContent='Updated '+fmtMT(new Date(lastOK),{weekday:'short',hour:'numeric',minute:'2-digit'})+' '+tzTag();}
+    else{$('pk-updated').textContent='All sources unavailable'+(lastOK?' \u00B7 last good '+fmtMT(new Date(lastOK),{hour:'numeric',minute:'2-digit'})+' '+tzTag():'');}
+    document.title=loc.name+' '+(om.ok?Math.round(om.d.current.temperature_2m)+'\u00B0F':'Weather');
     busy=false;root.classList.remove('loading');$('pk-refresh').disabled=false;
-    window.__pkwxDone={nws:!!(nws.forecast||nws.hourly),nwsAlerts:!!nws.alerts,om:om.ok,aq:aq.ok};
+    window.__pkwxDone={nws:!!(nws.forecast||nws.hourly),nwsAlerts:!!nws.alerts,om:om.ok,aq:aq.ok,iem:!!iem.ok,acis:!!acis.ok,obs:!!obs.ok,omp:!!omp.ok,models:!!mod.ok,afd:!!afd.ok,radar:!!(window.__pkwxLive&&window.__pkwxLive.radar),sat:!!(window.__pkwxLive&&window.__pkwxLive.sat),roads:!!(lastRoads&&lastRoads.ok),cams:!!(lastRoads&&lastRoads.camOk)};
   });
 }
 $('pk-refresh').addEventListener('click',refresh);
 timer=setInterval(refresh,10*60*1000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&lastOK&&Date.now()-lastOK>10*60*1000)refresh();});
+startLive();
 refresh();
 })();
 </script>
