@@ -151,9 +151,11 @@ body{margin:0;background:#0b0d12}
 .pkwx .live-ctrl{display:flex;align-items:center;gap:10px;margin-top:8px}
 .pkwx .live-ctrl .btn{padding:8px 12px;min-height:40px}
 .pkwx .live-ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--sc)}
-.pkwx .live-ctrl .when{font-size:12px;color:var(--mu);white-space:nowrap;min-width:7.5em;text-align:right}
+.pkwx .live-ctrl .when{font-size:12px;color:var(--mu);white-space:nowrap;min-width:10em;text-align:right}
 .pkwx .pk-pin{background:var(--sc);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(228,28,56,.28)}
 .pkwx .leaflet-container{font:inherit;background:#0b0d12}
+.pkwx .leaflet-container img{min-height:0!important;width:auto;height:auto;max-width:none;background:transparent!important;mix-blend-mode:normal!important}
+.pkwx .leaflet-radar-pane{z-index:350;pointer-events:none}
 .pkwx .leaflet-control-attribution{background:rgba(11,13,18,.75)!important;color:var(--mu)!important;font-size:10px!important}
 .pkwx .leaflet-control-attribution a{color:var(--cream)!important}
 .pkwx .leaflet-bar a{background:var(--card)!important;color:var(--tx)!important;border-bottom-color:var(--line)!important;width:36px!important;height:36px!important;line-height:36px!important}
@@ -233,8 +235,9 @@ body{margin:0;background:#0b0d12}
         <div class="live-head">
           <b>Radar</b>
           <div class="seg" id="pk-radar-mode" role="tablist" aria-label="Radar source">
-            <button type="button" class="on" data-mode="rv" aria-pressed="true">RainViewer</button>
-            <button type="button" data-mode="kftg" aria-pressed="false" id="pk-radar-nws-btn">NWS KFTG</button>
+            <button type="button" class="on" data-mode="local" aria-pressed="true" id="pk-radar-local-btn">Local KFTG</button>
+            <button type="button" data-mode="rv" aria-pressed="false">RainViewer</button>
+            <button type="button" data-mode="kftg" aria-pressed="false" id="pk-radar-nws-btn">KFTG loop</button>
             <button type="button" data-mode="windy" aria-pressed="false">Windy</button>
           </div>
         </div>
@@ -245,7 +248,7 @@ body{margin:0;background:#0b0d12}
             <input id="pk-rv-scrub" type="range" min="0" max="0" value="0" aria-label="Radar time">
             <span class="when" id="pk-rv-time">Loading&hellip;</span>
           </div>
-          <div class="cap" id="pk-rv-cap">Animated RainViewer radar tiles. The catalog refreshes on its own so new scans show up without a full page reload.</div>
+          <div class="cap" id="pk-rv-cap">Local NEXRAD Super-Res Base Reflectivity from the official NWS RIDGE2 service, zoomed on the selected city. RainViewer is a toggle. The catalog refreshes on its own so new scans show up without a full page reload.</div>
         </div>
         <div class="live-pane" id="pk-radar-pane-kftg" hidden>
           <div class="frame"><img id="pk-kftg" alt="NWS KFTG Denver/Boulder radar loop" referrerpolicy="no-referrer"></div>
@@ -1238,17 +1241,24 @@ function renderOutlooks(){
   });
 }
 
-/* ---------- live radar (RainViewer + Leaflet) ---------- */
-var rv={map:null,layer:null,frames:[],idx:0,playing:true,timer:null,host:'',ready:false,err:null};
+/* ---------- live radar (NWS Super-Res WMS + RainViewer + Leaflet) ---------- */
+var RADAR_ZOOM=11;
+var localRadarSeq=0, rainViewerSeq=0;
+var rv={map:null,layer:null,frames:[],idx:0,playing:true,timer:null,host:'',ready:false,err:null,mode:'local',source:null,site:'',localFrames:[],rvFrames:[],localReady:false,rvReady:false,localErr:null,rvErr:null,pastCount:0,nowcCount:0};
 function pad2(n){return n<10?'0'+n:''+n;}
 function utcToMTLabel(sec){
   return fmtMT(new Date(sec*1000),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 }
+function radarSite(){return String(loc.radarId||'').toLowerCase();}
 function initLeafletMap(){
   if(rv.map||typeof L==='undefined') return !!rv.map;
   try{
     L.Icon.Default.imagePath='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/images/';
-    rv.map=L.map('pk-radar-map',{zoomControl:true,attributionControl:true}).setView([LAT,LON],9);
+    rv.map=L.map('pk-radar-map',{zoomControl:true,attributionControl:true,fadeAnimation:false}).setView([LAT,LON],RADAR_ZOOM);
+    if(!rv.map.getPane('radarPane')){
+      rv.map.createPane('radarPane');
+      rv.map.getPane('radarPane').classList.add('leaflet-radar-pane');
+    }
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:16}).addTo(rv.map);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{attribution:'',maxZoom:16,pane:'overlayPane'}).addTo(rv.map);
     if(rv.marker) rv.map.removeLayer(rv.marker);
@@ -1257,26 +1267,127 @@ function initLeafletMap(){
     return true;
   }catch(e){rv.err=String(e.message||e);return false;}
 }
+function recenterRadarMap(){
+  if(!rv.map) return;
+  rv.map.setView([LAT,LON],RADAR_ZOOM);
+  if(rv.marker){rv.marker.setLatLng([LAT,LON]); rv.marker.options.title=loc.short;}
+  setTimeout(function(){if(rv.map) rv.map.invalidateSize();},100);
+}
+function parseWmsTimes(xml, layerName){
+  var needle='<Name>'+layerName+'</Name>';
+  var i=xml.indexOf(needle);
+  if(i<0) throw new Error('layer '+layerName+' not in capabilities');
+  var block=xml.slice(i, i+xml.slice(i).indexOf('</Layer>'));
+  var m=block.match(/<Dimension\b[^>]*\bname="time"[^>]*>([^<]+)<\/Dimension>/i);
+  var def=(block.match(/<Dimension\b[^>]*\bname="time"[^>]*\bdefault="([^"]+)"/i)||[])[1];
+  var times=m?m[1].split(',').map(function(s){return s.trim();}).filter(Boolean):[];
+  return {times:times, def:def};
+}
+function isoToUnix(iso){
+  var t=Date.parse(iso);
+  return isNaN(t)?null:Math.floor(t/1000);
+}
+function dropRadarLayer(){
+  if(rv.incoming){try{rv.incoming.off('load'); if(rv.map) rv.map.removeLayer(rv.incoming);}catch(e){} rv.incoming=null;}
+  if(rv.layer&&rv.map){try{rv.map.removeLayer(rv.layer);}catch(e){}}
+  rv.layer=null; rv.source=null; rv.waitingTiles=false;
+}
+function makeWmsLayer(site, iso){
+  var opts={layers:site+'_sr_bref',styles:'radar_reflectivity',format:'image/png',transparent:true,version:'1.1.1',uppercase:true,attribution:'NWS Super-Res Base Reflectivity ('+loc.radarId+')',opacity:0.85,maxZoom:14,pane:'radarPane',className:'pk-radar-wms'};
+  if(iso) opts.time=iso;
+  return L.tileLayer.wms('https://opengeo.ncep.noaa.gov/geoserver/'+site+'/ows?',opts);
+}
+function wmsTimeOf(layer){
+  if(!layer||!layer.wmsParams) return null;
+  return layer.wmsParams.TIME||layer.wmsParams.time||null;
+}
+function showLocalFrame(f, cb){
+  var site=radarSite();
+  rv.source='local'; rv.site=site;
+  if(rv.layer&&rv._wmsSite===site&&wmsTimeOf(rv.layer)===f.iso&&!rv.incoming){ rv.waitingTiles=false; if(cb) cb(); return; }
+  if(rv.incoming){try{rv.incoming.off('load'); rv.map.removeLayer(rv.incoming);}catch(e){} rv.incoming=null;}
+  var layer=makeWmsLayer(site, f.iso);
+  var done=false;
+  function finish(){
+    if(done||rv.incoming!==layer) return;
+    done=true;
+    try{layer.off('load', finish);}catch(e){}
+    if(rv.layer&&rv.layer!==layer){try{rv.map.removeLayer(rv.layer);}catch(e){}}
+    rv.layer=layer; rv._wmsSite=site; rv.incoming=null; rv.waitingTiles=false;
+    if(cb) cb();
+  }
+  rv.waitingTiles=true;
+  rv.incoming=layer;
+  layer.on('load', finish);
+  layer.addTo(rv.map);
+}
 function rvUrl(frame){
   return rv.host+frame.path+'/256/{z}/{x}/{y}/6/1_1.png';
 }
+function ensureRvLayer(frame){
+  if(rv.layer&&rv.source==='rv') return;
+  dropRadarLayer();
+  rv.source='rv';
+  rv.layer=L.tileLayer(rvUrl(frame),{tileSize:256,opacity:0.85,maxZoom:12,attribution:'RainViewer',pane:'radarPane'});
+  rv.layer.addTo(rv.map);
+}
+function radarCapLocal(frames){
+  if(!frames||!frames.length) return;
+  var last=frames[frames.length-1];
+  var span=frames.length>1?Math.round((last.time-frames[0].time)/60):0;
+  $('pk-rv-cap').textContent='Local '+loc.radarId+' Super-Res Base Reflectivity (official NWS RIDGE2 WMS on opengeo.ncep.noaa.gov), zoomed on '+loc.name+'. '+frames.length+' scan'+(frames.length===1?'':'s')+(span?(' over about '+span+' min'):'')+'. Latest '+utcToMTLabel(last.time)+' '+tzTag()+'. Auto-refreshes. RainViewer composite is a toggle.';
+}
+function radarCapRain(frames){
+  var last=frames[frames.length-1];
+  $('pk-rv-cap').textContent='Animated RainViewer composite (NEXRAD-style colors) centered on '+loc.name+'. '+(rv.pastCount)+' past scan'+(rv.pastCount===1?'':'s')+(rv.nowcCount?' + '+rv.nowcCount+' nowcast':'')+'. Latest scan '+utcToMTLabel(last.time)+' '+tzTag()+'. Catalog auto-refreshes. Switch to Local '+loc.radarId+' for single-site super-res.';
+}
+function applyRadarCatalog(source, frames, opts){
+  opts=opts||{};
+  if(!frames||!frames.length||!rv.map) return;
+  rv.frames=frames;
+  if(source==='local'){
+    if(rv.source==='rv') dropRadarLayer();
+    rv.source='local';
+  }else{
+    if(rv.source==='local') dropRadarLayer();
+    ensureRvLayer(frames[frames.length-1]);
+  }
+  rvSet(frames.length-1);
+  rvPlay(rv.playing);
+  if(!opts.keepCaption){
+    if(source==='local') radarCapLocal(frames);
+    else radarCapRain(frames);
+  }
+}
 function rvSet(i){
-  if(!rv.frames.length) return;
+  if(!rv.frames.length||!rv.map) return;
   rv.idx=Math.max(0,Math.min(i,rv.frames.length-1));
   var f=rv.frames[rv.idx];
-  if(!rv.layer){
-    rv.layer=L.tileLayer(rvUrl(f),{tileSize:256,opacity:0.85,zIndex:10,maxZoom:12,opacity_ie:0.85});
-    rv.layer.addTo(rv.map);
-  }else rv.layer.setUrl(rvUrl(f));
-  $('pk-rv-time').textContent=utcToMTLabel(f.time)+' '+tzTag();
+  if(rv.source==='local'){
+    showLocalFrame(f);
+  }else{
+    ensureRvLayer(f);
+    rv.layer.setUrl(rvUrl(f));
+    rv.waitingTiles=false;
+  }
+  $('pk-rv-time').textContent=f.time?utcToMTLabel(f.time)+' '+tzTag():'Latest';
   var scr=$('pk-rv-scrub');
   scr.max=String(rv.frames.length-1);
   scr.value=String(rv.idx);
 }
 function rvTick(){
-  if(!rv.playing||!rv.frames.length) return;
+  if(!rv.playing||!rv.frames.length||rv.waitingTiles) return;
   var next=rv.idx+1;
-  if(next>=rv.frames.length){rvSet(rv.frames.length-1); clearInterval(rv.timer); rv.timer=setTimeout(function(){rv.timer=setInterval(rvTick,450); rvSet(0);},1400); return;}
+  if(next>=rv.frames.length){
+    rvSet(rv.frames.length-1);
+    if(rv.timer){clearInterval(rv.timer);clearTimeout(rv.timer);rv.timer=null;}
+    rv.timer=setTimeout(function(){
+      if(!rv.playing) return;
+      rvSet(0);
+      rv.timer=setInterval(rvTick,400);
+    },1400);
+    return;
+  }
   rvSet(next);
 }
 function rvPlay(on){
@@ -1284,30 +1395,99 @@ function rvPlay(on){
   $('pk-rv-play').textContent=on?'Pause':'Play';
   $('pk-rv-play').setAttribute('aria-label',on?'Pause radar animation':'Play radar animation');
   if(rv.timer){clearInterval(rv.timer);clearTimeout(rv.timer);rv.timer=null;}
-  if(on) rv.timer=setInterval(rvTick,450);
+  if(on) rv.timer=setInterval(rvTick,400);
 }
-function loadRainViewer(){
+function setRadarLiveFlag(){
+  var localOk=!!rv.localReady, rvOk=!!rv.rvReady;
+  window.__pkwxLive=Object.assign(window.__pkwxLive||{},{
+    radar:localOk||rvOk,
+    localRadar:localOk,
+    localRadarErr:rv.localErr||null,
+    localRadarSite:localOk?radarSite():null,
+    localRadarFrames:rv.localFrames?rv.localFrames.length:0,
+    radarRv:rvOk,
+    radarErr:rv.localErr||rv.rvErr||null
+  });
+  if(lastSources) setSources.apply(null,lastSources);
+}
+window.__pkwxRadar={
+  pauseLatest:function(){ rvPlay(false); if(rv.frames&&rv.frames.length) rvSet(rv.frames.length-1); },
+  view:function(){
+    if(!rv.map) return null;
+    var c=rv.map.getCenter();
+    return {zoom:rv.map.getZoom(),lat:c.lat,lon:c.lng,source:rv.source,site:rv.site,mode:rv.mode,idx:rv.idx,frames:rv.frames.length,waiting:!!rv.waitingTiles};
+  }
+};
+function loadLocalRadar(opts){
+  opts=opts||{};
+  var seq=++localRadarSeq;
+  var site=radarSite();
+  var layerName=site+'_sr_bref';
+  var caps='https://opengeo.ncep.noaa.gov/geoserver/'+site+'/ows?service=WMS&version=1.3.0&request=GetCapabilities';
+  return getText(caps,20000).then(function(xml){
+    if(seq!==localRadarSeq) return false;
+    if(!initLeafletMap()) throw new Error(rv.err||'Leaflet did not load');
+    var parsed=parseWmsTimes(xml, layerName);
+    var frames=parsed.times.map(function(iso){
+      var sec=isoToUnix(iso);
+      return sec==null?null:{time:sec, iso:iso, kind:'local'};
+    }).filter(Boolean);
+    if(!frames.length) throw new Error('no time dimension on '+layerName);
+    var cutoff=frames[frames.length-1].time-90*60;
+    var keep=frames.filter(function(f){return f.time>=cutoff;});
+    if(keep.length<2) keep=frames.slice(-18);
+    rv.localFrames=keep; rv.localReady=true; rv.localErr=null; rv.ready=true; rv.err=null;
+    if(opts.recenter) recenterRadarMap();
+    else if(rv.marker) rv.marker.setLatLng([LAT,LON]);
+    if(rv.mode==='local') applyRadarCatalog('local', keep);
+    setRadarLiveFlag();
+    return true;
+  }).catch(function(e){
+    if(seq!==localRadarSeq) return false;
+    rv.localErr=String(e.message||e); rv.localReady=false;
+    setRadarLiveFlag();
+    if(rv.mode!=='local') return false;
+    var href='https://radar.weather.gov/station/'+site+'/standard';
+    $('pk-rv-time').textContent='Unavailable';
+    $('pk-rv-cap').innerHTML='Local '+esc(loc.radarId)+' super-res radar unavailable ('+esc(rv.localErr)+'). Trying the RainViewer composite if it loads, or <a href="'+esc(href)+'" target="_blank" rel="noopener">open official NWS radar</a>.';
+    if(opts.recenter){if(!initLeafletMap()){/* still attempt */} recenterRadarMap();}
+    if(rv.rvReady&&rv.rvFrames.length){
+      applyRadarCatalog('rv', rv.rvFrames, {keepCaption:true});
+      return false;
+    }
+    return loadRainViewer({forceApply:true, fallbackFromLocal:true});
+  });
+}
+function loadRainViewer(opts){
+  opts=opts||{};
+  var seq=++rainViewerSeq;
   return getJSON('https://api.rainviewer.com/public/weather-maps.json',15000).then(function(j){
+    if(seq!==rainViewerSeq) return false;
     rv.host=j.host||'https://tilecache.rainviewer.com';
     var past=j.radar&&j.radar.past||[];
     var nowc=j.radar&&j.radar.nowcast||[];
     var frames=past.concat(nowc);
     if(!frames.length) throw new Error('no radar frames');
     if(!initLeafletMap()) throw new Error(rv.err||'Leaflet did not load');
-    if(rv.map){rv.map.setView([LAT,LON],9); if(rv.marker) rv.marker.setLatLng([LAT,LON]);}
-    rv.frames=frames; rv.ready=true; rv.err=null;
-    rvSet(frames.length-1);
-    rvPlay(rv.playing);
-    var last=frames[frames.length-1];
-    $('pk-rv-cap').textContent='Animated RainViewer radar (NEXRAD-style colors) centered on '+loc.name+'. '+(past.length)+' past scan'+(past.length===1?'':'s')+(nowc.length?' + '+nowc.length+' nowcast':'')+'. Latest scan '+utcToMTLabel(last.time)+' '+tzTag()+'. Catalog auto-refreshes.';
-    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{radar:true});
-    if(lastSources) setSources.apply(null,lastSources);
+    rv.rvFrames=frames; rv.pastCount=past.length; rv.nowcCount=nowc.length;
+    rv.rvReady=true; rv.rvErr=null;
+    if(opts.recenter) recenterRadarMap();
+    else if(rv.marker) rv.marker.setLatLng([LAT,LON]);
+    if(rv.mode==='rv'||opts.forceApply){
+      applyRadarCatalog('rv', frames, {keepCaption:!!opts.fallbackFromLocal});
+    }
+    setRadarLiveFlag();
     return true;
   }).catch(function(e){
-    rv.err=String(e.message||e); rv.ready=false;
-    $('pk-rv-time').textContent='Unavailable';
-    $('pk-rv-cap').innerHTML='RainViewer radar unavailable ('+esc(rv.err)+'). Try the NWS radar or Windy tabs.';
-    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{radar:false,radarErr:rv.err});
+    if(seq!==rainViewerSeq) return false;
+    rv.rvErr=String(e.message||e); rv.rvReady=false; rv.err=rv.mode==='rv'?rv.rvErr:rv.err;
+    setRadarLiveFlag();
+    if(rv.mode==='rv'||opts.forceApply){
+      if(!(rv.mode==='local'&&rv.localReady)){
+        $('pk-rv-time').textContent='Unavailable';
+        if(!opts.fallbackFromLocal) $('pk-rv-cap').innerHTML='RainViewer radar unavailable ('+esc(rv.rvErr)+'). Try the Local '+esc(loc.radarId)+' or NWS loop tabs.';
+      }
+    }
     return false;
   });
 }
@@ -1410,8 +1590,18 @@ function bindLiveControls(){
     var b=e.target.closest('button'); if(!b) return;
     var mode=b.getAttribute('data-mode');
     Array.prototype.forEach.call($('pk-radar-mode').querySelectorAll('button'),function(x){var on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false');});
-    ['rv','kftg','windy'].forEach(function(m){var p=$('pk-radar-pane-'+m); if(p) p.hidden=m!==mode;});
-    if(mode==='rv'&&rv.map) setTimeout(function(){rv.map.invalidateSize();},100);
+    rv.mode=(mode==='local'||mode==='rv')?mode:rv.mode;
+    var pane=(mode==='local'||mode==='rv')?'rv':mode;
+    ['rv','kftg','windy'].forEach(function(m){var p=$('pk-radar-pane-'+m); if(p) p.hidden=m!==pane;});
+    if((mode==='local'||mode==='rv')&&rv.map) setTimeout(function(){rv.map.invalidateSize();},100);
+    if(mode==='local'){
+      if(rv.localReady&&rv.localFrames.length) applyRadarCatalog('local', rv.localFrames);
+      else loadLocalRadar();
+    }
+    if(mode==='rv'){
+      if(rv.rvReady&&rv.rvFrames.length) applyRadarCatalog('rv', rv.rvFrames);
+      else loadRainViewer({forceApply:true});
+    }
     if(mode==='windy'){var wf=$('pk-windy'); if(wf&&!wf.getAttribute('data-loaded')){wf.src=wf.getAttribute('data-src'); wf.setAttribute('data-loaded','1');}}
     if(mode==='kftg') refreshKFTG();
   });
@@ -1449,8 +1639,10 @@ function updateLocChrome(){
     if(sub) sub.innerHTML='Live weather &middot; all times '+esc(loc.tzName)+' ('+esc(loc.tzAbbr)+')';
   }
   document.title=loc.name+' Weather';
+  var localBtn=$('pk-radar-local-btn');
+  if(localBtn) localBtn.textContent='Local '+loc.radarId;
   var btn=$('pk-radar-nws-btn');
-  if(btn) btn.textContent=loc.radarId;
+  if(btn) btn.textContent=loc.radarId+' loop';
   var region=$('pk-sat-region');
   if(region){ region.setAttribute('data-s', loc.goesSector); region.textContent=loc.goesSectorLabel; }
   var map=$('pk-radar-map');
@@ -1491,6 +1683,7 @@ function applyLoc(id, opts){
   if(opts.initial) return;
   loadGen++; busy=false;
   loadSatellite();
+  loadLocalRadar({recenter:true});
   loadRainViewer();
   refreshKFTG();
   refresh();
@@ -1506,11 +1699,12 @@ function startLive(){
   applyLoc(loc.id, {initial:true});
   bindLocSwitch();
   bindLiveControls();
+  loadLocalRadar({recenter:true});
   loadRainViewer();
   loadSatellite();
   refreshKFTG();
   renderOutlooks();
-  setInterval(function(){loadRainViewer();},2*60*1000);
+  setInterval(function(){loadLocalRadar(); loadRainViewer();},2*60*1000);
   setInterval(function(){loadSatellite();},5*60*1000);
 }
 
@@ -1955,7 +2149,8 @@ function setSources(nws,om,aq,extra){
     pill('Open-Meteo accumulation',!!(extra.omp&&extra.omp.ok),extra.omp&&extra.omp.err)+
     pill('Open-Meteo models',!!(extra.mod&&extra.mod.ok),extra.mod&&extra.mod.err)+
     pill('Open-Meteo air quality',aq.ok,aq.err)+
-    pill('RainViewer',!!(window.__pkwxLive&&window.__pkwxLive.radar),rv.err)+
+    pill('NWS '+(loc.radarId||'')+' super-res',!!(window.__pkwxLive&&window.__pkwxLive.localRadar),window.__pkwxLive&&window.__pkwxLive.localRadarErr)+
+    pill('RainViewer',!!(window.__pkwxLive&&window.__pkwxLive.radarRv),rv.rvErr||rv.err)+
     pill('GOES-19 satellite',!!(window.__pkwxLive&&window.__pkwxLive.sat),sat.err)+
     (function(){
       var rd=lastRoads||extra.roads;

@@ -14,7 +14,7 @@ Fetched in the browser on load, on Refresh, and every 10 minutes (imagery more o
 - Iowa Environmental Mesonet: hourly liquid precip from the city’s ASOS (KAPA Centennial or KOMA Eppley)
 - CoCoRaHS daily gauges near the selected city via RCC ACIS
 - Open-Meteo: current conditions, hourly and 10-day forecast, past accumulation (labeled estimated), multi-model comparison, sun/moon, air quality and pollen
-- RainViewer: animated radar tiles on a zoomable map
+- NWS RIDGE2 Super-Res Base Reflectivity (opengeo.ncep.noaa.gov GeoServer WMS, keyless, CORS `*`): default local radar layer for the nearest NEXRAD (KFTG for Parker, KOAX for Omaha). Street-level zoom, location marker, official scan timestamps, and a short loop from the layer time dimension. RainViewer remains a composite toggle and fallback if the WMS catalog fails. The official NWS site loop GIF and a Windy embed are also tabs.
 - NOAA NESDIS STAR: GOES-19 (East) GeoColor, IR, and water-vapor stills animated in the page
 - NCEP WPC and SPC: published outlook graphics
 - CDOT COtrip public 511 API (`api-511x-co.carsprogram.org`, keyless, CORS `*`, the same GeoJSON the official COtrip map uses): road reports and cameras near Parker. The documented developer API at `data.cotrip.org` needs a free key and is not used.
