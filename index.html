@@ -41,6 +41,12 @@ body{margin:0;background:#0b0d12}
 @keyframes pkspin{to{transform:rotate(360deg)}}
 .pkwx .meta{color:var(--mu);font-size:12px;text-align:right;line-height:1.35}
 .pkwx .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-bottom:14px}
+.pkwx .top-now{grid-template-columns:1fr 1fr;margin-bottom:14px}
+.pkwx .top-now #pk-now-sec,.pkwx .top-now #pk-air-sec{grid-column:1/-1}
+@media (min-width:900px){
+  .pkwx .top-now{grid-template-columns:1.35fr 1fr 1fr 1fr}
+  .pkwx .top-now #pk-now-sec,.pkwx .top-now #pk-air-sec{grid-column:auto}
+}
 .pkwx .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
 .pkwx .full{grid-column:1/-1}
 .pkwx .strip{display:flex;flex-direction:column;gap:8px}
@@ -60,6 +66,9 @@ body{margin:0;background:#0b0d12}
 .pkwx .kv div{font-size:13px;color:var(--mu)}
 .pkwx .kv b{display:block;font-size:16px;color:var(--tx);font-weight:600}
 .pkwx .sun{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.pkwx .sun.cols2{grid-template-columns:repeat(2,1fr)}
+.pkwx .top-now .sun{grid-template-columns:1fr 1fr}
+.pkwx .top-now .sun div:nth-child(3){grid-column:1/-1}
 .pkwx .sun div{background:var(--card2);border-radius:12px;padding:10px 4px;font-size:12px;color:var(--mu)}
 .pkwx .sun b{display:block;font-size:19px;color:var(--tx);margin-top:2px}
 .pkwx table{width:100%;border-collapse:collapse;font-size:14px}
@@ -140,6 +149,7 @@ body{margin:0;background:#0b0d12}
 .pkwx .alert .d{color:var(--mu);font-size:13px}
 .pkwx .live-grid{display:grid;gap:16px;grid-template-columns:1fr}
 .pkwx .live-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.pkwx .live-sub{margin:0 0 8px}
 .pkwx .live-head b{font-size:14px;margin-right:4px}
 .pkwx .seg{display:flex;flex-wrap:wrap;gap:4px}
 .pkwx .seg button{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:12px;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:40px}
@@ -147,6 +157,7 @@ body{margin:0;background:#0b0d12}
 .pkwx .live-pane{min-width:0}
 .pkwx .mapwrap,.pkwx .satwrap{height:360px;position:relative;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
 .pkwx #pk-radar-map{height:100%;width:100%;background:#0b0d12}
+.pkwx #pk-sat-map{height:100%;width:100%;background:#0b0d12}
 .pkwx .satwrap img{display:block;width:100%;height:100%;object-fit:contain;background:#000}
 .pkwx .live-ctrl{display:flex;align-items:center;gap:10px;margin-top:8px}
 .pkwx .live-ctrl .btn{padding:8px 12px;min-height:40px}
@@ -228,6 +239,25 @@ body{margin:0;background:#0b0d12}
 
   <div id="pk-alerts" class="alerts"></div>
 
+  <div class="grid top-now" id="pk-top-now">
+    <section class="card" id="pk-now-sec">
+      <h2>Right now</h2>
+      <div id="pk-now"><span class="na-t">Loading&hellip;</span></div>
+    </section>
+    <section class="card" id="pk-sun-sec">
+      <h2>Sun</h2>
+      <div id="pk-sun"><span class="na-t">Loading&hellip;</span></div>
+    </section>
+    <section class="card" id="pk-moon-sec">
+      <h2>Moon</h2>
+      <div id="pk-moon"><span class="na-t">Loading&hellip;</span></div>
+    </section>
+    <section class="card" id="pk-air-sec">
+      <h2>Air</h2>
+      <div id="pk-air"><span class="na-t">Loading&hellip;</span></div>
+    </section>
+  </div>
+
   <section class="card full" style="margin-bottom:14px" id="pk-live-sec">
     <h2>Live radar &amp; satellite</h2>
     <div class="live-grid">
@@ -240,6 +270,15 @@ body{margin:0;background:#0b0d12}
             <button type="button" data-mode="kftg" aria-pressed="false" id="pk-radar-nws-btn">KFTG loop</button>
             <button type="button" data-mode="windy" aria-pressed="false">Windy</button>
           </div>
+        </div>
+        <div class="seg live-sub" id="pk-radar-prod" role="tablist" aria-label="Radar product">
+          <button type="button" class="on" data-prod="bref" aria-pressed="true">Refl</button>
+          <button type="button" data-prod="bvel" aria-pressed="false">Velocity</button>
+          <button type="button" data-prod="ohp" aria-pressed="false">1-h rain</button>
+          <button type="button" data-prod="stp" aria-pressed="false">Storm total</button>
+          <button type="button" data-prod="hca" aria-pressed="false">Hydro</button>
+          <button type="button" data-prod="ptype" aria-pressed="false">Type</button>
+          <button type="button" data-prod="etop" aria-pressed="false">Echo tops</button>
         </div>
         <div class="live-pane" id="pk-radar-pane-rv">
           <div class="frame mapwrap"><div id="pk-radar-map" role="img" aria-label="Animated radar map"></div></div>
@@ -265,15 +304,24 @@ body{margin:0;background:#0b0d12}
           <b>Satellite</b>
           <div class="seg" id="pk-sat-prod" role="tablist" aria-label="Satellite product">
             <button type="button" class="on" data-p="GEOCOLOR" aria-pressed="true">GeoColor</button>
+            <button type="button" data-p="02" aria-pressed="false">Visible</button>
             <button type="button" data-p="13" aria-pressed="false">Infrared</button>
             <button type="button" data-p="08" aria-pressed="false">Water vapor</button>
+            <button type="button" data-p="GLM" aria-pressed="false">Lightning</button>
           </div>
           <div class="seg" id="pk-sat-sec" role="tablist" aria-label="Satellite sector">
-            <button type="button" class="on" id="pk-sat-region" data-s="sr" aria-pressed="true">S. Rockies</button>
+            <button type="button" class="on" id="pk-sat-region" data-s="sr" aria-pressed="true">Colorado</button>
+            <button type="button" id="pk-sat-umv" data-s="umv" aria-pressed="false">Nebraska</button>
             <button type="button" data-s="conus" aria-pressed="false">CONUS</button>
+            <button type="button" id="pk-sat-meso" data-s="" aria-pressed="false" hidden>Meso</button>
+          </div>
+          <div class="seg" id="pk-sat-view" role="tablist" aria-label="Satellite view">
+            <button type="button" class="on" data-view="stills" aria-pressed="true">Stills</button>
+            <button type="button" data-view="map" aria-pressed="false">Zoom map</button>
           </div>
         </div>
-        <div class="frame satwrap"><img id="pk-sat" alt="GOES-East satellite animation"></div>
+        <div class="frame satwrap" id="pk-sat-still-wrap"><img id="pk-sat" alt="GOES-East satellite animation"></div>
+        <div class="frame satwrap" id="pk-sat-map-wrap" hidden><div id="pk-sat-map" role="img" aria-label="Zoomable GOES satellite map"></div></div>
         <div class="live-ctrl">
           <button class="btn" id="pk-sat-play" type="button" aria-label="Pause satellite animation">Pause</button>
           <input id="pk-sat-scrub" type="range" min="0" max="0" value="0" aria-label="Satellite time">
@@ -288,17 +336,6 @@ body{margin:0;background:#0b0d12}
     <h2>Heads-up</h2>
     <div class="strip" id="pk-strip"><div class="chip na"><span class="ic">&#8987;</span><div><b>Checking the forecast&hellip;</b></div></div></div>
   </section>
-
-  <div class="grid">
-    <section class="card">
-      <h2>Right now</h2>
-      <div id="pk-now"><span class="na-t">Loading&hellip;</span></div>
-    </section>
-    <section class="card">
-      <h2>Sun, moon &amp; air</h2>
-      <div id="pk-sun"><span class="na-t">Loading&hellip;</span></div>
-    </section>
-  </div>
 
   <section class="card full" style="margin-bottom:14px" id="pk-roads-sec">
     <h2>Roads &amp; airport delays</h2>
@@ -384,7 +421,7 @@ var LOCS={
     lat:39.5186, lon:-104.7614, tz:'America/Denver', tzAbbr:'MT', tzName:'Mountain',
     afd:'BOU', radarId:'KFTG', radarName:'NWS KFTG (Denver/Boulder)',
     asosId:'KAPA', iemStation:'APA', asosName:'Centennial Airport',
-    goesSector:'sr', goesSectorLabel:'S. Rockies', goesSectorFull:'Southern Rockies',
+    goesSector:'sr', goesSectorLabel:'Colorado', goesSectorFull:'Southern Rockies (Colorado / Front Range)',
     weatherbug:'https://www.weatherbug.com/weather-forecast/now/parker-co-80138',
     roadsUrl:'https://www.cotrip.org/', roadsLabel:'CDOT COtrip road conditions',
     roadsKind:'cotrip',
@@ -398,7 +435,7 @@ var LOCS={
     lat:41.2565, lon:-95.9345, tz:'America/Chicago', tzAbbr:'CT', tzName:'Central',
     afd:'OAX', radarId:'KOAX', radarName:'NWS KOAX (Omaha/Valley)',
     asosId:'KOMA', iemStation:'OMA', asosName:'Eppley Airfield',
-    goesSector:'umv', goesSectorLabel:'MS Valley', goesSectorFull:'Upper Mississippi Valley',
+    goesSector:'umv', goesSectorLabel:'Nebraska', goesSectorFull:'Upper Mississippi Valley (Nebraska / Omaha)',
     weatherbug:'https://www.weatherbug.com/weather-forecast/now/omaha-ne-68102',
     roadsUrl:'https://www.511.nebraska.gov/', roadsLabel:'Nebraska 511 road conditions',
     roadsKind:'ndot',
@@ -563,24 +600,39 @@ function renderSun(om,aq){
   if(om.ok){
     var d=om.d.daily,sr=d.sunrise[0],ss=d.sunset[0];
     var len=(naiveMs(ss)-naiveMs(sr))/60000;
-    h+='<div class="sun"><div>&#127749; Sunrise<b>'+esc(t12(sr))+'</b></div><div>&#127751; Sunset<b>'+esc(t12(ss))+'</b></div><div>&#9728;&#65039; Day length<b>'+Math.floor(len/60)+'h '+Math.round(len%60)+'m</b></div>';
-    var mr=d.moonrise&&d.moonrise[0], ms=d.moonset&&d.moonset[0], mp=num(d.moon_phase&&d.moon_phase[0]);
-    var ph=moonLabel(mp);
-    h+='<div>&#127769; Moonrise<b>'+(mr?esc(t12(mr)):'\u2014')+'</b></div><div>&#127769; Moonset<b>'+(ms?esc(t12(ms)):'\u2014')+'</b></div><div>Phase<b>'+(ph?esc(ph):'\u2014')+'</b></div></div>';
     var uv=num(d.uv_index_max[0]);
     var suns=num(d.sunshine_duration&&d.sunshine_duration[0]);
+    h+='<div class="sun"><div>&#127749; Sunrise<b>'+esc(t12(sr))+'</b></div><div>&#127751; Sunset<b>'+esc(t12(ss))+'</b></div><div>&#9728;&#65039; Day length<b>'+Math.floor(len/60)+'h '+Math.round(len%60)+'m</b></div></div>';
     h+='<div class="kv"><div>UV index (max today)<b>'+(uv==null?'\u2014':uv.toFixed(1)+' '+uvLabel(uv))+'</b></div>';
     if(suns!=null) h+='<div>Sunshine duration<b>'+Math.floor(suns/3600)+'h '+Math.round((suns%3600)/60)+'m</b></div>';
-  }else{h+='<div class="na-t">Sunrise, sunset, moon and UV unavailable ('+esc(om.err)+').</div><div class="kv">';}
-  if(aq.ok){var c=aq.d.current,a=num(c.us_aqi);
-    h+='<div>Air quality (US AQI)<b>'+(a==null?'\u2014':Math.round(a)+' \u00B7 '+aqiLabel(a))+'</b></div><div>PM2.5<b>'+(num(c.pm2_5)==null?'\u2014':c.pm2_5.toFixed(1)+' \u00B5g/m\u00B3')+'</b></div><div>Ozone<b>'+(num(c.ozone)==null?'\u2014':Math.round(c.ozone)+' \u00B5g/m\u00B3')+'</b></div>';
-    h+='<div>NO\u2082<b>'+(num(c.nitrogen_dioxide)==null?'\u2014':c.nitrogen_dioxide.toFixed(1)+' \u00B5g/m\u00B3')+'</b></div>';
-    var pollens=[['Grass',c.grass_pollen],['Ragweed',c.ragweed_pollen],['Birch',c.birch_pollen],['Alder',c.alder_pollen],['Mugwort',c.mugwort_pollen],['Olive',c.olive_pollen]];
-    var anyP=false, phtml='';
-    pollens.forEach(function(x){ if(num(x[1])!=null){anyP=true;phtml+=x[0]+' '+x[1].toFixed(0)+' grains/m\u00B3; ';} });
-    h+='<div>Pollen<b>'+(anyP?esc(phtml.replace(/; $/,'')):'not reported')+'</b></div></div>';
-  }else{h+='<div style="grid-column:1/-1" class="na-t">Air quality unavailable ('+esc(aq.err)+').</div></div>';}
-  h+='<div class="cap">Sun and moon from Open-Meteo. Air quality from the Open-Meteo air-quality model. Pollen is shown as not reported when the source returns no value (typical in winter).</div>';
+    h+='</div><div class="cap">Sunrise, sunset, day length, UV, and sunshine from Open-Meteo.</div>';
+  }else{
+    h='<div class="na-t">Sunrise and UV unavailable ('+esc(om.err)+').</div>';
+  }
+  el.innerHTML=h;
+  renderMoon(om);
+  renderAir(aq);
+}
+function renderMoon(om){
+  var el=$('pk-moon');
+  if(!el) return;
+  if(!om.ok){el.innerHTML='<div class="na-t">Moon data unavailable ('+esc(om.err)+').</div>';return;}
+  var d=om.d.daily, mr=d.moonrise&&d.moonrise[0], ms=d.moonset&&d.moonset[0], mp=num(d.moon_phase&&d.moon_phase[0]);
+  var ph=moonLabel(mp);
+  el.innerHTML='<div class="sun"><div>&#127769; Moonrise<b>'+(mr?esc(t12(mr)):'\u2014')+'</b></div><div>&#127769; Moonset<b>'+(ms?esc(t12(ms)):'\u2014')+'</b></div><div>Phase<b>'+(ph?esc(ph):'\u2014')+'</b></div></div><div class="cap">Moonrise, moonset, and phase from Open-Meteo.</div>';
+}
+function renderAir(aq){
+  var el=$('pk-air');
+  if(!el) return;
+  if(!aq.ok){el.innerHTML='<div class="na-t">Air quality unavailable ('+esc(aq.err)+').</div>';return;}
+  var c=aq.d.current,a=num(c.us_aqi),h='<div class="kv">';
+  h+='<div>US AQI<b>'+(a==null?'\u2014':Math.round(a)+' \u00B7 '+aqiLabel(a))+'</b></div><div>PM2.5<b>'+(num(c.pm2_5)==null?'\u2014':c.pm2_5.toFixed(1)+' \u00B5g/m\u00B3')+'</b></div><div>Ozone<b>'+(num(c.ozone)==null?'\u2014':Math.round(c.ozone)+' \u00B5g/m\u00B3')+'</b></div>';
+  h+='<div>NO\u2082<b>'+(num(c.nitrogen_dioxide)==null?'\u2014':c.nitrogen_dioxide.toFixed(1)+' \u00B5g/m\u00B3')+'</b></div>';
+  var pollens=[['Grass',c.grass_pollen],['Ragweed',c.ragweed_pollen],['Birch',c.birch_pollen],['Alder',c.alder_pollen],['Mugwort',c.mugwort_pollen],['Olive',c.olive_pollen]];
+  var anyP=false, phtml='';
+  pollens.forEach(function(x){ if(num(x[1])!=null){anyP=true;phtml+=x[0]+' '+x[1].toFixed(0)+' grains/m\u00B3; ';} });
+  h+='<div>Pollen<b>'+(anyP?esc(phtml.replace(/; $/,'')):'not reported')+'</b></div></div>';
+  h+='<div class="cap">Open-Meteo air-quality model. Pollen is shown as not reported when the source returns no value (typical in winter).</div>';
   el.innerHTML=h;
 }
 function uvLabel(u){return u<3?'Low':u<6?'Moderate':u<8?'High':u<11?'Very high':'Extreme';}
@@ -1244,7 +1296,7 @@ function renderOutlooks(){
 /* ---------- live radar (NWS Super-Res WMS + RainViewer + Leaflet) ---------- */
 var RADAR_ZOOM=11;
 var localRadarSeq=0, rainViewerSeq=0;
-var rv={map:null,layer:null,frames:[],idx:0,playing:true,timer:null,host:'',ready:false,err:null,mode:'local',source:null,site:'',localFrames:[],rvFrames:[],localReady:false,rvReady:false,localErr:null,rvErr:null,pastCount:0,nowcCount:0};
+var rv={map:null,layer:null,frames:[],idx:0,playing:true,timer:null,host:'',ready:false,err:null,mode:'local',prod:'bref',source:null,site:'',localFrames:[],rvFrames:[],localReady:false,rvReady:false,localErr:null,rvErr:null,pastCount:0,nowcCount:0};
 function pad2(n){return n<10?'0'+n:''+n;}
 function utcToMTLabel(sec){
   return fmtMT(new Date(sec*1000),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -1292,10 +1344,25 @@ function dropRadarLayer(){
   if(rv.layer&&rv.map){try{rv.map.removeLayer(rv.layer);}catch(e){}}
   rv.layer=null; rv.source=null; rv.waitingTiles=false;
 }
+var RADAR_PRODS={
+  bref:{kind:'site', layer:'sr_bref', style:'radar_reflectivity', short:'Refl', cap:'Super-Res Base Reflectivity', attr:'NWS Super-Res Base Reflectivity'},
+  bvel:{kind:'site', layer:'sr_bvel', style:'radar_velocity', short:'Velocity', cap:'Super-Res Base Velocity (green toward the radar, red away)', attr:'NWS Super-Res Base Velocity'},
+  ohp:{kind:'site', layer:'boha', style:'radar_boha', short:'1-h rain', cap:'One-hour running rainfall accumulation', attr:'NWS 1-hour precipitation'},
+  stp:{kind:'site', layer:'bdsa', style:'radar_bdsa', short:'Storm total', cap:'Dual-pol storm-total precipitation', attr:'NWS storm-total precipitation'},
+  hca:{kind:'site', layer:'bdhc', style:'radar_bdhc', short:'Hydro', cap:'Dual-pol hydrometeor classification (rain, snow, and other types)', attr:'NWS hydrometeor classification'},
+  ptype:{kind:'conus', layer:'conus_pcpn_typ', style:'radar_precip_type', short:'Type', cap:'MRMS precipitation type (CONUS, 1 km)', attr:'MRMS precipitation type'},
+  etop:{kind:'conus', layer:'conus_neet_v18', style:'radar_echo_tops', short:'Echo tops', cap:'MRMS enhanced echo tops (CONUS, 1 km)', attr:'MRMS echo tops'}
+};
+function radarProd(){return RADAR_PRODS[rv.prod]||RADAR_PRODS.bref;}
+function radarLayerName(){var p=radarProd(); return p.kind==='site'?radarSite()+'_'+p.layer:p.layer;}
+function radarCapsUrl(){var p=radarProd(); return 'https://opengeo.ncep.noaa.gov/geoserver/'+(p.kind==='site'?radarSite():'conus')+'/ows?service=WMS&version=1.3.0&request=GetCapabilities';}
 function makeWmsLayer(site, iso){
-  var opts={layers:site+'_sr_bref',styles:'radar_reflectivity',format:'image/png',transparent:true,version:'1.1.1',uppercase:true,attribution:'NWS Super-Res Base Reflectivity ('+loc.radarId+')',opacity:0.85,maxZoom:14,pane:'radarPane',className:'pk-radar-wms'};
+  var p=radarProd();
+  var ws=p.kind==='site'?site:'conus';
+  var layer=p.kind==='site'?site+'_'+p.layer:p.layer;
+  var opts={layers:layer,styles:p.style,format:'image/png',transparent:true,version:'1.1.1',uppercase:true,attribution:p.attr+(p.kind==='site'?' ('+loc.radarId+')':''),opacity:0.85,maxZoom:14,pane:'radarPane',className:'pk-radar-wms'};
   if(iso) opts.time=iso;
-  return L.tileLayer.wms('https://opengeo.ncep.noaa.gov/geoserver/'+site+'/ows?',opts);
+  return L.tileLayer.wms('https://opengeo.ncep.noaa.gov/geoserver/'+ws+'/ows?',opts);
 }
 function wmsTimeOf(layer){
   if(!layer||!layer.wmsParams) return null;
@@ -1303,8 +1370,9 @@ function wmsTimeOf(layer){
 }
 function showLocalFrame(f, cb){
   var site=radarSite();
+  var key=radarLayerName()+'|'+site+'|'+(f.iso||'');
   rv.source='local'; rv.site=site;
-  if(rv.layer&&rv._wmsSite===site&&wmsTimeOf(rv.layer)===f.iso&&!rv.incoming){ rv.waitingTiles=false; if(cb) cb(); return; }
+  if(rv.layer&&rv._wmsKey===key&&wmsTimeOf(rv.layer)===f.iso&&!rv.incoming){ rv.waitingTiles=false; if(cb) cb(); return; }
   if(rv.incoming){try{rv.incoming.off('load'); rv.map.removeLayer(rv.incoming);}catch(e){} rv.incoming=null;}
   var layer=makeWmsLayer(site, f.iso);
   var done=false;
@@ -1313,7 +1381,7 @@ function showLocalFrame(f, cb){
     done=true;
     try{layer.off('load', finish);}catch(e){}
     if(rv.layer&&rv.layer!==layer){try{rv.map.removeLayer(rv.layer);}catch(e){}}
-    rv.layer=layer; rv._wmsSite=site; rv.incoming=null; rv.waitingTiles=false;
+    rv.layer=layer; rv._wmsSite=site; rv._wmsKey=key; rv.incoming=null; rv.waitingTiles=false;
     if(cb) cb();
   }
   rv.waitingTiles=true;
@@ -1335,7 +1403,9 @@ function radarCapLocal(frames){
   if(!frames||!frames.length) return;
   var last=frames[frames.length-1];
   var span=frames.length>1?Math.round((last.time-frames[0].time)/60):0;
-  $('pk-rv-cap').textContent='Local '+loc.radarId+' Super-Res Base Reflectivity (official NWS RIDGE2 WMS on opengeo.ncep.noaa.gov), zoomed on '+loc.name+'. '+frames.length+' scan'+(frames.length===1?'':'s')+(span?(' over about '+span+' min'):'')+'. Latest '+utcToMTLabel(last.time)+' '+tzTag()+'. Auto-refreshes. RainViewer composite is a toggle.';
+  var p=radarProd();
+  var who=p.kind==='site'?(loc.radarId+' '+p.cap):(p.cap);
+  $('pk-rv-cap').textContent=who+' from official NWS/MRMS RIDGE2 WMS (opengeo.ncep.noaa.gov), zoomed on '+loc.name+'. '+frames.length+' scan'+(frames.length===1?'':'s')+(span?(' over about '+span+' min'):'')+'. Latest '+utcToMTLabel(last.time)+' '+tzTag()+'. Auto-refreshes. Reflectivity is the default; other products are toggles on this map.';
 }
 function radarCapRain(frames){
   var last=frames[frames.length-1];
@@ -1404,6 +1474,7 @@ function setRadarLiveFlag(){
     localRadar:localOk,
     localRadarErr:rv.localErr||null,
     localRadarSite:localOk?radarSite():null,
+    localRadarProd:localOk?(rv.prod||'bref'):null,
     localRadarFrames:rv.localFrames?rv.localFrames.length:0,
     radarRv:rvOk,
     radarErr:rv.localErr||rv.rvErr||null
@@ -1415,15 +1486,15 @@ window.__pkwxRadar={
   view:function(){
     if(!rv.map) return null;
     var c=rv.map.getCenter();
-    return {zoom:rv.map.getZoom(),lat:c.lat,lon:c.lng,source:rv.source,site:rv.site,mode:rv.mode,idx:rv.idx,frames:rv.frames.length,waiting:!!rv.waitingTiles};
+    return {zoom:rv.map.getZoom(),lat:c.lat,lon:c.lng,source:rv.source,site:rv.site,mode:rv.mode,prod:rv.prod,idx:rv.idx,frames:rv.frames.length,waiting:!!rv.waitingTiles};
   }
 };
 function loadLocalRadar(opts){
   opts=opts||{};
   var seq=++localRadarSeq;
   var site=radarSite();
-  var layerName=site+'_sr_bref';
-  var caps='https://opengeo.ncep.noaa.gov/geoserver/'+site+'/ows?service=WMS&version=1.3.0&request=GetCapabilities';
+  var layerName=radarLayerName();
+  var caps=radarCapsUrl();
   return getText(caps,20000).then(function(xml){
     if(seq!==localRadarSeq) return false;
     if(!initLeafletMap()) throw new Error(rv.err||'Leaflet did not load');
@@ -1492,8 +1563,14 @@ function loadRainViewer(opts){
   });
 }
 
-/* ---------- live GOES satellite stills animator ---------- */
-var sat={prod:'GEOCOLOR',sector:loc.goesSector,frames:[],idx:0,playing:true,timer:null,ready:false,err:null,seq:0};
+/* ---------- live GOES satellite stills + GIBS map ---------- */
+var sat={prod:'GEOCOLOR',sector:loc.goesSector,view:'stills',frames:[],idx:0,playing:true,timer:null,ready:false,err:null,seq:0,meso:null,map:null,layer:null,marker:null};
+var GIBS={
+  GEOCOLOR:{layer:'GOES-East_ABI_GeoColor', tms:'GoogleMapsCompatible_Level7', maxZoom:7, name:'GeoColor'},
+  '02':{layer:'GOES-East_ABI_Band2_Red_Visible_1km', tms:'GoogleMapsCompatible_Level7', maxZoom:7, name:'Visible (band 2)'},
+  '13':{layer:'GOES-East_ABI_Band13_Clean_Infrared', tms:'GoogleMapsCompatible_Level6', maxZoom:6, name:'Clean IR (band 13)'}
+};
+function isMesoSector(s){return !!(s&&/^\d+N-\d+W$/i.test(s));}
 function goesStamp(d){
   var y=d.getUTCFullYear();
   var doy=Math.floor((Date.UTC(y,d.getUTCMonth(),d.getUTCDate())-Date.UTC(y,0,1))/86400000)+1;
@@ -1501,6 +1578,7 @@ function goesStamp(d){
   function p3(n){return n<10?'00'+n:n<100?'0'+n:''+n;}
   return ''+y+p3(doy)+p(d.getUTCHours())+p(d.getUTCMinutes());
 }
+function mesoStamp(d){return goesStamp(d)+'55';}
 function goesSlots(count){
   var now=new Date(), m=now.getUTCMinutes();
   var slotMin=5*Math.floor((Math.max(m,1)-1)/5)+1;
@@ -1511,8 +1589,45 @@ function goesSlots(count){
   for(i=0;i<count;i++) out.push(new Date(t-i*5*60000));
   return out.reverse();
 }
+function mesoSlots(count){
+  var now=new Date();
+  var t=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),now.getUTCHours(),now.getUTCMinutes(),0)-60000;
+  var out=[],i;
+  for(i=0;i<count;i++) out.push(new Date(t-i*60000));
+  return out.reverse();
+}
+function gibsSlots(count){
+  var now=new Date();
+  var ms=10*60*1000;
+  var t=Math.floor(now.getTime()/ms)*ms-ms;
+  var out=[],i;
+  for(i=0;i<count;i++) out.push(new Date(t-i*ms));
+  return out.reverse();
+}
+function gibsIso(d){
+  function p(n){return n<10?'0'+n:''+n;}
+  return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+'T'+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':00Z';
+}
 function goesRegional(sector){return sector&&sector!=='conus';}
+function glmSector(sector){
+  if(isMesoSector(sector)) return loc.goesSector;
+  return sector||'conus';
+}
 function goesUrl(d,sector,prod){
+  if(prod==='GLM'){
+    var s=glmSector(sector);
+    var stamp=goesStamp(d);
+    if(s&&s!=='conus'){
+      s=s.toLowerCase();
+      return 'https://cdn.star.nesdis.noaa.gov/GOES19/GLM/SECTOR/'+s+'/EXTENT3/'+stamp+'_GOES19-GLM-'+s+'-EXTENT3-600x600.jpg';
+    }
+    return 'https://cdn.star.nesdis.noaa.gov/GOES19/GLM/CONUS/EXTENT3/'+stamp+'_GOES19-GLM-CONUS-EXTENT3-625x375.jpg';
+  }
+  if(isMesoSector(sector)){
+    var mid=prod==='GEOCOLOR'?'GEOCOLOR':prod;
+    var stamp=mesoStamp(d);
+    return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/MESO/'+sector+'/'+mid+'/'+stamp+'_GOES19-ABI-MESO-'+mid+'-'+sector+'-1000x1000.jpg';
+  }
   var stamp=goesStamp(d);
   if(goesRegional(sector)){
     var s=sector.toLowerCase();
@@ -1523,14 +1638,45 @@ function goesUrl(d,sector,prod){
   return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/'+prod+'/'+stamp+'_GOES19-ABI-'+mid+'-625x375.jpg';
 }
 function goesLatest(sector,prod){
+  if(prod==='GLM'){
+    var s=glmSector(sector);
+    if(s&&s!=='conus') return 'https://cdn.star.nesdis.noaa.gov/GOES19/GLM/SECTOR/'+s.toLowerCase()+'/EXTENT3/600x600.jpg?t='+Date.now();
+    return 'https://cdn.star.nesdis.noaa.gov/GOES19/GLM/CONUS/EXTENT3/625x375.jpg?t='+Date.now();
+  }
+  if(isMesoSector(sector)){
+    var mid=prod==='GEOCOLOR'?'GEOCOLOR':prod;
+    return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/MESO/'+sector+'/'+mid+'/1000x1000.jpg?t='+Date.now();
+  }
   if(goesRegional(sector)) return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/'+sector.toLowerCase()+'/'+prod+'/600x600.jpg?t='+Date.now();
   return 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/CONUS/'+prod+'/625x375.jpg?t='+Date.now();
+}
+function satProdName(prod){
+  return prod==='GEOCOLOR'?'GeoColor':prod==='02'?'Visible (red band 2)':prod==='13'?'Clean IR (band 13)':prod==='08'?'Water vapor (band 8)':prod==='GLM'?'GLM lightning flash extent':'GOES';
+}
+function satSecName(sector){
+  if(!sector||sector==='conus') return 'CONUS';
+  if(isMesoSector(sector)) return 'mesoscale '+sector+(sat.meso&&sat.meso.id===sector?' (~'+Math.round(sat.meso.dist)+' mi from '+loc.name+')':'');
+  if(sector===loc.goesSector) return loc.goesSectorFull;
+  if(sector==='sr') return 'Southern Rockies (Colorado / Front Range)';
+  if(sector==='umv') return 'Upper Mississippi Valley (Nebraska / Omaha)';
+  return sector+' sector';
+}
+function showSatView(){
+  var stills=sat.view!=='map';
+  var sw=$('pk-sat-still-wrap'), mw=$('pk-sat-map-wrap');
+  if(sw) sw.hidden=!stills;
+  if(mw) mw.hidden=stills;
+  if(!stills&&sat.map) setTimeout(function(){sat.map.invalidateSize();},100);
 }
 function satSet(i){
   if(!sat.frames.length) return;
   sat.idx=Math.max(0,Math.min(i,sat.frames.length-1));
   var f=sat.frames[sat.idx];
-  $('pk-sat').src=f.url;
+  if(sat.view==='map'){
+    showGibsFrame(f);
+  }else{
+    $('pk-sat').src=f.url;
+  }
   $('pk-sat-time').textContent=fmtMT(f.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' '+tzTag();
   var scr=$('pk-sat-scrub'); scr.max=String(sat.frames.length-1); scr.value=String(sat.idx);
 }
@@ -1547,12 +1693,134 @@ function satPlay(on){
   if(sat.timer){clearInterval(sat.timer);clearTimeout(sat.timer);sat.timer=null;}
   if(on) sat.timer=setInterval(satTick,500);
 }
-function loadSatellite(){
+function initSatMap(){
+  if(sat.map||typeof L==='undefined') return !!sat.map;
+  try{
+    sat.map=L.map('pk-sat-map',{zoomControl:true,attributionControl:true,fadeAnimation:false}).setView([LAT,LON],6);
+    if(!sat.map.getPane('radarPane')){
+      sat.map.createPane('radarPane');
+      sat.map.getPane('radarPane').classList.add('leaflet-radar-pane');
+    }
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:16}).addTo(sat.map);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{attribution:'',maxZoom:16,pane:'overlayPane'}).addTo(sat.map);
+    sat.marker=L.marker([LAT,LON],{icon:L.divIcon({className:'pk-pin',iconSize:[16,16],iconAnchor:[8,8]}),title:loc.short}).addTo(sat.map);
+    setTimeout(function(){if(sat.map) sat.map.invalidateSize();},200);
+    return true;
+  }catch(e){sat.err=String(e.message||e);return false;}
+}
+function gibsCfg(prod){return GIBS[prod]||GIBS.GEOCOLOR;}
+function gibsTileUrl(prod, iso){
+  var cfg=gibsCfg(prod);
+  return 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+cfg.layer+'/default/'+(iso||'default')+'/'+cfg.tms+'/{z}/{y}/{x}.png';
+}
+function showGibsFrame(f){
+  if(!initSatMap()) return;
+  var prod=f.gibsProd||((sat.prod in GIBS)?sat.prod:'GEOCOLOR');
+  var cfg=gibsCfg(prod);
+  var url=gibsTileUrl(prod, f.iso);
+  if(sat.layer&&sat._gibsKey===url) return;
+  if(sat.layer){try{sat.map.removeLayer(sat.layer);}catch(e){}}
+  sat.layer=L.tileLayer(url,{tileSize:256,opacity:1,maxZoom:cfg.maxZoom,maxNativeZoom:cfg.maxZoom,attribution:'NASA GIBS / NOAA GOES-19',pane:'radarPane',className:'pk-radar-wms'});
+  sat.layer.addTo(sat.map);
+  sat._gibsKey=url;
+  if(sat.marker) sat.marker.setLatLng([LAT,LON]);
+}
+function loadGibs(){
   var seq=++sat.seq;
+  showSatView();
+  if(!initSatMap()){
+    $('pk-sat-time').textContent='Unavailable';
+    $('pk-sat-cap').textContent='Zoomable satellite map could not start (Leaflet missing).';
+    return;
+  }
+  sat.map.setView([LAT,LON], Math.min(6, (gibsCfg((sat.prod in GIBS)?sat.prod:'GEOCOLOR').maxZoom)));
+  if(sat.marker){sat.marker.setLatLng([LAT,LON]); sat.marker.options.title=loc.short;}
+  var prod=(sat.prod in GIBS)?sat.prod:'GEOCOLOR';
+  var usedFallback=!(sat.prod in GIBS);
+  var slots=gibsSlots(12), need=slots.length, got=0, frames=new Array(need);
+  var zProbe=4, nProbe=16, xProbe=Math.floor((LON+180)/360*nProbe);
+  var latRad=LAT*Math.PI/180;
+  var yProbe=Math.floor((1-Math.log(Math.tan(latRad)+1/Math.cos(latRad))/Math.PI)/2*nProbe);
+  slots.forEach(function(d,i){
+    var iso=gibsIso(d);
+    var url=gibsTileUrl(prod, iso).replace('{z}',String(zProbe)).replace('{y}',String(yProbe)).replace('{x}',String(xProbe));
+    var im=new Image();
+    im.onload=function(){frames[i]={t:d,url:gibsTileUrl(prod,iso),iso:iso,gibsProd:prod}; done();};
+    im.onerror=function(){frames[i]=null; done();};
+    im.src=url;
+  });
+  function done(){
+    got++;
+    if(got!==need||seq!==sat.seq) return;
+    sat.frames=frames.filter(Boolean);
+    if(!sat.frames.length){
+      sat.ready=false; sat.err='no GIBS frames';
+      $('pk-sat-time').textContent='Unavailable';
+      $('pk-sat-cap').innerHTML='NASA GIBS GOES-19 tiles were not available for the last two hours. Stay on Stills, or <a href="https://www.star.nesdis.noaa.gov/GOES/index.php" target="_blank" rel="noopener">open NESDIS STAR</a>.';
+      window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:false,satView:'map',satErr:sat.err});
+      return;
+    }
+    sat.ready=true; sat.err=null;
+    satSet(sat.frames.length-1);
+    satPlay(sat.playing);
+    var last=sat.frames[sat.frames.length-1];
+    var note=usedFallback?' Water vapor and lightning are not in GIBS, so this map is showing GeoColor.':'';
+    $('pk-sat-cap').textContent='NASA GIBS zoomable GOES-19 (East) '+gibsCfg(prod).name+' centered on '+loc.name+'. '+sat.frames.length+' frames at 10-minute intervals, latest '+fmtMT(last.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' '+tzTag()+'. Max zoom is the official GIBS tile depth. Auto-refreshes.'+note;
+    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:true,satView:'map',satFrames:sat.frames.length,satProd:prod});
+    if(lastSources) setSources.apply(null,lastSources);
+  }
+}
+function hideMesoButton(){
+  sat.meso=null;
+  var btn=$('pk-sat-meso');
+  if(!btn) return;
+  if(sat.sector===btn.getAttribute('data-s') || isMesoSector(sat.sector)) sat.sector=loc.goesSector;
+  btn.hidden=true;
+  btn.setAttribute('data-s','');
+}
+function pickMesoSector(){
+  return getText('https://cdn.star.nesdis.noaa.gov/GOES19/ABI/MESO/',15000).then(function(html){
+    var ids=[], m, re=/href="(\d+N-\d+W)\//g;
+    while((m=re.exec(html))) ids.push(m[1]);
+    var best=null, bestD=9999;
+    ids.forEach(function(id){
+      var p=id.match(/^(\d+)N-(\d+)W$/i);
+      if(!p) return;
+      var d=milesBetween(LAT,LON,+p[1],-+p[2]);
+      if(d<bestD){bestD=d;best={id:id,dist:d,lat:+p[1],lon:-p[2]};}
+    });
+    var btn=$('pk-sat-meso');
+    if(!(best&&best.dist<=450)){ hideMesoButton(); syncSatSectorButtons(); return null; }
+    var url='https://cdn.star.nesdis.noaa.gov/GOES19/ABI/MESO/'+best.id+'/GEOCOLOR/1000x1000.jpg?t='+Date.now();
+    return fetch(url,{method:'HEAD',cache:'no-store'}).then(function(r){
+      var lm=r.headers.get('Last-Modified');
+      var age=lm?(Date.now()-Date.parse(lm)):Infinity;
+      if(!r.ok || !(age<3*60*60*1000)){ hideMesoButton(); syncSatSectorButtons(); return null; }
+      sat.meso=best;
+      if(btn){ btn.hidden=false; btn.setAttribute('data-s', best.id); btn.textContent='Meso'; }
+      syncSatSectorButtons();
+      return sat.meso;
+    });
+  }).catch(function(){ hideMesoButton(); });
+}
+function syncSatSectorButtons(){
+  var box=$('pk-sat-sec'); if(!box) return;
+  Array.prototype.forEach.call(box.querySelectorAll('button'), function(b){
+    var on=b.getAttribute('data-s')===sat.sector;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+}
+function loadSatellite(){
+  if(sat.view==='map'){ loadGibs(); return; }
+  var seq=++sat.seq;
+  showSatView();
   var img=$('pk-sat');
-  img.src=goesLatest(sat.sector,sat.prod);
+  var latestProd=(sat.prod==='GLM'||sat.prod==='08'||sat.prod==='GEOCOLOR'||sat.prod==='02'||sat.prod==='13')?sat.prod:'GEOCOLOR';
+  img.src=goesLatest(sat.sector,latestProd);
   img.onerror=function(){if(seq!==sat.seq)return; $('pk-sat-time').textContent='Unavailable'; $('pk-sat-cap').innerHTML='GOES stills unavailable right now. <a href="https://www.star.nesdis.noaa.gov/GOES/index.php" target="_blank" rel="noopener">Open NESDIS STAR</a>.';};
-  var slots=goesSlots(18), need=slots.length, got=0, frames=new Array(need);
+  var meso=isMesoSector(sat.sector);
+  var slots=meso?mesoSlots(20):goesSlots(18), need=slots.length, got=0, frames=new Array(need);
   slots.forEach(function(d,i){
     var url=goesUrl(d,sat.sector,sat.prod);
     var im=new Image();
@@ -1566,17 +1834,16 @@ function loadSatellite(){
     sat.frames=frames.filter(Boolean);
     if(!sat.frames.length){
       sat.ready=false; sat.err='no frames';
-      $('pk-sat-time').textContent='Latest still';
-      window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:!!img.naturalWidth});
+      $('pk-sat-time').textContent=img.naturalWidth?'Latest still':'Unavailable';
+      window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:!!img.naturalWidth,satView:'stills'});
       return;
     }
     sat.ready=true; sat.err=null;
     satSet(sat.frames.length-1);
     satPlay(sat.playing);
-    var prodName=sat.prod==='GEOCOLOR'?'GeoColor':sat.prod==='13'?'Clean IR (band 13)':'Water vapor (band 8)';
-    var secName=goesRegional(sat.sector)?((sat.sector===loc.goesSector?loc.goesSectorFull:sat.sector)+' sector'):'CONUS';
-    $('pk-sat-cap').textContent='NOAA GOES-19 (East) \u00B7 '+prodName+' \u00B7 '+secName+' \u00B7 '+sat.frames.length+' frames at 5-minute intervals, animated in this page. Source: NESDIS STAR. Auto-refreshes as new stills arrive.';
-    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:true,satFrames:sat.frames.length});
+    var cadence=meso?'1-minute':'5-minute';
+    $('pk-sat-cap').textContent='NOAA GOES-19 (East) \u00B7 '+satProdName(sat.prod)+' \u00B7 '+satSecName(sat.sector)+' \u00B7 '+sat.frames.length+' frames at '+cadence+' intervals, animated in this page. Source: NESDIS STAR. Auto-refreshes as new stills arrive.';
+    window.__pkwxLive=Object.assign(window.__pkwxLive||{},{sat:true,satView:'stills',satFrames:sat.frames.length,satProd:sat.prod,satSector:sat.sector});
     if(lastSources) setSources.apply(null,lastSources);
   }
 }
@@ -1604,6 +1871,16 @@ function bindLiveControls(){
     }
     if(mode==='windy'){var wf=$('pk-windy'); if(wf&&!wf.getAttribute('data-loaded')){wf.src=wf.getAttribute('data-src'); wf.setAttribute('data-loaded','1');}}
     if(mode==='kftg') refreshKFTG();
+    var prodRow=$('pk-radar-prod'); if(prodRow) prodRow.hidden=!(mode==='local');
+  });
+  $('pk-radar-prod').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var prod=b.getAttribute('data-prod'); if(!prod||prod===rv.prod) return;
+    rv.prod=prod;
+    Array.prototype.forEach.call($('pk-radar-prod').querySelectorAll('button'),function(x){var on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false');});
+    dropRadarLayer();
+    rv.localReady=false; rv.localFrames=[];
+    loadLocalRadar();
   });
   $('pk-sat-prod').addEventListener('click',function(e){
     var b=e.target.closest('button'); if(!b) return;
@@ -1613,8 +1890,16 @@ function bindLiveControls(){
   });
   $('pk-sat-sec').addEventListener('click',function(e){
     var b=e.target.closest('button'); if(!b) return;
-    sat.sector=b.getAttribute('data-s');
+    var s=b.getAttribute('data-s'); if(!s) return;
+    sat.sector=s;
     Array.prototype.forEach.call($('pk-sat-sec').querySelectorAll('button'),function(x){var on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false');});
+    loadSatellite();
+  });
+  $('pk-sat-view').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var v=b.getAttribute('data-view'); if(!v||v===sat.view) return;
+    sat.view=v;
+    Array.prototype.forEach.call($('pk-sat-view').querySelectorAll('button'),function(x){var on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on?'true':'false');});
     loadSatellite();
   });
 }
@@ -1643,8 +1928,7 @@ function updateLocChrome(){
   if(localBtn) localBtn.textContent='Local '+loc.radarId;
   var btn=$('pk-radar-nws-btn');
   if(btn) btn.textContent=loc.radarId+' loop';
-  var region=$('pk-sat-region');
-  if(region){ region.setAttribute('data-s', loc.goesSector); region.textContent=loc.goesSectorLabel; }
+  syncSatSectorButtons();
   var map=$('pk-radar-map');
   if(map) map.setAttribute('aria-label','Animated radar map centered on '+loc.short);
   renderApps();
@@ -1682,7 +1966,7 @@ function applyLoc(id, opts){
   updateLocChrome();
   if(opts.initial) return;
   loadGen++; busy=false;
-  loadSatellite();
+  pickMesoSector().then(function(){ loadSatellite(); });
   loadLocalRadar({recenter:true});
   loadRainViewer();
   refreshKFTG();
@@ -1701,7 +1985,7 @@ function startLive(){
   bindLiveControls();
   loadLocalRadar({recenter:true});
   loadRainViewer();
-  loadSatellite();
+  pickMesoSector().then(function(){ loadSatellite(); });
   refreshKFTG();
   renderOutlooks();
   setInterval(function(){loadLocalRadar(); loadRainViewer();},2*60*1000);
@@ -2149,9 +2433,9 @@ function setSources(nws,om,aq,extra){
     pill('Open-Meteo accumulation',!!(extra.omp&&extra.omp.ok),extra.omp&&extra.omp.err)+
     pill('Open-Meteo models',!!(extra.mod&&extra.mod.ok),extra.mod&&extra.mod.err)+
     pill('Open-Meteo air quality',aq.ok,aq.err)+
-    pill('NWS '+(loc.radarId||'')+' super-res',!!(window.__pkwxLive&&window.__pkwxLive.localRadar),window.__pkwxLive&&window.__pkwxLive.localRadarErr)+
+    pill('NWS/MRMS radar',!!(window.__pkwxLive&&window.__pkwxLive.localRadar),window.__pkwxLive&&window.__pkwxLive.localRadarErr, window.__pkwxLive&&window.__pkwxLive.localRadarProd?' \u00B7 '+(window.__pkwxLive.localRadarProd):'')+
     pill('RainViewer',!!(window.__pkwxLive&&window.__pkwxLive.radarRv),rv.rvErr||rv.err)+
-    pill('GOES-19 satellite',!!(window.__pkwxLive&&window.__pkwxLive.sat),sat.err)+
+    pill('GOES-19 satellite',!!(window.__pkwxLive&&window.__pkwxLive.sat),sat.err, window.__pkwxLive&&window.__pkwxLive.satView?' \u00B7 '+window.__pkwxLive.satView:'')+
     (function(){
       var rd=lastRoads||extra.roads;
       var name=loc.roadsKind==='ndot'?'Nebraska 511':'CDOT COtrip';
