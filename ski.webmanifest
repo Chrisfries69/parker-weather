@@ -1,0 +1,16 @@
+{
+  "name": "Colorado Ski & Roads",
+  "short_name": "Ski & Roads",
+  "description": "Colorado ski resort snow reports, lift status, and CDOT road conditions, cameras, and signs on the routes to each resort.",
+  "start_url": "./ski.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    {"src": "ski-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "ski-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "ski-apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}
+  ]
+}

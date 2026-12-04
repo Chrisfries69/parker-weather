@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colorado Ski &amp; Roads</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Colorado ski resort snow reports and lift status, plus CDOT road conditions, chain law, cameras, and highway signs on the routes to each resort.">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ski &amp; Roads">
+<link rel="manifest" href="ski.webmanifest">
+<link rel="apple-touch-icon" href="ski-apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="ski-favicon-32.png">
+<style>
+:root{--bg:#0b1220;--card:#121a2b;--card2:#182238;--line:#24314d;--tx:#eef2f8;--mu:#93a0b8;--accent:#7fb3e6;--gold:#f2c14e;--ok:#3ecf8e;--warn:#f5b73b;--bad:#ff6b7a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+img{max-width:100%;display:block}
+.wrap{max-width:1040px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top img.logo{width:44px;height:44px;border-radius:12px;border:1px solid var(--line)}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:22px;letter-spacing:-.2px}
+.brand .tag{color:var(--mu);font-size:13px}
+.back{font-size:12px;color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 10px;white-space:nowrap}
+.back:hover{color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);font-weight:700}
+.muted{color:var(--mu)}
+.small{font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:36px}
+.chip[aria-pressed="true"]{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc}
+.lbl{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;margin:6px 0 2px}
+select{appearance:none;-webkit-appearance:none;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 30px 8px 10px;font:inherit;font-size:14px;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+input[type=search]{flex:1;min-width:140px;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:16px}
+.list{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:760px){.list{grid-template-columns:1fr 1fr}}
+.resort{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px;color:var(--tx);font:inherit;cursor:pointer}
+.resort:active{transform:scale(.995)}
+.r-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.r-name{font-weight:750;font-size:17px}
+.r-sub{font-size:12px;color:var(--mu);margin-top:2px}
+.pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid var(--line);color:var(--mu);white-space:nowrap}
+.pill.open{color:var(--ok);border-color:rgba(62,207,142,.45)}
+.pill.closed{color:var(--bad);border-color:rgba(255,107,122,.45)}
+.pill.stale{color:var(--warn);border-color:rgba(245,183,59,.5)}
+.pill.road-bad{color:var(--bad);border-color:rgba(255,107,122,.45)}
+.pill.road-warn{color:var(--warn);border-color:rgba(245,183,59,.5)}
+.pill.road-ok{color:var(--ok);border-color:rgba(62,207,142,.45)}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.stat{background:rgba(255,255,255,.03);border-radius:10px;padding:6px 4px;text-align:center}
+.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.stat span{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
+.stat small{display:block;font-size:9px;color:var(--mu)}
+.r-road{margin-top:8px;font-size:12px;color:var(--mu);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.corridor{display:grid;gap:8px}
+.corr-item{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px}
+.corr-item.bad{border-left-color:var(--bad)}
+.corr-item.warn{border-left-color:var(--warn)}
+.corr-item.ok{border-left-color:var(--ok)}
+.corr-item b{display:block;margin-bottom:2px}
+.ev{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.ev.closure,.ev.chain{border-left-color:var(--bad)}
+.ev.winter,.ev.incident{border-left-color:var(--warn)}
+.ev .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--mu)}
+.ev .t{font-weight:650;margin-top:2px}
+.ev .d{font-size:13px;color:#c9d2e3;margin-top:4px}
+.seg{margin-top:12px}
+.seg h3{margin:0 0 4px;font-size:15px}
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media (min-width:760px){.cams{grid-template-columns:repeat(4,1fr)}}
+.cam{background:var(--card2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cam img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#070b14}
+.cam figcaption,.sign figcaption{font-size:11px;color:var(--mu);padding:6px 8px;line-height:1.3}
+.signs{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+@media (min-width:760px){.signs{grid-template-columns:1fr 1fr}}
+.sign{background:#05070c;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sign img{width:100%;image-rendering:auto;background:#05070c}
+.detail-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-weight:650;padding:9px 14px;border-radius:12px;cursor:pointer;min-height:42px}
+.big-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (min-width:600px){.big-stats{grid-template-columns:repeat(6,1fr)}}
+.big-stats .stat b{font-size:22px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin-top:10px}
+.kv dt{color:var(--mu)}
+.kv dd{margin:0}
+.foot{font-size:12px;color:var(--mu);margin-top:10px}
+.err{color:var(--warn)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img class="logo" src="ski-icon-192.png" alt="" width="44" height="44">
+    <div class="brand">
+      <h1>Colorado Ski &amp; Roads</h1>
+      <div class="tag">Resort snow reports and the roads to get there</div>
+    </div>
+    <a class="back" href="./">Weather</a>
+  </header>
+
+  <main id="view-list">
+    <section class="card" id="i70">
+      <h2>I-70 mountain corridor</h2>
+      <div id="i70-body" class="corridor"><div class="muted small">Loading CDOT road data&hellip;</div></div>
+      <div id="i70-signs"></div>
+    </section>
+
+    <section class="card">
+      <h2>Resorts</h2>
+      <div class="row">
+        <input type="search" id="q" placeholder="Search resorts" aria-label="Search resorts">
+        <select id="sort" aria-label="Sort resorts">
+          <option value="snow24">Sort: 24h snow</option>
+          <option value="snow48">Sort: 48h snow</option>
+          <option value="snow7">Sort: 7-day snow</option>
+          <option value="base">Sort: base depth</option>
+          <option value="name">Sort: name</option>
+        </select>
+      </div>
+      <div class="lbl">Region</div>
+      <div class="chips" id="region-chips"></div>
+      <div class="lbl">Pass</div>
+      <div class="chips" id="pass-chips"></div>
+      <div class="small muted" id="ski-updated" style="margin:4px 0 10px"></div>
+      <div class="list" id="resort-list"><div class="muted small">Loading ski report&hellip;</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Sources</h2>
+      <div class="foot" style="margin-top:0">
+        Snow, base, and lift counts come from each resort&rsquo;s official report or its published feed (MtnPowder for Winter Park, Steamboat, and Arapahoe Basin; Aspen Snowmass; POWDR for Copper and Eldora), collected twice each morning. Station snow is a nearby USDA NRCS SNOTEL snow depth, not the resort base. Road conditions, closures, chain and traction laws, cameras, and highway sign images come live from <a href="https://www.cotrip.org/" target="_blank" rel="noopener">CDOT COtrip</a>. Sign messages are images published by CDOT; any travel times on them are shown in the image. A dash means not reported. Pass labels reflect the 2026&ndash;27 season.
+      </div>
+    </section>
+  </main>
+
+  <main id="view-detail" hidden>
+    <div class="detail-head">
+      <button class="btn" id="back-list" type="button">&larr; All resorts</button>
+    </div>
+    <div id="detail-body"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var API='https://api-511x-co.carsprogram.org';
+
+/* Resort metadata: region, 2026-27 pass, and access-route segments by CDOT milepost. */
+var I70_DENVER_EMPIRE={route:'I-70',lo:231.5,hi:276,label:'I-70 west: Denver to US 40 (Empire)'};
+var I70_DENVER_TUNNEL={route:'I-70',lo:213,hi:276,label:'I-70 west: Denver through the Eisenhower-Johnson Tunnel'};
+var I70_DENVER_SILVERTHORNE={route:'I-70',lo:205,hi:276,label:'I-70 west: Denver to Silverthorne'};
+var I70_DENVER_COPPER={route:'I-70',lo:195,hi:276,label:'I-70 west: Denver to Copper Mountain'};
+var I70_DENVER_VAIL={route:'I-70',lo:173,hi:276,label:'I-70 west: Denver over Vail Pass to Vail'};
+var I70_GLENWOOD={route:'I-70',lo:114,hi:120,label:'I-70 at Glenwood Springs'};
+var META={
+ 'winter-park':{region:'Grand County',passes:['Ikon'],routes:[I70_DENVER_EMPIRE,{route:'US 40',lo:231,hi:257,label:'US 40 over Berthoud Pass'}]},
+ 'granby-ranch':{region:'Grand County',passes:['Indy'],routes:[I70_DENVER_EMPIRE,{route:'US 40',lo:178,hi:257,label:'US 40 over Berthoud Pass to Granby'}]},
+ 'steamboat':{region:'Steamboat',passes:['Ikon'],routes:[{route:'US 40',lo:120,hi:180,label:'US 40 over Rabbit Ears Pass'}]},
+ 'eldora':{region:'Boulder County',passes:['Ikon'],routes:[{route:'CO 119',lo:25,hi:57,label:'CO 119 Boulder Canyon to Nederland'}]},
+ 'loveland':{region:'Summit County',passes:['Indy'],routes:[I70_DENVER_TUNNEL]},
+ 'arapahoe-basin':{region:'Summit County',passes:['Ikon'],routes:[I70_DENVER_TUNNEL,{route:'US 6',lo:208,hi:230,label:'US 6 over Loveland Pass'}]},
+ 'keystone':{region:'Summit County',passes:['Epic'],routes:[I70_DENVER_SILVERTHORNE,{route:'US 6',lo:205,hi:216,label:'US 6 Dillon / Keystone'}]},
+ 'breckenridge':{region:'Summit County',passes:['Epic'],routes:[I70_DENVER_SILVERTHORNE,{route:'CO 9',lo:84,hi:97.5,label:'CO 9 Frisco to Breckenridge (Hoosier Pass side south of town)'}]},
+ 'copper':{region:'Summit County',passes:['Ikon'],routes:[I70_DENVER_COPPER]},
+ 'vail':{region:'Vail Valley',passes:['Epic'],routes:[I70_DENVER_VAIL]},
+ 'beaver-creek':{region:'Vail Valley',passes:['Epic'],routes:[I70_DENVER_VAIL]},
+ 'aspen-mountain':{region:'Aspen Snowmass',passes:['Ikon'],routes:[I70_GLENWOOD,{route:'CO 82',lo:0,hi:42,label:'CO 82 Glenwood Springs to Aspen'},{route:'CO 82',lo:42,hi:68,label:'CO 82 Independence Pass (seasonal)'}]},
+ 'snowmass':{region:'Aspen Snowmass',passes:['Ikon'],routes:[I70_GLENWOOD,{route:'CO 82',lo:0,hi:42,label:'CO 82 Glenwood Springs to Snowmass'},{route:'CO 82',lo:42,hi:68,label:'CO 82 Independence Pass (seasonal)'}]},
+ 'aspen-highlands':{region:'Aspen Snowmass',passes:['Ikon'],routes:[I70_GLENWOOD,{route:'CO 82',lo:0,hi:42,label:'CO 82 Glenwood Springs to Aspen'},{route:'CO 82',lo:42,hi:68,label:'CO 82 Independence Pass (seasonal)'}]},
+ 'buttermilk':{region:'Aspen Snowmass',passes:['Ikon'],routes:[I70_GLENWOOD,{route:'CO 82',lo:0,hi:42,label:'CO 82 Glenwood Springs to Aspen'},{route:'CO 82',lo:42,hi:68,label:'CO 82 Independence Pass (seasonal)'}]},
+ 'ski-cooper':{region:'Central Mountains',passes:['Independent'],routes:[I70_DENVER_COPPER,{route:'CO 91',lo:0,hi:22.6,label:'CO 91 over Fremont Pass'}]},
+ 'monarch':{region:'Central Mountains',passes:['Independent'],routes:[{route:'US 50',lo:185,hi:225,label:'US 50 over Monarch Pass'}]},
+ 'crested-butte':{region:'Central Mountains',passes:['Epic'],routes:[{route:'US 50',lo:140,hi:170,label:'US 50 to Gunnison'},{route:'CO 135',lo:0,hi:27.5,label:'CO 135 Gunnison to Crested Butte'}]},
+ 'sunlight':{region:'Western Slope',passes:['Indy'],routes:[I70_GLENWOOD]},
+ 'powderhorn':{region:'Western Slope',passes:['Indy'],routes:[{route:'CO 65',lo:0,hi:51,label:'CO 65 Grand Mesa'}]},
+ 'telluride':{region:'Southwest',passes:['Epic'],routes:[{route:'CO 145',lo:45,hi:72,label:'CO 145 Rico to Telluride'}]},
+ 'silverton':{region:'Southwest',passes:['Independent'],routes:[{route:'US 550',lo:45,hi:95,label:'US 550 Coal Bank, Molas, and Red Mountain passes'}]},
+ 'purgatory':{region:'Southwest',passes:['Independent'],routes:[{route:'US 550',lo:25,hi:57,label:'US 550 Durango to Purgatory / Coal Bank Pass'}]},
+ 'wolf-creek':{region:'Southwest',passes:['Independent'],routes:[{route:'US 160',lo:150,hi:186,label:'US 160 over Wolf Creek Pass'}]}
+};
+var I70_CORRIDOR={route:'I-70',lo:173,hi:276,label:'I-70: Denver to Vail'};
+var REGIONS=['Summit County','Grand County','Boulder County','Steamboat','Vail Valley','Aspen Snowmass','Central Mountains','Western Slope','Southwest'];
+var PASSES=['Epic','Ikon','Indy','Independent'];
+
+var state={ski:null,roads:null,roadsErr:null,region:'All',pass:'All',sort:'snow24',q:'',detail:null};
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function dash(v,suf){return (v===null||v===undefined)?'\u2014':String(v)+(suf||'');}
+function fmtTime(v){
+  if(v===null||v===undefined||v==='') return '';
+  var d=(typeof v==='number')?new Date(v<1e12?v*1000:v):new Date(v);
+  if(isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d)+' MT';
+}
+function stripHtml(s){
+  var d=document.createElement('div'); d.innerHTML=String(s||'');
+  return (d.textContent||'').replace(/\s+/g,' ').trim();
+}
+function normRoute(s){
+  s=String(s||'').toUpperCase().replace(/-/g,' ').replace(/\s+/g,' ').trim();
+  var m=s.match(/^(I|US|CO|SH)\s*0*(\d+)/);
+  if(!m) return s;
+  var p=m[1]==='SH'?'CO':m[1];
+  return p+(p==='I'?'-':' ')+m[2];
+}
+
+/* ---------- ski.json ---------- */
+function loadSki(){
+  return fetch('ski.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(d){ state.ski=d; })
+    .catch(function(e){ state.skiErr=String(e.message||e); });
+}
+function skiNum(v){
+  if(v===null||v===undefined||v==='') return null;
+  var s=String(v).replace(/[",]/g,'').trim();
+  if(!s||s==='--') return null;
+  var m=s.match(/-?\d+(?:\.\d+)?/); return m?Number(m[0]):null;
+}
+function applyMtnPowder(id,obj){
+  if(!state.ski||!Array.isArray(state.ski.resorts)) return;
+  var sr=(obj&&obj.SnowReport)||{};
+  function area(a){a=a||{};return {s24:skiNum(a.Last24HoursIn),s48:skiNum(a.Last48HoursIn),s7:skiNum(a.Last7DaysIn),base:skiNum(a.BaseIn)};}
+  var b=area(sr.BaseArea), m=area(sr.MidMountainArea);
+  var c=(b.s24===null&&b.s48===null&&b.s7===null&&b.base===null)?m:b;
+  var lo=skiNum(sr.TotalOpenLifts), lt=skiNum(sr.TotalLifts);
+  state.ski.resorts.forEach(function(r){
+    if(r.id!==id) return;
+    if(c.s24!==null) r.snow_24h_in=c.s24;
+    if(c.s48!==null) r.snow_48h_in=c.s48;
+    if(c.s7!==null) r.snow_7d_in=c.s7;
+    if(c.base!==null) r.base_in=c.base;
+    if(lo!==null) r.lifts_open=lo;
+    if(lt!==null) r.lifts_total=lt;
+    if(lo!==null&&lo>0) r.status='Open';
+    r.live=true;
+  });
+}
+function loadSkiLive(){
+  return Promise.all([[5,'winter-park'],[6,'steamboat']].map(function(p){
+    return fetch('https://mtnpowder.com/feed?resortId='+p[0],{cache:'no-store'}).then(function(r){return r.ok?r.json():null;})
+      .then(function(j){ if(j) applyMtnPowder(p[1],j); }).catch(function(){});
+  }));
+}
+
+/* ---------- COtrip (CORS *) ---------- */
+function getJSON(url){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=setTimeout(function(){ if(ctl) ctl.abort(); }, 45000);
+  return fetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){
+    clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
+  },function(e){ clearTimeout(to); throw e; });
+}
+function eventKind(cls, title){
+  var t=String(title||'').toLowerCase();
+  if(cls==='chainLaws') return 'chain';
+  if(cls==='winterDriving') return 'winter';
+  if(cls==='roadClosures') return 'closure';
+  if(/\bseasonal closure\b/.test(t)) return 'closure';
+  if(/\bclosed\b/.test(t) && !/lane/.test(t) && !/reopen/.test(t)) return 'closure';
+  if(/traction law|chain law/.test(t)) return 'chain';
+  return 'incident';
+}
+function kindLabel(k){return {chain:'Chain / traction law', closure:'Closure', winter:'Road conditions', incident:'Incident'}[k]||'Report';}
+function kindRank(k){return {closure:0, chain:1, incident:2, winter:3}[k]||9;}
+
+function parseEvents(features, cls){
+  var out=[];
+  (features||[]).forEach(function(f){
+    var p=f.properties||{};
+    if(p.active===false) return;
+    var loc=((p.eventReport||{}).location)||{};
+    var a=(loc.primaryPoint||{}).linearReference, b=(loc.secondaryPoint||{}).linearReference;
+    var title=stripHtml(p.tooltip||p.title||'');
+    var desc=stripHtml(p.description||'');
+    if(desc.indexOf(title)===0) desc=desc.slice(title.length).trim();
+    out.push({
+      id:p.id, cls:cls, kind:eventKind(cls,title),
+      route:normRoute(loc.routeDesignator||p.route),
+      mpA:(typeof a==='number')?a:null, mpB:(typeof b==='number')?b:null,
+      title:title, detail:desc, updated:p.updated
+    });
+  });
+  return out;
+}
+function stillFromViews(views){
+  views=views||[];
+  var i,v,m;
+  for(i=0;i<views.length;i++){ v=views[i]; if(v&&!v.broken&&v.type==='STILL_IMAGE'&&v.url) return {url:v.url,ts:v.imageTimestamp}; }
+  for(i=0;i<views.length;i++){
+    v=views[i]; if(!v||v.broken) continue;
+    if(v.videoPreviewUrl) return {url:v.videoPreviewUrl, ts:v.imageTimestamp};
+    m=String(v.url||'').match(/\/rtplive\/([^/]+)\/playlist\.m3u8/i);
+    if(m) return {url:'https://cocam.carsprogram.org/Snapshots/'+m[1]+'.flv.png', ts:v.imageTimestamp};
+  }
+  return null;
+}
+function parseCameras(features){
+  var out=[];
+  (features||[]).forEach(function(f){
+    var p=f.properties||{};
+    var still=stillFromViews(p.views);
+    if(!still) return;
+    var lr=(p.location||{}).linearReference;
+    out.push({id:p.id, name:p.name||p.tooltip||'Camera', route:normRoute(p.route||(p.location||{}).routeId), mp:(typeof lr==='number')?lr:null, url:still.url, ts:still.ts});
+  });
+  return out;
+}
+function parseSigns(features){
+  var out=[];
+  (features||[]).forEach(function(f){
+    var p=f.properties||{};
+    var lr=(p.location||{}).linearReference;
+    var imgs=[];
+    (p.pages||[]).forEach(function(pg){ (pg.lines||[]).forEach(function(l){ if(/^https?:/i.test(l)) imgs.push(l); }); });
+    if(!imgs.length) return;
+    out.push({id:p.id, name:p.name||'', route:normRoute(p.route||(p.location||{}).routeId), mp:(typeof lr==='number')?lr:null, img:imgs[0], updated:p.updated, status:p.status});
+  });
+  return out;
+}
+function loadRoads(){
+  var classes=['chainLaws','roadClosures','roadReports','winterDriving'];
+  var jobs=classes.map(function(c){
+    return getJSON(API+'/events/map-features?eventClassifications='+c).then(function(j){return {ok:true,cls:c,f:(j&&j.features)||[]};},function(e){return {ok:false,cls:c,err:String(e.message||e)};});
+  });
+  jobs.push(getJSON(API+'/cameras/map-features').then(function(j){return {ok:true,cls:'cameras',f:(j&&j.features)||[]};},function(e){return {ok:false,cls:'cameras',err:String(e.message||e)};}));
+  jobs.push(getJSON(API+'/signs/map-features').then(function(j){return {ok:true,cls:'signs',f:(j&&j.features)||[]};},function(e){return {ok:false,cls:'signs',err:String(e.message||e)};}));
+  return Promise.all(jobs).then(function(parts){
+    var events=[], status={};
+    parts.forEach(function(p){
+      status[p.cls]={ok:p.ok, err:p.err||null};
+      if(p.ok && classes.indexOf(p.cls)>=0) events=events.concat(parseEvents(p.f,p.cls));
+    });
+    var seen={}, dedup=[];
+    events.forEach(function(e){
+      var norm=String(e.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      var k=(e.route||'')+'|'+norm+'|'+Math.round(e.mpA||0)+'|'+Math.round(e.mpB||0);
+      // Same seasonal closure published in more than one CDOT layer: keep one.
+      var k2=(e.route||'')+'|'+norm;
+      if(seen[k] || (/seasonal closure/.test(norm) && seen['seasonal|'+(e.route||'')])) return;
+      seen[k]=1; if(/seasonal closure/.test(norm)) seen['seasonal|'+(e.route||'')]=1; dedup.push(e);
+    });
+    var cams=parts.filter(function(p){return p.cls==='cameras';})[0];
+    var signs=parts.filter(function(p){return p.cls==='signs';})[0];
+    state.roads={
+      events:dedup,
+      cameras:cams.ok?parseCameras(cams.f):[],
+      signs:signs.ok?parseSigns(signs.f):[],
+      status:status, fetched:Date.now()
+    };
+  });
+}
+
+function overlaps(seg, route, a, b){
+  if(normRoute(seg.route)!==normRoute(route)) return false;
+  if(a===null&&b===null) return false;
+  var lo=Math.min(a===null?b:a, b===null?a:b), hi=Math.max(a===null?b:a, b===null?a:b);
+  var mid=(lo+hi)/2;
+  return mid>=seg.lo && mid<=seg.hi;
+}
+function eventsFor(seg){
+  if(!state.roads) return [];
+  var list=state.roads.events.filter(function(e){ return overlaps(seg, e.route, e.mpA, e.mpB); });
+  list.sort(function(a,b){ var r=kindRank(a.kind)-kindRank(b.kind); if(r) return r; return (b.updated||0)-(a.updated||0); });
+  return list;
+}
+/* Pick up to n items spread evenly along the milepost range (not by list index). */
+function spread(items, n, lo, hi){
+  if(items.length<=n) return items.slice();
+  var targets=[], i;
+  for(i=0;i<n;i++) targets.push(lo + (hi-lo)*(i+0.5)/n);
+  var out=[], used={};
+  targets.forEach(function(tg){
+    var best=-1, bd=Infinity;
+    for(var j=0;j<items.length;j++){
+      if(used[j]) continue;
+      var d=Math.abs(items[j].mp-tg);
+      if(d<bd){ bd=d; best=j; }
+    }
+    if(best>=0){ used[best]=1; out.push(items[best]); }
+  });
+  out.sort(function(a,b){return a.mp-b.mp;});
+  return out;
+}
+function camerasFor(seg, n){
+  if(!state.roads) return [];
+  var list=state.roads.cameras.filter(function(c){ return c.mp!==null && normRoute(c.route)===normRoute(seg.route) && c.mp>=seg.lo && c.mp<=seg.hi; });
+  // one camera per milepost (drop duplicate directions/views)
+  var byMp={}, uniq=[];
+  list.sort(function(a,b){return a.mp-b.mp;});
+  list.forEach(function(c){ var k=Math.round(c.mp*10); if(byMp[k]) return; byMp[k]=1; uniq.push(c); });
+  return spread(uniq, n||3, seg.lo, seg.hi);
+}
+function signsFor(seg, n){
+  if(!state.roads) return [];
+  var list=state.roads.signs.filter(function(s){ return s.mp!==null && normRoute(s.route)===normRoute(seg.route) && s.mp>=seg.lo && s.mp<=seg.hi; });
+  list.sort(function(a,b){return a.mp-b.mp;});
+  return spread(list, n||2, seg.lo, seg.hi);
+}
+function roadsLoadedFor(cls){ return state.roads && state.roads.status[cls] && state.roads.status[cls].ok; }
+
+function roadSummary(meta){
+  if(!state.roads) return {cls:'', text:'Roads loading\u2026'};
+  var evs=[];
+  (meta.routes||[]).forEach(function(seg){ evs=evs.concat(eventsFor(seg)); });
+  var closure=evs.filter(function(e){return e.kind==='closure';});
+  var chain=evs.filter(function(e){return e.kind==='chain';});
+  var winter=evs.filter(function(e){return e.kind==='winter';});
+  if(closure.length) return {cls:'road-bad', text:closure.length+' closure'+(closure.length>1?'s':'')+' on access routes'};
+  if(chain.length) return {cls:'road-bad', text:'Chain / traction law on access route'};
+  if(winter.length) return {cls:'road-warn', text:winter[0].title};
+  var anyOk=['chainLaws','roadClosures','roadReports','winterDriving'].some(roadsLoadedFor);
+  if(!anyOk) return {cls:'', text:'Road data unavailable'};
+  return {cls:'road-ok', text:'No closures or chain laws reported on access routes'};
+}
+
+/* ---------- render list ---------- */
+function meta(id){ return META[id]||{region:'Other',passes:[],routes:[]}; }
+function liftsText(r){
+  if(r.lifts_open!==null&&r.lifts_open!==undefined&&r.lifts_total!==null&&r.lifts_total!==undefined) return r.lifts_open+'/'+r.lifts_total;
+  if(r.lifts_open!==null&&r.lifts_open!==undefined) return String(r.lifts_open);
+  return '\u2014';
+}
+function statusPills(r){
+  var h='';
+  if(r.status==='Open'||r.status==='Closed') h+='<span class="pill '+r.status.toLowerCase()+'">'+esc(r.status)+'</span>';
+  if(r.stale) h+='<span class="pill stale">Stale'+(r.stale_age_hours!=null?' '+esc(r.stale_age_hours)+'h':'')+'</span>';
+  if(r.live) h+='<span class="pill open">Live</span>';
+  return h;
+}
+function statCells(r){
+  var baseSub=r.base_label?'<small>'+esc(r.base_label)+'</small>':'';
+  return '<div class="stat"><b>'+dash(r.snow_24h_in,'"')+'</b><span>24h</span></div>'
+    +'<div class="stat"><b>'+dash(r.snow_48h_in,'"')+'</b><span>48h</span></div>'
+    +'<div class="stat"><b>'+dash(r.snow_7d_in,'"')+'</b><span>7 day</span></div>'
+    +'<div class="stat"><b>'+dash(r.base_in,'"')+'</b><span>Base</span>'+baseSub+'</div>'
+    +'<div class="stat"><b>'+esc(liftsText(r))+'</b><span>Lifts</span></div>';
+}
+function filteredResorts(){
+  var rs=(state.ski&&state.ski.resorts)||[];
+  var q=state.q.trim().toLowerCase();
+  rs=rs.filter(function(r){
+    var m=meta(r.id);
+    if(state.region!=='All' && m.region!==state.region) return false;
+    if(state.pass!=='All' && m.passes.indexOf(state.pass)<0) return false;
+    if(q && String(r.name).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  var key={snow24:'snow_24h_in',snow48:'snow_48h_in',snow7:'snow_7d_in',base:'base_in'}[state.sort];
+  rs=rs.slice().sort(function(a,b){
+    if(state.sort==='name') return String(a.name).localeCompare(String(b.name));
+    var av=a[key], bv=b[key];
+    var am=(av===null||av===undefined), bm=(bv===null||bv===undefined);
+    if(am!==bm) return am?1:-1;
+    if(!am && av!==bv) return bv-av;
+    return String(a.name).localeCompare(String(b.name));
+  });
+  return rs;
+}
+function renderChips(){
+  function chips(el, values, current, attr){
+    var html='<button class="chip" type="button" data-'+attr+'="All" aria-pressed="'+(current==='All')+'">All</button>';
+    values.forEach(function(v){ html+='<button class="chip" type="button" data-'+attr+'="'+esc(v)+'" aria-pressed="'+(current===v)+'">'+esc(v)+'</button>'; });
+    el.innerHTML=html;
+  }
+  chips($('region-chips'), REGIONS, state.region, 'region');
+  chips($('pass-chips'), PASSES, state.pass, 'pass');
+}
+function renderList(){
+  renderChips();
+  var el=$('resort-list');
+  if(!state.ski){
+    el.innerHTML='<div class="muted small">'+(state.skiErr?'Ski report unavailable ('+esc(state.skiErr)+').':'Loading ski report\u2026')+'</div>';
+    return;
+  }
+  var rs=filteredResorts();
+  if(!rs.length){ el.innerHTML='<div class="muted small">No resorts match these filters.</div>'; return; }
+  el.innerHTML=rs.map(function(r){
+    var m=meta(r.id);
+    var road=roadSummary(m);
+    var station='';
+    if(r.station_snow && r.station_snow.depth_in!==null && r.station_snow.depth_in!==undefined){
+      station='<div class="r-sub">Station snow '+esc(r.station_snow.depth_in)+'" &middot; '+esc(r.station_snow.station_name)+'</div>';
+    }
+    return '<button class="resort" type="button" data-id="'+esc(r.id)+'">'
+      +'<div class="r-top"><div><div class="r-name">'+esc(r.name)+'</div><div class="r-sub">'+esc(m.region)+' &middot; '+esc(m.passes.join(', '))+'</div>'+station+'</div>'
+      +'<div class="pills">'+statusPills(r)+'</div></div>'
+      +'<div class="stats">'+statCells(r)+'</div>'
+      +'<div class="r-road"><span class="pill '+road.cls+'">Roads</span><span>'+esc(road.text)+'</span></div>'
+      +'</button>';
+  }).join('');
+  var up=[];
+  if(state.ski.generated_at) up.push('Ski report updated '+fmtTime(state.ski.generated_at));
+  if(state.roads) up.push('Roads live from CDOT COtrip '+fmtTime(state.roads.fetched));
+  $('ski-updated').textContent=up.join(' \u00b7 ');
+}
+
+/* ---------- roads rendering ---------- */
+function eventHtml(e){
+  return '<div class="ev '+esc(e.kind)+'"><div class="k">'+esc(kindLabel(e.kind))+(e.updated?' &middot; '+esc(fmtTime(e.updated)):'')+'</div>'
+    +'<div class="t">'+esc(e.title)+'</div>'
+    +(e.detail?'<div class="d">'+esc(e.detail.length>420?e.detail.slice(0,420).replace(/\s+\S*$/,'')+'\u2026':e.detail)+'</div>':'')
+    +'</div>';
+}
+function camHtml(c){
+  return '<figure class="cam" style="margin:0"><a href="'+esc(c.url)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+esc(c.url)+'" alt="'+esc(c.name)+'"></a>'
+    +'<figcaption>'+esc(c.name)+(c.ts?'<br>'+esc(fmtTime(c.ts)):'')+'</figcaption></figure>';
+}
+function signHtml(s){
+  return '<figure class="sign" style="margin:0"><a href="'+esc(s.img)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+esc(s.img)+'" alt="CDOT sign: '+esc(s.name)+'"></a>'
+    +'<figcaption>'+esc(s.name)+(s.updated?'<br>Sign updated '+esc(fmtTime(s.updated)):'')+'</figcaption></figure>';
+}
+function segmentHtml(seg, camN, signN){
+  var h='<div class="seg"><h3>'+esc(seg.label)+'</h3>';
+  if(!state.roads){ return h+'<div class="muted small">Loading CDOT road data&hellip;</div></div>'; }
+  var evs=eventsFor(seg);
+  var evOk=['chainLaws','roadClosures','roadReports','winterDriving'].some(roadsLoadedFor);
+  if(!evOk) h+='<div class="small err">Road reports unavailable right now.</div>';
+  else if(!evs.length) h+='<div class="small muted">No CDOT reports posted for this stretch.</div>';
+  else h+=evs.slice(0,6).map(eventHtml).join('');
+  var cams=camerasFor(seg, camN||3);
+  h+='<div class="lbl">Road cameras</div>';
+  if(!roadsLoadedFor('cameras')) h+='<div class="small err">Camera list unavailable.</div>';
+  else if(!cams.length) h+='<div class="small muted">No CDOT cameras on this stretch.</div>';
+  else h+='<div class="cams">'+cams.map(camHtml).join('')+'</div>';
+  var signs=signsFor(seg, signN||2);
+  h+='<div class="lbl">CDOT highway signs</div>';
+  if(!roadsLoadedFor('signs')) h+='<div class="small err">Sign list unavailable.</div>';
+  else if(!signs.length) h+='<div class="small muted">No CDOT message signs on this stretch.</div>';
+  else h+='<div class="signs">'+signs.map(signHtml).join('')+'</div>';
+  return h+'</div>';
+}
+function renderCorridor(){
+  var body=$('i70-body'), signsEl=$('i70-signs');
+  if(!state.roads){
+    body.innerHTML='<div class="muted small">'+(state.roadsErr?'CDOT road data unavailable.':'Loading CDOT road data\u2026')+'</div>';
+    signsEl.innerHTML='';
+    return;
+  }
+  var evs=eventsFor(I70_CORRIDOR);
+  var chain=evs.filter(function(e){return e.kind==='chain';});
+  var closure=evs.filter(function(e){return e.kind==='closure';});
+  var winter=evs.filter(function(e){return e.kind==='winter';});
+  var html='';
+  html+='<div class="corr-item '+(chain.length?'bad':'ok')+'"><b>Chain / traction law</b>'
+    +(chain.length?chain.map(function(e){return '<div class="small">'+esc(e.title)+'</div>'+(e.detail?'<div class="small muted">'+esc(e.detail.slice(0,260))+'</div>':'');}).join(''):'<div class="small muted">'+(roadsLoadedFor('chainLaws')?'No chain or traction law reported on I-70 Denver to Vail.':'Chain law data unavailable.')+'</div>')
+    +'</div>';
+  html+='<div class="corr-item '+(closure.length?'bad':'ok')+'"><b>Closures</b>'
+    +(closure.length?closure.map(function(e){return '<div class="small">'+esc(e.title)+'</div>';}).join(''):'<div class="small muted">'+(roadsLoadedFor('roadClosures')?'No closures reported on I-70 Denver to Vail.':'Closure data unavailable.')+'</div>')
+    +'</div>';
+  html+='<div class="corr-item '+(winter.length?'warn':'')+'"><b>Road conditions</b>'
+    +(winter.length?winter.slice(0,4).map(function(e){return '<div class="small">'+esc(e.title)+'</div>';}).join(''):'<div class="small muted">'+(roadsLoadedFor('winterDriving')?'No road condition reports posted for I-70 Denver to Vail.':'Road condition data unavailable.')+'</div>')
+    +'</div>';
+  body.innerHTML=html;
+  // Pick signs at key points: Eisenhower Tunnel area, Vail Pass, Copper.
+  var picks=[];
+  [[212,217],[188,192],[194,197],[243,248]].forEach(function(rng){
+    var s=state.roads.signs.filter(function(x){return normRoute(x.route)==='I-70' && x.mp!==null && x.mp>=rng[0] && x.mp<=rng[1];});
+    if(s.length) picks.push(s[0]);
+  });
+  signsEl.innerHTML='<div class="lbl">CDOT highway signs (images; travel times appear on the sign when posted)</div>'
+    +(picks.length?'<div class="signs">'+picks.map(signHtml).join('')+'</div>':'<div class="small muted">No CDOT message signs found at the tunnel, Vail Pass, Copper, or Floyd Hill.</div>');
+}
+
+/* ---------- detail ---------- */
+function renderDetail(id){
+  var r=((state.ski&&state.ski.resorts)||[]).filter(function(x){return x.id===id;})[0];
+  var body=$('detail-body');
+  if(!r){ body.innerHTML='<div class="card"><div class="muted">Resort not found.</div></div>'; return; }
+  var m=meta(id);
+  var h='<section class="card"><div class="r-top"><div><div class="r-name" style="font-size:24px">'+esc(r.name)+'</div>'
+    +'<div class="r-sub">'+esc(m.region)+' &middot; '+esc(m.passes.join(', '))+'</div></div><div class="pills">'+statusPills(r)+'</div></div>'
+    +'<div class="big-stats" style="margin-top:12px">'+statCells(r)+'</div>';
+  var kv='';
+  if(r.station_snow && r.station_snow.depth_in!==null && r.station_snow.depth_in!==undefined){
+    kv+='<dt>Station snow</dt><dd>'+esc(r.station_snow.depth_in)+'" &middot; '+esc(r.station_snow.station_name)+' (SNOTEL'+(r.station_snow.date?', '+esc(r.station_snow.date):'')+')</dd>';
+  }
+  if(r.reported_at_text){
+      var rt=String(r.reported_at_text);
+      var nice=/^\d{4}-\d{2}-\d{2}T/.test(rt)?fmtTime(rt.replace(/([+-]\d{2})(\d{2})$/,'$1:$2')):'';
+      kv+='<dt>Resort report</dt><dd>'+esc(nice||rt)+'</dd>';
+    }
+  else if(r.reported_at) kv+='<dt>Resort report</dt><dd>'+esc(fmtTime(r.reported_at))+'</dd>';
+  if(r.fetched_at) kv+='<dt>Collected</dt><dd>'+esc(fmtTime(r.fetched_at))+'</dd>';
+  if(r.source) kv+='<dt>Source</dt><dd>'+(r.source_url?'<a href="'+esc(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source)+'</a>':esc(r.source))+'</dd>';
+  if(r.note) kv+='<dt>Note</dt><dd>'+esc(r.note)+'</dd>';
+  if(r.fetch_error && !r.stale) kv+='<dt>Data</dt><dd>Not available from the source ('+esc(r.fetch_error)+')</dd>';
+  if(kv) h+='<dl class="kv">'+kv+'</dl>';
+  h+='</section>';
+  h+='<section class="card" id="detail-roads"><h2>Roads to '+esc(r.name)+'</h2>';
+  if(!m.routes.length) h+='<div class="muted small">No access route mapped.</div>';
+  m.routes.forEach(function(seg){ h+=segmentHtml(seg, 3, 2); });
+  h+='<div class="foot">Road reports, cameras, and sign images: <a href="https://www.cotrip.org/" target="_blank" rel="noopener">CDOT COtrip</a>, matched to each route by CDOT milepost.</div></section>';
+  body.innerHTML=h;
+}
+
+function route(){
+  var h=location.hash||'';
+  var m=h.match(/resort=([a-z0-9-]+)/);
+  state.detail=m?m[1]:null;
+  $('view-list').hidden=!!state.detail;
+  $('view-detail').hidden=!state.detail;
+  if(state.detail){ renderDetail(state.detail); window.scrollTo(0,0); }
+  else { renderList(); renderCorridor(); }
+}
+window.addEventListener('hashchange', route);
+
+$('resort-list').addEventListener('click', function(e){
+  var b=e.target.closest('.resort'); if(!b) return;
+  location.hash='resort='+b.getAttribute('data-id');
+});
+$('back-list').addEventListener('click', function(){ history.replaceState(null,'',location.pathname+location.search); route(); });
+$('region-chips').addEventListener('click', function(e){ var b=e.target.closest('[data-region]'); if(!b) return; state.region=b.getAttribute('data-region'); renderList(); });
+$('pass-chips').addEventListener('click', function(e){ var b=e.target.closest('[data-pass]'); if(!b) return; state.pass=b.getAttribute('data-pass'); renderList(); });
+$('sort').addEventListener('change', function(){ state.sort=this.value; renderList(); });
+$('q').addEventListener('input', function(){ state.q=this.value; renderList(); });
+
+renderChips();
+Promise.all([loadSki(), loadRoads().catch(function(e){ state.roadsErr=String(e.message||e); })]).then(function(){
+  route();
+  return loadSkiLive().then(function(){ if(state.detail) renderDetail(state.detail); else renderList(); });
+});
+setInterval(function(){ loadRoads().then(function(){ if(state.detail) renderDetail(state.detail); else { renderList(); renderCorridor(); } }); }, 5*60*1000);
+})();
+</script>
+</body>
+</html>

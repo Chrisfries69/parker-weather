@@ -48,3 +48,13 @@ Sources:
 - Vail Resorts (Vail, Breckenridge, Keystone, Beaver Creek, Crested Butte): the script looks for embedded `TerrainStatusFeed` or `snowReportData` JSON. From the development box those pages were blocked (403 or a reservations error page), so those resorts are blank until a runner can read them.
 - USDA NRCS SNOTEL daily snow depth via the AWDB report-generator CSV, labeled station snow: 874 Wolf Creek Summit, 602 Loveland Basin, 415 Copper Mountain, plus 335 Berthoud Summit (Winter Park area), 1041 Beaver Ck Village, and 713 Red Mountain Pass (Silverton area).
 
+## Colorado Ski & Roads (separate page)
+
+`ski.html` is a standalone page named **Colorado Ski & Roads**, with its own manifest (`ski.webmanifest`) and mountain icons so it can be shared and added to a home screen on its own. It has no Parker/Omaha framing. A small "Weather" link returns to `index.html`. On the weather page, the ski card is now a compact teaser (top three 24-hour totals) that links to `ski.html`.
+
+- Resort list from `ski.json`: 24h/48h/7-day snow, base, lifts, open/closed, SNOTEL station snow. Filter by region and by pass (Epic, Ikon, Indy, Independent; 2026-27 season). Sort by 24h, 48h, 7-day, base, or name. Search by name.
+- Resort detail (`ski.html#resort=winter-park`): snow stats, station snow, source link, and the roads to that resort.
+- Roads are matched to each resort's access routes by CDOT milepost from the public COtrip 511 API (`api-511x-co.carsprogram.org`, CORS `*`): chain/traction laws, closures, road reports, and winter driving conditions. Cameras use the CDOT stills on `cocam.carsprogram.org`. Highway signs come from `/signs/map-features`; CDOT publishes each sign message as an animated GIF (message pages alternate with blank pages), so the page shows the sign image rather than transcribed text. Travel times, when a sign carries them, are in that image.
+- I-70 mountain corridor summary at the top: chain/traction law, closures, road conditions, and signs near the Eisenhower-Johnson Tunnel, Vail Pass, and Copper Mountain. There is no separate tunnel-status field in these feeds.
+- Road data is fetched live in the browser, so no `roads.json` and no extra Action step. The ski workflow is unchanged.
+
