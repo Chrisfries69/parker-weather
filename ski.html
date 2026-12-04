@@ -95,6 +95,45 @@ input[type=search]{flex:1;min-width:140px;background:var(--card2);color:var(--tx
 .foot{font-size:12px;color:var(--mu);margin-top:10px}
 .err{color:var(--warn)}
 [hidden]{display:none!important}
+.powder{background:linear-gradient(135deg,#1d3b66,#17304f);border:1px solid #3d6ea8;border-left:5px solid #9fd0ff;border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.powder .pb-title{font-weight:800;font-size:16px;margin-bottom:4px}
+.powder .pb-line{font-size:13px;margin-top:3px}
+.powder a{color:#d6ecff;font-weight:650}
+.v3chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.v3chip{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--tx);background:rgba(255,255,255,.04);white-space:nowrap}
+.v3chip.fc{border-color:rgba(127,179,230,.55);color:#bcd9f7}
+.v3chip.avy{border-color:transparent}
+.v3chip.risk-elev,.wind-flag.risk-elev{background:rgba(245,183,59,.18);border-color:rgba(245,183,59,.6);color:#ffd27a}
+.v3chip.risk-high,.wind-flag.risk-high{background:rgba(255,107,122,.18);border-color:rgba(255,107,122,.6);color:#ff9aa6}
+.fc-total{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.fc-total b{font-size:30px;font-variant-numeric:tabular-nums}
+.fc-total span{color:var(--mu);font-size:12px}
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.fc-cell{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center}
+.fc-cell.night{background:rgba(80,100,160,.12)}
+.fc-cell span{display:block;font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px}
+.fc-cell b{display:block;font-size:16px;font-variant-numeric:tabular-nums;margin-top:2px}
+.cmp{margin-top:10px;font-size:13px}
+.avy-badge{display:inline-flex;align-items:center;gap:10px;border-radius:14px;padding:8px 16px;font-weight:800;font-size:20px}
+.avy-badge .avy-num{font-size:24px;opacity:.85}
+.avy-bands{display:grid;gap:8px;margin-top:10px}
+.avy-elev{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.elev-pill{display:block;border-radius:10px;padding:6px 4px;text-align:center;font-size:10px;font-weight:650;line-height:1.25}
+.elev-pill b{display:block;font-size:12px;margin-top:2px}
+.avy-bl{margin-top:10px;font-size:13px;color:#d5ddec;background:var(--card2);border-radius:10px;padding:8px 10px}
+.summit-stats{grid-template-columns:repeat(3,1fr)}
+@media (min-width:600px){.summit-stats{grid-template-columns:repeat(5,1fr)}}
+.wind-flag{display:inline-block;margin-top:10px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:750}
+.wind-flag.risk-low{color:var(--ok);border-color:rgba(62,207,142,.45)}
+.resort-cams{grid-template-columns:1fr}
+@media (min-width:600px){.resort-cams{grid-template-columns:1fr 1fr}}
+.cam.cam-failed{display:none}
+.tt-row{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.tt-row:first-child{border-top:0}
+.tt-row b{font-weight:700}
+.guide{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px}
+.guide ul{margin:6px 0 0 18px;padding:0}
+.guide li{margin:3px 0}
 </style>
 </head>
 <body>
@@ -109,6 +148,7 @@ input[type=search]{flex:1;min-width:140px;background:var(--card2);color:var(--tx
   </header>
 
   <main id="view-list">
+    <div class="powder" id="powder-banner" role="status" hidden></div>
     <section class="card">
       <h2>Resorts</h2>
       <div class="row">
@@ -132,13 +172,14 @@ input[type=search]{flex:1;min-width:140px;background:var(--card2);color:var(--tx
     <section class="card" id="i70">
       <h2>I-70 mountain corridor</h2>
       <div id="i70-body" class="corridor"><div class="muted small">Loading CDOT road data&hellip;</div></div>
+      <div id="i70-travel-slot"></div>
       <div id="i70-signs"></div>
     </section>
 
     <section class="card">
       <h2>Sources</h2>
       <div class="foot" style="margin-top:0">
-        Snow, base, and lift counts come from each resort&rsquo;s official report or its published feed (MtnPowder for Winter Park, Steamboat, and Arapahoe Basin; Aspen Snowmass; POWDR for Copper and Eldora), collected twice each morning. Station snow is a nearby USDA NRCS SNOTEL snow depth, not the resort base. Road conditions, closures, chain and traction laws, cameras, and highway sign images come live from <a href="https://www.cotrip.org/" target="_blank" rel="noopener">CDOT COtrip</a>. Sign messages are images published by CDOT; any travel times on them are shown in the image. A dash means not reported. Pass labels reflect the 2026&ndash;27 season.
+        Snow, base, and lift counts come from each resort&rsquo;s official report or its published feed (MtnPowder for Winter Park, Steamboat, and Arapahoe Basin; Aspen Snowmass; POWDR for Copper and Eldora), collected twice each morning. Station snow is a nearby USDA NRCS SNOTEL snow depth, not the resort base. Road conditions, closures, chain and traction laws, cameras, and highway sign images come live from <a href="https://www.cotrip.org/" target="_blank" rel="noopener">CDOT COtrip</a>. Sign messages are images published by CDOT; any travel times on them are shown in the image. The 72-hour snow forecast is the National Weather Service gridpoint snowfall forecast (<a href="https://www.weather.gov/" target="_blank" rel="noopener">api.weather.gov</a>) at each resort&rsquo;s summit point, with <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> at the summit elevation for comparison; summit temperature and wind are Open-Meteo. Avalanche danger is the <a href="https://avalanche.state.co.us/forecasts" target="_blank" rel="noopener">Colorado Avalanche Information Center</a> forecast via avalanche.org. The weekend travel forecast is from <a href="https://goi70.com/travel/" target="_blank" rel="noopener">GoI70</a>. Resort webcam stills are the resorts&rsquo; own published images. A dash means not reported. Pass labels reflect the 2026&ndash;27 season.
       </div>
     </section>
   </main>
@@ -497,6 +538,7 @@ function renderList(){
       +'<div class="r-top"><div><div class="r-name">'+esc(r.name)+'</div><div class="r-sub">'+esc(m.region)+' &middot; '+esc(m.passes.join(', '))+'</div>'+station+'</div>'
       +'<div class="pills">'+statusPills(r)+'</div></div>'
       +'<div class="stats">'+statCells(r)+'</div>'
+      +v3Chips(r.id)
       +'<div class="r-road"><span class="pill '+road.cls+'">Roads</span><span>'+esc(road.text)+'</span></div>'
       +'</button>';
   }).join('');
@@ -569,6 +611,7 @@ function renderCorridor(){
     var s=state.roads.signs.filter(function(x){return normRoute(x.route)==='I-70' && x.mp!==null && x.mp>=rng[0] && x.mp<=rng[1];});
     if(s.length) picks.push(s[0]);
   });
+  var tslot=$('i70-travel-slot'); if(tslot) tslot.innerHTML=i70TravelHtml();
   signsEl.innerHTML='<div class="lbl">CDOT highway signs (images; travel times appear on the sign when posted)</div>'
     +(picks.length?'<div class="signs">'+picks.map(signHtml).join('')+'</div>':'<div class="small muted">No CDOT message signs found at the tunnel, Vail Pass, Copper, or Floyd Hill.</div>');
 }
@@ -598,6 +641,10 @@ function renderDetail(id){
   if(r.fetch_error && !r.stale) kv+='<dt>Data</dt><dd>Not available from the source ('+esc(r.fetch_error)+')</dd>';
   if(kv) h+='<dl class="kv">'+kv+'</dl>';
   h+='</section>';
+  h+=forecastSection(id, r.name);
+  h+=avySection(id);
+  h+=summitSection(id);
+  h+=webcamSection(id, r.name);
   h+='<section class="card" id="detail-roads"><h2>Roads to '+esc(r.name)+'</h2>';
   if(!m.routes.length) h+='<div class="muted small">No access route mapped.</div>';
   m.routes.forEach(function(seg){ h+=segmentHtml(seg, 3, 2); });
@@ -612,7 +659,7 @@ function route(){
   $('view-list').hidden=!!state.detail;
   $('view-detail').hidden=!state.detail;
   if(state.detail){ renderDetail(state.detail); window.scrollTo(0,0); }
-  else { renderList(); renderCorridor(); }
+  else { renderList(); renderCorridor(); renderPowder(); }
 }
 window.addEventListener('hashchange', route);
 
@@ -629,9 +676,558 @@ $('q').addEventListener('input', function(){ state.q=this.value; renderList(); }
 renderChips();
 Promise.all([loadSki(), loadRoads().catch(function(e){ state.roadsErr=String(e.message||e); })]).then(function(){
   route();
-  return loadSkiLive().then(function(){ if(state.detail) renderDetail(state.detail); else renderList(); });
+  renderPowder();
+  return loadSkiLive().then(function(){ rerenderV3(); });
 });
 setInterval(function(){ loadRoads().then(function(){ if(state.detail) renderDetail(state.detail); else { renderList(); renderCorridor(); } }); }, 5*60*1000);
+
+/* ======================= v3 additions ======================= */
+/* Resort summit / upper-mountain points (approx.), NWS forecast grid for that point, summit elevation (ft). */
+var WX_POINTS={
+ 'winter-park':{lat:39.858,lon:-105.782,grid:'BOU/36,69',summit:12060},
+ 'granby-ranch':{lat:40.018,lon:-105.927,grid:'BOU/31,77',summit:9200},
+ 'steamboat':{lat:40.456,lon:-106.770,grid:'GJT/163,159',summit:10700},
+ 'eldora':{lat:39.935,lon:-105.594,grid:'BOU/43,72',summit:10800},
+ 'loveland':{lat:39.679,lon:-105.898,grid:'BOU/31,61',summit:13010},
+ 'arapahoe-basin':{lat:39.635,lon:-105.875,grid:'BOU/32,59',summit:13050},
+ 'keystone':{lat:39.585,lon:-105.945,grid:'BOU/29,57',summit:12400},
+ 'breckenridge':{lat:39.473,lon:-106.082,grid:'BOU/24,52',summit:12998},
+ 'copper':{lat:39.479,lon:-106.162,grid:'BOU/21,53',summit:12313},
+ 'vail':{lat:39.606,lon:-106.356,grid:'GJT/174,119',summit:11570},
+ 'beaver-creek':{lat:39.6042,lon:-106.5165,grid:'GJT/168,120',summit:11440},
+ 'aspen-mountain':{lat:39.165,lon:-106.824,grid:'GJT/156,101',summit:11212},
+ 'snowmass':{lat:39.188,lon:-106.957,grid:'GJT/151,102',summit:12510},
+ 'aspen-highlands':{lat:39.166,lon:-106.856,grid:'GJT/155,101',summit:11675},
+ 'buttermilk':{lat:39.201,lon:-106.862,grid:'GJT/155,102',summit:9900},
+ 'ski-cooper':{lat:39.353,lon:-106.303,grid:'PUB/40,119',summit:11700},
+ 'monarch':{lat:38.510,lon:-106.330,grid:'PUB/36,81',summit:11952},
+ 'crested-butte':{lat:38.890,lon:-106.948,grid:'GJT/151,89',summit:12162},
+ 'sunlight':{lat:39.390,lon:-107.344,grid:'GJT/139,113',summit:9895},
+ 'powderhorn':{lat:39.064,lon:-108.153,grid:'GJT/109,100',summit:9850},
+ 'telluride':{lat:37.925,lon:-107.847,grid:'GJT/115,48',summit:13150},
+ 'silverton':{lat:37.886,lon:-107.667,grid:'GJT/121,46',summit:12200},
+ 'purgatory':{lat:37.623,lon:-107.821,grid:'GJT/115,35',summit:10822},
+ 'wolf-creek':{lat:37.478,lon:-106.788,grid:'PUB/16,36',summit:11904}
+};
+var WX_IDS=Object.keys(WX_POINTS);
+/* CAIC forecast-area id (avalanche.org map layer) containing each resort's summit point. Used if the polygon check fails or the resort is right on an edge. */
+var AVY_FALLBACK={
+ 'winter-park':2755,'granby-ranch':2755,'steamboat':2690,'eldora':2755,'loveland':2755,'arapahoe-basin':2755,'keystone':2755,
+ 'breckenridge':2755,'copper':2755,'vail':2755,'beaver-creek':2755,'aspen-mountain':2751,'snowmass':2751,'aspen-highlands':2751,
+ 'buttermilk':2751,'ski-cooper':2755,'monarch':2651,'crested-butte':2751,'sunlight':2747,'powderhorn':2747,'telluride':2660,
+ 'silverton':2660,'purgatory':2660,'wolf-creek':2660
+};
+var AVY_LEVELS={1:{name:'Low',color:'#55b64f',font:'#ffffff'},2:{name:'Moderate',color:'#f4e500',font:'#1a1a1a'},3:{name:'Considerable',color:'#ff9933',font:'#1a1a1a'},4:{name:'High',color:'#ff2d2d',font:'#ffffff'},5:{name:'Extreme',color:'#1a1a1a',font:'#ffffff'}};
+/* Official resort webcam pages. still = direct still image published on the resort's own webcam page. */
+var WEBCAMS={
+ 'winter-park':{page:'https://www.winterparkresort.com/the-mountain/mountain-cams',stills:[]},
+ 'granby-ranch':{page:'https://granbyranch.com/live-web-cams/',stills:[]},
+ 'steamboat':{page:'https://www.steamboat.com/the-mountain/mountain-cams',stills:[]},
+ 'eldora':{page:'https://www.eldora.com/the-mountain/current-conditions/webcams/',stills:[
+   {label:'Alpenglow',url:'https://watch.hdrelay.io/api/public/poster/cam_eldora___alpenglow_1792456287847'},
+   {label:'Snow stake',url:'https://watch.hdrelay.io/api/public/poster/cam_eldora___snow_stake_1792456287972'}]},
+ 'loveland':{page:'https://skiloveland.com/webcams/',stills:[
+   {label:'Snow stake cam',url:'https://cams.skiloveland.com/snowcam/snowcam.jpg'}]},
+ 'arapahoe-basin':{page:'https://www.arapahoebasin.com/mountain-cams/',stills:[
+   {label:'Base area (Mountain Goat Plaza)',url:'https://dirigo-resorts-f4e2bde5azc2cne6.z02.azurefd.net/arapahoe/images/medium/webcams/abasincam1001m.jpg'},
+   {label:'Summit (Snow Plume Refuge)',url:'https://watch.hdrelay.io/api/public/poster/cam_arapahoe_basin_patrol_headquarters_1790624063379'}]},
+ 'keystone':{page:'https://www.keystoneresort.com/the-mountain/mountain-conditions/mountain-cams.aspx',stills:[]},
+ 'breckenridge':{page:'https://www.breckenridge.com/the-mountain/mountain-conditions/mountain-cams.aspx',stills:[]},
+ 'copper':{page:'https://www.coppercolorado.com/the-mountain/webcams/',stills:[
+   {label:'Center Village',url:'https://watch.hdrelay.io/api/public/poster/cam_copper_mountain___center_village_1791904709663'},
+   {label:'Union Peak',url:'https://watch.hdrelay.io/api/public/poster/cam_copper_mountain___union_1790871057199'}]},
+ 'vail':{page:'https://www.vail.com/the-mountain/mountain-conditions/mountain-cams.aspx',stills:[]},
+ 'beaver-creek':{page:'https://www.beavercreek.com/the-mountain/mountain-conditions/mountain-cams.aspx',stills:[]},
+ 'aspen-mountain':{page:'https://www.aspensnowmass.com/our-mountains/mountain-cams',stills:[
+   {label:'Aspen Mountain (Roundshot panorama)',url:'https://backend.roundshot.com/cams/91/medium'}]},
+ 'snowmass':{page:'https://www.aspensnowmass.com/our-mountains/mountain-cams',stills:[
+   {label:'Snowmass - Elk Camp (Roundshot panorama)',url:'https://backend.roundshot.com/cams/88/medium'},
+   {label:'Snowmass - Sam\'s Knob (Roundshot panorama)',url:'https://backend.roundshot.com/cams/d06c2257c923777ee36fee23722ea2c2/medium'}]},
+ 'aspen-highlands':{page:'https://www.aspensnowmass.com/our-mountains/mountain-cams',stills:[
+   {label:'Aspen Highlands (Roundshot panorama)',url:'https://backend.roundshot.com/cams/89/medium'}]},
+ 'buttermilk':{page:'https://www.aspensnowmass.com/our-mountains/mountain-cams',stills:[
+   {label:'Buttermilk (Roundshot panorama)',url:'https://backend.roundshot.com/cams/87/medium'}]},
+ 'ski-cooper':{page:'https://www.skicooper.com/weather-webcams/',stills:[]},
+ 'monarch':{page:'https://skimonarch.com/conditions/cams/',stills:[]},
+ 'crested-butte':{page:'https://www.skicb.com/the-mountain/mountain-conditions/mountain-cams.aspx',stills:[]},
+ 'sunlight':{page:'https://sunlightmtn.com/explore/mountain-status/',stills:[
+   {label:'Sopris cam',url:'https://g0.ipcamlive.com/player/snapshot.php?alias=sopris'}]},
+ 'powderhorn':{page:'https://www.powderhorn.com/webcams/',stills:[
+   {label:'Mountain cam',url:'https://b16.hdrelay.com/camera/6376ac116db11e6bbdca2564/snapshot'}]},
+ 'telluride':{page:'https://tellurideskiresort.com/webcams/',stills:[
+   {label:'Plaza cam',url:'https://g1.ipcamlive.com/player/snapshot.php?alias=plazacam'},
+   {label:'See Forever (upper mountain)',url:'https://g1.ipcamlive.com/player/snapshot.php?alias=jointpoint'}]},
+ 'silverton':{page:'https://silvertonmountain.com/mountain/snow-report/',stills:[]},
+ 'purgatory':{page:'https://www.purgatory.ski/mountain/weather-conditions-webcams/',stills:[]},
+ 'wolf-creek':{page:'https://wolfcreekski.com/webcams/',stills:[]}
+};
+
+var v3={nws:{},nwsGrid:{},nwsDone:false,om:null,omErr:null,avyMap:null,avyProd:null,avyDone:false,goi:null,goiErr:null,goiDone:false,periods:null,periodsAt:0};
+
+function withTimeout(ms, ctl){ return setTimeout(function(){ try{ctl.abort();}catch(e){} }, ms); }
+function fetchJSONUA(url, accept){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=ctl?withTimeout(30000, ctl):null;
+  var opt={cache:'no-store'}; if(ctl) opt.signal=ctl.signal; if(accept) opt.headers={Accept:accept};
+  return fetch(url,opt).then(function(r){ if(to) clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); },
+    function(e){ if(to) clearTimeout(to); throw e; });
+}
+
+/* ---------- Denver-time helpers ---------- */
+var MT_FMT=new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function mtParts(d){
+  var o={};
+  MT_FMT.formatToParts(d).forEach(function(p){ if(p.type!=='literal') o[p.type]=Number(p.value); });
+  if(o.hour===24) o.hour=0;
+  return o;
+}
+function mtOffsetMs(d){
+  var p=mtParts(d);
+  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(d.getTime()/60000)*60000;
+}
+function mtWall(y,mo,d,h){
+  var guess=Date.UTC(y,mo-1,d,h);
+  var off=mtOffsetMs(new Date(guess));
+  var t=guess-off;
+  var off2=mtOffsetMs(new Date(t));
+  if(off2!==off) t=guess-off2;
+  return t;
+}
+var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function mtDow(ms){ var p=mtParts(new Date(ms)); return DOW[new Date(Date.UTC(p.year,p.month-1,p.day)).getUTCDay()]; }
+
+/* Day/night periods (6 AM / 6 PM MT), same split NWS uses. First period starts at the current period's boundary. */
+function snowPeriods(nowMs){
+  var p=mtParts(new Date(nowMs));
+  var startH=(p.hour>=6&&p.hour<18)?6:18;
+  var base=Date.UTC(p.year,p.month-1,p.day);
+  if(p.hour<6) base-=86400000;
+  var bp=new Date(base);
+  var start=mtWall(bp.getUTCFullYear(),bp.getUTCMonth()+1,bp.getUTCDate(),startH);
+  var todayKey=p.year*10000+p.month*100+p.day;
+  var end72=nowMs+72*3600000;
+  var out=[];
+  var s=start, night=(startH===18);
+  while(s<end72 && out.length<8){
+    var sp=mtParts(new Date(s+60000));
+    var e;
+    if(night){ var nd=new Date(Date.UTC(sp.year,sp.month-1,sp.day)+86400000); e=mtWall(nd.getUTCFullYear(),nd.getUTCMonth()+1,nd.getUTCDate(),6); }
+    else e=mtWall(sp.year,sp.month,sp.day,18);
+    var key=sp.year*10000+sp.month*100+sp.day;
+    var lbl;
+    var ep=mtParts(new Date(e-60000));
+    var endKey=ep.year*10000+ep.month*100+ep.day;
+    if(night) lbl=(key===todayKey)?'Tonight':(endKey===todayKey&&p.hour<6)?'Overnight':mtDow(s)+' night';
+    else lbl=(key===todayKey)?'Today':mtDow(s);
+    out.push({label:lbl,start:s,end:e,night:night});
+    s=e; night=!night;
+  }
+  return out;
+}
+
+/* ---------- unit parsing ---------- */
+function isoDurMs(s){
+  var m=String(s||'').match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
+  if(!m) return 0;
+  return ((Number(m[1]||0)*24+Number(m[2]||0))*60+Number(m[3]||0))*60000;
+}
+function parseValid(s){
+  var a=String(s).split('/');
+  var st=Date.parse(a[0]);
+  return {start:st,end:st+isoDurMs(a[1])};
+}
+function windMph(s){
+  if(s===null||s===undefined) return null;
+  var nums=String(s).match(/\d+(?:\.\d+)?/g);
+  if(!nums||!nums.length) return null;
+  return Number(nums[nums.length-1]);
+}
+
+/* ---------- NWS gridpoint snowfall ---------- */
+function nwsSnowIntervals(props){
+  var sa=props&&props.snowfallAmount;
+  if(!sa||!Array.isArray(sa.values)) return null;
+  var uom=String(sa.uom||'');
+  var factor=1/25.4;
+  if(/inch/i.test(uom)) factor=1;
+  else if(/cm/i.test(uom)) factor=1/2.54;
+  else if(/:m$/.test(uom)) factor=39.3701;
+  return sa.values.map(function(v){
+    var t=parseValid(v.validTime);
+    return {start:t.start,end:t.end,inches:(v.value===null||v.value===undefined)?null:Number(v.value)*factor};
+  });
+}
+function sumIntervals(ivs, from, to){
+  if(!ivs) return null;
+  var sum=0, covered=0;
+  ivs.forEach(function(iv){
+    if(iv.inches===null) return;
+    var lo=Math.max(iv.start,from), hi=Math.min(iv.end,to);
+    if(hi>lo && iv.end>iv.start){ sum+=iv.inches*(hi-lo)/(iv.end-iv.start); covered+=hi-lo; }
+  });
+  if(covered < (to-from)*0.9) return null;
+  return sum;
+}
+function loadNWS(){
+  var now=Date.now();
+  v3.periods=snowPeriods(now); v3.periodsAt=now;
+  var grids={};
+  WX_IDS.forEach(function(id){ var g=WX_POINTS[id].grid; (grids[g]=grids[g]||[]).push(id); });
+  var keys=Object.keys(grids), idx=0;
+  function worker(){
+    if(idx>=keys.length) return Promise.resolve();
+    var g=keys[idx++];
+    return fetchJSONUA('https://api.weather.gov/gridpoints/'+g,'application/geo+json').then(function(j){
+      var p=(j&&j.properties)||{};
+      var ivs=nwsSnowIntervals(p);
+      var elev=(p.elevation&&typeof p.elevation.value==='number')?Math.round(p.elevation.value*3.28084):null;
+      grids[g].forEach(function(id){ v3.nws[id]={ok:!!ivs, ivs:ivs, elev:elev, updated:p.updateTime||null}; });
+    },function(e){
+      grids[g].forEach(function(id){ v3.nws[id]={ok:false, err:String(e.message||e)}; });
+    }).then(worker);
+  }
+  var ws=[]; for(var i=0;i<4;i++) ws.push(worker());
+  return Promise.all(ws).then(function(){ v3.nwsDone=true; });
+}
+function nwsForecast(id){
+  var n=v3.nws[id];
+  if(!n||!n.ok||!v3.periods) return null;
+  var now=v3.periodsAt, end72=now+72*3600000;
+  var rows=v3.periods.map(function(p){
+    return {label:p.label, night:p.night, inches:sumIntervals(n.ivs, Math.max(p.start,now), Math.min(p.end,end72))};
+  }).filter(function(r){ return r.inches!==null; });
+  var total=sumIntervals(n.ivs, now, end72);
+  return {rows:rows,total:total,elev:n.elev,updated:n.updated};
+}
+
+/* ---------- Open-Meteo (batched, summit elevation) ---------- */
+function loadOM(){
+  var lat=[],lon=[],el=[];
+  WX_IDS.forEach(function(id){ var p=WX_POINTS[id]; lat.push(p.lat); lon.push(p.lon); el.push(Math.round(p.summit*0.3048)); });
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+lat.join(',')+'&longitude='+lon.join(',')+'&elevation='+el.join(',')
+    +'&hourly=snowfall,temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,wind_direction_10m&forecast_days=4&timezone=America%2FDenver&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch';
+  return fetchJSONUA(url).then(function(j){
+    var arr=Array.isArray(j)?j:[j];
+    var out={};
+    arr.forEach(function(x,i){
+      var id=WX_IDS[i]; if(!id||!x||!x.hourly) return;
+      var h=x.hourly;
+      var times=h.time.map(function(t){
+        var m=t.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
+        return m?mtWall(+m[1],+m[2],+m[3],+m[4]):NaN;
+      });
+      out[id]={times:times, snowfall:h.snowfall, temp:h.temperature_2m, feels:h.apparent_temperature, wind:h.wind_speed_10m, gust:h.wind_gusts_10m, dir:h.wind_direction_10m, elevM:x.elevation};
+    });
+    v3.om=out;
+  },function(e){ v3.omErr=String(e.message||e); });
+}
+/* Open-Meteo hourly values are for the hour ending at the timestamp. */
+function omSnow72(id){
+  if(!v3.om||!v3.om[id]) return null;
+  var o=v3.om[id], now=Date.now(), end=now+72*3600000, sum=0, n=0;
+  o.times.forEach(function(t,i){
+    var v=o.snowfall[i];
+    if(v===null||v===undefined) return;
+    if(t>now && t<=end+3600000 && (t-3600000)<end){ sum+=Number(v); n++; }
+  });
+  return n?sum:null;
+}
+function omCurrent(id){
+  if(!v3.om||!v3.om[id]) return null;
+  var o=v3.om[id], now=Date.now();
+  var idx=-1;
+  for(var i=0;i<o.times.length;i++){ if(o.times[i]-3600000<=now && o.times[i]>now){ idx=i; break; } }
+  if(idx<0){ for(var k=0;k<o.times.length;k++){ if(o.times[k]>now){ idx=k; break; } } }
+  if(idx<0) return null;
+  var maxGust=null;
+  for(var j=idx;j<o.times.length && o.times[j]-3600000<now+12*3600000;j++){
+    var g=o.gust[j]; if(g!==null&&g!==undefined&&(maxGust===null||g>maxGust)) maxGust=g;
+  }
+  return {time:o.times[idx]-3600000, temp:o.temp[idx], feels:o.feels[idx], wind:o.wind[idx], gust:o.gust[idx], dir:o.dir[idx], maxGust12:maxGust, elevM:o.elevM};
+}
+function compass(deg){
+  if(deg===null||deg===undefined) return '';
+  var d=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return d[Math.round(deg/22.5)%16];
+}
+function windRisk(gust){
+  if(gust===null||gust===undefined) return {cls:'',text:'Wind hold risk: unknown'};
+  if(gust>=50) return {cls:'risk-high',text:'Wind hold risk: high'};
+  if(gust>=40) return {cls:'risk-elev',text:'Wind hold risk: elevated'};
+  return {cls:'risk-low',text:'Wind hold risk: low'};
+}
+
+/* ---------- CAIC avalanche ---------- */
+function ringsOf(g){ return g.type==='Polygon'?[g.coordinates]:(g.type==='MultiPolygon'?g.coordinates:[]); }
+function inRing(x,y,ring){
+  var inside=false;
+  for(var i=0,j=ring.length-1;i<ring.length;j=i++){
+    var xi=ring[i][0], yi=ring[i][1], xj=ring[j][0], yj=ring[j][1];
+    if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function inGeom(g,x,y){
+  var polys=ringsOf(g);
+  for(var p=0;p<polys.length;p++){
+    var poly=polys[p];
+    if(!poly.length||!inRing(x,y,poly[0])) continue;
+    var hole=false;
+    for(var h=1;h<poly.length;h++){ if(inRing(x,y,poly[h])){ hole=true; break; } }
+    if(!hole) return true;
+  }
+  return false;
+}
+function loadAvy(){
+  var a=fetchJSONUA('https://api.avalanche.org/v2/public/products/map-layer/CAIC').then(function(j){ v3.avyMap=j; },function(e){ v3.avyMapErr=String(e.message||e); });
+  var b=fetchJSONUA('https://api.avalanche.org/v2/public/products?avalanche_center_id=CAIC&limit=8').then(function(j){ v3.avyProd=Array.isArray(j)?j:(j&&j.products)||null; },function(){ v3.avyProd=null; });
+  return Promise.all([a,b]).then(function(){ v3.avyDone=true; });
+}
+function avyFor(id){
+  var p=WX_POINTS[id];
+  var feats=(v3.avyMap&&v3.avyMap.features)||[];
+  var hit=null;
+  if(p){
+    for(var i=0;i<feats.length;i++){ if(feats[i].geometry && inGeom(feats[i].geometry,p.lon,p.lat)){ hit=feats[i]; break; } }
+  }
+  var viaFallback=false;
+  if(!hit && AVY_FALLBACK[id]!==undefined){
+    hit=feats.filter(function(f){return f.id===AVY_FALLBACK[id];})[0]||null;
+    viaFallback=!!hit;
+  }
+  if(!hit) return null;
+  var fp=hit.properties||{};
+  var prod=null;
+  (v3.avyProd||[]).forEach(function(pr){
+    if(pr.product_type && pr.product_type!=='forecast') return;
+    if(!(pr.forecast_zone||[]).some(function(z){return z.id===hit.id;})) return;
+    if(!prod || Date.parse(pr.published_time||0)>Date.parse(prod.published_time||0)) prod=pr;
+  });
+  return {feature:hit, props:fp, product:prod, viaFallback:viaFallback};
+}
+function avyLevelInfo(level, color){
+  var info=AVY_LEVELS[level]||{name:'No rating',color:'#6b7280',font:'#fff'};
+  return {name:info.name, color:color||info.color, font:info.font};
+}
+function avyBand(prod, day){
+  if(!prod||!Array.isArray(prod.danger)) return null;
+  return prod.danger.filter(function(d){return d.valid_day===day;})[0]||null;
+}
+function bandText(b){
+  if(!b) return '';
+  function nm(n){ return n===-1?'No rating':(AVY_LEVELS[n]?AVY_LEVELS[n].name:'\u2014'); }
+  return 'Above treeline '+nm(b.upper)+' \u00b7 Near treeline '+nm(b.middle)+' \u00b7 Below treeline '+nm(b.lower);
+}
+
+/* ---------- GoI70 weekend travel forecast ---------- */
+function loadGoi(){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=ctl?withTimeout(25000, ctl):null;
+  var opt={cache:'no-store'}; if(ctl) opt.signal=ctl.signal;
+  return fetch('https://goi70.com/wp-json/wp/v2/pages?slug=travel&_fields=modified_gmt,link,content',opt).then(function(r){
+    if(to) clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
+  }).then(function(j){
+    var page=Array.isArray(j)?j[0]:j;
+    var html=(page&&page.content&&page.content.rendered)||'';
+    var doc=new DOMParser().parseFromString(html,'text/html');
+    var title='';
+    Array.prototype.forEach.call(doc.querySelectorAll('h1,h2,h3'),function(h){ if(!title && /travel forecast:/i.test(h.textContent)) title=h.textContent.replace(/\s+/g,' ').trim(); });
+    var summary=[], lines=[];
+    Array.prototype.forEach.call(doc.querySelectorAll('p'),function(p){
+      var t=p.textContent.replace(/\s+/g,' ').trim();
+      if(!t||/^powered by$/i.test(t)) return;
+      var m=t.match(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(WB|EB)\s*[–—-]\s*(.+)$/i);
+      if(m){ lines.push({day:m[1],dir:m[2].toUpperCase(),text:m[3].trim()}); return; }
+      if(!lines.length && summary.length<4 && !/^\*/.test(t)) summary.push(t);
+    });
+    v3.goi={title:title, summary:summary, lines:lines, modified:page&&page.modified_gmt?(page.modified_gmt+'Z'):null, link:(page&&page.link)||'https://goi70.com/travel/'};
+  },function(e){ if(to) clearTimeout(to); v3.goiErr=String(e.message||e); }).then(function(){ v3.goiDone=true; });
+}
+
+/* ---------- formatting ---------- */
+function inches(v){
+  if(v===null||v===undefined||isNaN(v)) return '\u2014';
+  if(v>0 && v<0.05) return '<0.1"';
+  return (Math.round(v*10)/10).toFixed(1)+'"';
+}
+function deg(v){ return (v===null||v===undefined)?'\u2014':Math.round(v)+'\u00b0'; }
+function mph(v){ return (v===null||v===undefined)?'\u2014':Math.round(v)+' mph'; }
+
+/* ---------- powder banner ---------- */
+function renderPowder(){
+  var el=$('powder-banner'); if(!el) return;
+  var rs=(state.ski&&state.ski.resorts)||[];
+  var rep=[], fc=[];
+  rs.forEach(function(r){
+    if(typeof r.snow_24h_in==='number' && r.snow_24h_in>=6) rep.push({name:r.name,id:r.id,v:r.snow_24h_in});
+    var f=nwsForecast(r.id);
+    if(f && f.total!==null && f.total>=12) fc.push({name:r.name,id:r.id,v:f.total});
+  });
+  if(!rep.length && !fc.length){ el.hidden=true; el.innerHTML=''; return; }
+  function amt(v){ return (Math.round(v*10)/10===Math.round(v))?String(Math.round(v))+'"':inches(v); }
+  function links(arr){ return arr.map(function(x){ return '<a href="#resort='+esc(x.id)+'">'+esc(x.name)+' '+amt(x.v)+'</a>'; }).join(', '); }
+  var h='<div class="pb-title">\u2744\ufe0f Powder alert</div>';
+  if(rep.length) h+='<div class="pb-line"><b>24h reported 6"+</b>: '+links(rep)+'</div>';
+  if(fc.length) h+='<div class="pb-line"><b>72h NWS forecast 12"+</b>: '+links(fc)+'</div>';
+  else if(!v3.nwsDone) h+='<div class="pb-line muted">Checking the 72h NWS forecast\u2026</div>';
+  el.innerHTML=h; el.hidden=false;
+}
+
+/* ---------- list chips ---------- */
+function v3Chips(id){
+  var h='';
+  var f=nwsForecast(id);
+  if(f && f.total!==null) h+='<span class="v3chip fc">72h forecast '+inches(f.total)+'</span>';
+  else if(!v3.nwsDone) h+='<span class="v3chip muted">72h forecast \u2026</span>';
+  else h+='<span class="v3chip muted">72h forecast \u2014</span>';
+  if(v3.avyDone){
+    var a=avyFor(id);
+    if(a){
+      var li=avyLevelInfo(a.props.danger_level, a.props.color);
+      h+='<span class="v3chip avy" style="background:'+esc(li.color)+';color:'+esc(li.font)+'">Avalanche: '+esc(li.name)+'</span>';
+    }
+  } else h+='<span class="v3chip muted">Avalanche \u2026</span>';
+  var c=omCurrent(id);
+  if(c && c.maxGust12!==null){
+    var w=windRisk(c.maxGust12);
+    if(w.cls==='risk-elev'||w.cls==='risk-high') h+='<span class="v3chip '+w.cls+'">'+esc(w.text)+'</span>';
+  }
+  return h?'<div class="v3chips">'+h+'</div>':'';
+}
+
+/* ---------- detail sections ---------- */
+function forecastSection(id, name){
+  var h='<section class="card" id="detail-forecast"><h2>Snow forecast &middot; next 72 hours</h2>';
+  var f=nwsForecast(id);
+  var pt=WX_POINTS[id];
+  if(!v3.nwsDone) h+='<div class="muted small">Loading NWS forecast\u2026</div>';
+  else if(!f) h+='<div class="small err">NWS forecast unavailable right now.</div>';
+  else {
+    h+='<div class="fc-total"><b>'+inches(f.total)+'</b><span>NWS snowfall, next 72h</span></div>';
+    h+='<div class="fc-grid">'+f.rows.map(function(r){
+      return '<div class="fc-cell'+(r.night?' night':'')+'"><span>'+esc(r.label)+'</span><b>'+inches(r.inches)+'</b></div>';
+    }).join('')+'</div>';
+  }
+  var om=omSnow72(id);
+  h+='<div class="cmp"><span class="muted">Open-Meteo at summit elevation'+(pt?' ('+pt.summit.toLocaleString('en-US')+' ft)':'')+', next 72h:</span> <b>'+(v3.om?(om===null?'\u2014':inches(om)):(v3.omErr?'unavailable':'\u2026'))+'</b></div>';
+  h+='<div class="foot">NWS: <a href="https://api.weather.gov/gridpoints/'+esc(pt?pt.grid:'')+'" target="_blank" rel="noopener">api.weather.gov gridpoint '+esc(pt?pt.grid:'')+'</a> at the resort\u2019s summit point'
+    +(f&&f.elev?', NWS grid elevation about '+f.elev.toLocaleString('en-US')+' ft':'')+(f&&f.updated?', updated '+esc(fmtTime(f.updated)):'')
+    +'. Periods split at 6 AM and 6 PM MT; the first and last periods are partial so the rows add up to the 72h total. Open-Meteo is a separate model shown for comparison.</div></section>';
+  return h;
+}
+function avySection(id){
+  var h='<section class="card" id="detail-avy"><h2>Avalanche danger &middot; CAIC</h2>';
+  if(!v3.avyDone) return h+'<div class="muted small">Loading CAIC forecast\u2026</div></section>';
+  var a=avyFor(id);
+  if(!a) h+='<div class="small err">CAIC forecast data unavailable right now.</div>';
+  else {
+    var li=avyLevelInfo(a.props.danger_level, a.props.color);
+    h+='<div class="avy-badge" style="background:'+esc(li.color)+';color:'+esc(li.font)+'"><span class="avy-num">'+(a.props.danger_level>0?esc(a.props.danger_level):'')+'</span><span>'+esc(li.name)+'</span></div>';
+    var cur=avyBand(a.product,'current'), tom=avyBand(a.product,'tomorrow');
+    if(cur||tom){
+      h+='<div class="avy-bands">';
+      [['Today',cur],['Tomorrow',tom]].forEach(function(pair){
+        var b=pair[1]; if(!b) return;
+        h+='<div class="avy-band"><div class="lbl">'+pair[0]+'</div><div class="avy-elev">';
+        [['Above treeline',b.upper],['Near treeline',b.middle],['Below treeline',b.lower]].forEach(function(e){
+          var ei=avyLevelInfo(e[1]);
+          h+='<span class="elev-pill" style="background:'+esc(ei.color)+';color:'+esc(ei.font)+'">'+esc(e[0])+'<b>'+esc(ei.name)+'</b></span>';
+        });
+        h+='</div></div>';
+      });
+      h+='</div>';
+    }
+    if(a.product && a.product.forecast_zone){
+      var zones=[];
+      a.product.forecast_zone.forEach(function(z){ if(z.name && zones.indexOf(z.name)<0) zones.push(z.name); });
+      if(zones.length){
+        zones.sort();
+        var zt=zones.length<=4?zones.join(', '):zones.slice(0,3).join(', ')+' and '+(zones.length-3)+' more ranges';
+        h+='<div class="small muted" style="margin-top:8px">One CAIC forecast for a multi-range area: '+esc(zt)+'.</div>';
+      }
+    }
+    var bl=a.product&&a.product.bottom_line?stripHtml(a.product.bottom_line):'';
+    if(bl) h+='<div class="avy-bl">'+esc(bl.length>380?bl.slice(0,380).replace(/\s+\S*$/,'')+'\u2026':bl)+'</div>';
+    var until=a.props.end_date?String(a.props.end_date):'';
+    h+='<div class="small" style="margin-top:8px"><a href="https://avalanche.state.co.us/forecasts" target="_blank" rel="noopener">Full CAIC forecast &rsaquo;</a>'
+      +(a.product&&a.product.published_time?' <span class="muted">&middot; issued '+esc(fmtTime(a.product.published_time))+'</span>':'')+'</div>';
+  }
+  h+='<div class="foot">Source: Colorado Avalanche Information Center via the avalanche.org public map layer. Backcountry forecast for the zone around the resort; it does not describe avalanche control inside ski area boundaries. Check the full forecast before going into the backcountry.</div></section>';
+  return h;
+}
+function summitSection(id){
+  var h='<section class="card" id="detail-summit"><h2>Summit weather &amp; wind</h2>';
+  var pt=WX_POINTS[id];
+  if(!v3.om) return h+'<div class="'+(v3.omErr?'small err':'muted small')+'">'+(v3.omErr?'Summit forecast unavailable right now.':'Loading summit forecast\u2026')+'</div></section>';
+  var c=omCurrent(id);
+  if(!c) return h+'<div class="small err">Summit forecast unavailable right now.</div></section>';
+  h+='<div class="big-stats summit-stats">'
+    +'<div class="stat"><b>'+deg(c.temp)+'F</b><span>Temp</span></div>'
+    +'<div class="stat"><b>'+deg(c.feels)+'F</b><span>Feels like</span></div>'
+    +'<div class="stat"><b>'+mph(c.wind)+'</b><span>Wind '+esc(compass(c.dir))+'</span></div>'
+    +'<div class="stat"><b>'+mph(c.gust)+'</b><span>Gusts</span></div>'
+    +'<div class="stat"><b>'+mph(c.maxGust12)+'</b><span>Max gust 12h</span></div>'
+    +'</div>';
+  var wr=windRisk(c.maxGust12);
+  h+='<div class="wind-flag '+wr.cls+'">'+esc(wr.text)+'</div>';
+  h+='<div class="foot">Open-Meteo model forecast for the current hour at the summit point'+(pt?', '+pt.summit.toLocaleString('en-US')+' ft':'')+'. \u201cFeels like\u201d is Open-Meteo\u2019s apparent temperature (includes wind chill). '
+    +'<b>Wind hold risk is an estimate, not resort-reported:</b> max gust in the next 12h of 40 mph or more = elevated, 50 mph or more = high. Resorts decide lift holds themselves.</div></section>';
+  return h;
+}
+function webcamSection(id, name){
+  var w=WEBCAMS[id];
+  var h='<section class="card" id="detail-webcams"><h2>Resort webcams</h2>';
+  if(!w) return h+'<div class="muted small">No official webcam page listed.</div></section>';
+  if(w.stills.length){
+    h+='<div class="cams resort-cams">'+w.stills.map(function(s){
+      return '<figure class="cam" style="margin:0"><a href="'+esc(w.page)+'" target="_blank" rel="noopener"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(s.url)+'" alt="'+esc(name)+' webcam: '+esc(s.label)+'" onerror="this.parentNode.parentNode.classList.add(\'cam-failed\')"></a>'
+        +'<figcaption>'+esc(s.label)+'</figcaption></figure>';
+    }).join('')+'</div>';
+  }
+  h+='<div class="small" style="margin-top:8px"><a href="'+esc(w.page)+'" target="_blank" rel="noopener">All '+esc(name)+' webcams on the resort site &rsaquo;</a></div>';
+  if(!w.stills.length) h+='<div class="foot">This resort\u2019s webcams are live video or could not be embedded as stills, so they open on the resort\u2019s own page.</div>';
+  return h+'</section>';
+}
+
+function rerenderV3(){
+  renderPowder();
+  if(state.detail) renderDetail(state.detail);
+  else renderList();
+}
+function loadV3(){
+  loadNWS().then(rerenderV3);
+  loadOM().then(rerenderV3);
+  loadAvy().then(rerenderV3);
+}
+
+function i70TravelHtml(){
+  var h='<div class="seg" id="i70-travel"><h3>Travel times &amp; best time to leave</h3>';
+  h+='<div class="corr-item"><b>Live Denver-to-resort travel times</b><div class="small muted">Not available as data. CDOT\u2019s public COtrip feed has no travel-time endpoint (the travel-times layer it lists returns no features), so no travel-time numbers are shown here. Check <a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip</a> or the highway sign images below for posted times.</div></div>';
+  h+='<div class="lbl">Weekend travel forecast (GoI70, I-70 Coalition)</div>';
+  if(!v3.goiDone) h+='<div class="muted small">Loading GoI70 weekend travel forecast\u2026</div>';
+  else if(!v3.goi || (!v3.goi.lines.length && !v3.goi.summary.length)) h+='<div class="small err">GoI70 weekend travel forecast unavailable right now. <a href="https://goi70.com/travel/" target="_blank" rel="noopener">Open GoI70 &rsaquo;</a></div>';
+  else {
+    var g=v3.goi;
+    if(g.title) h+='<div class="small" style="font-weight:700;margin-bottom:4px">'+esc(g.title)+'</div>';
+    g.summary.slice(0,2).forEach(function(s){ h+='<div class="small" style="margin-bottom:4px">'+esc(s)+'</div>'; });
+    if(g.lines.length){
+      h+='<div style="margin-top:6px">'+g.lines.map(function(l){
+        return '<div class="tt-row"><b>'+esc(l.day)+' '+esc(l.dir)+'</b><span>'+esc(l.text)+'</span></div>';
+      }).join('')+'</div>';
+    }
+    var mod=g.modified?fmtTime(g.modified):'';
+    h+='<div class="foot">Source: <a href="'+esc(g.link)+'" target="_blank" rel="noopener">GoI70.com Travel Forecast</a> (I-70 Coalition), posted each Thursday, Golden through Vail'+(mod?', page updated '+esc(mod):'')+'. Text shown as published.</div>';
+  }
+  h+='<div class="guide"><b>Typical guidance (general, not a live forecast)</b><ul>'
+    +'<li>Weekend westbound: leave Denver before about 6:30 AM.</li>'
+    +'<li>Weekend eastbound return: leave the mountains before about 1 PM, or after about 6 PM.</li>'
+    +'<li>CDOT describes typical peak congestion as Friday afternoons 2\u20137 PM westbound and Sunday evenings 3\u20136 PM eastbound (<a href="https://www.codot.gov/programs/dmo/how-to-avoid-i-70-ski-traffic-like-a-pro" target="_blank" rel="noopener">CDOT</a>).</li>'
+    +'</ul></div>';
+  return h+'</div>';
+}
+
+loadV3();
+loadGoi().then(function(){ if(!state.detail) renderCorridor(); });
 })();
 </script>
 </body>
