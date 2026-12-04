@@ -1,0 +1,39 @@
+name: Update ski report
+
+on:
+  schedule:
+    # 5:30 AM and 7:30 AM Mountain Standard Time (UTC-7).
+    # During daylight time (MDT, UTC-6) these fire at 6:30 AM and 8:30 AM MT.
+    - cron: "30 12 * * *"
+    - cron: "30 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ski:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Update ski.json
+        run: python scripts/update_ski.py
+
+      - name: Commit ski.json if it changed
+        run: |
+          if git diff --quiet -- ski.json; then
+            echo "ski.json unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ski.json
+          git commit -m "Update ski.json"
+          git push

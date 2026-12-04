@@ -218,6 +218,29 @@ body{margin:0;background:#0b0d12}
 .pkwx .linkrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .pkwx .pill.na{color:var(--mu)}
 
+
+.pkwx .ski-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pkwx .ski-updated{font-size:12px;color:var(--mu)}
+.pkwx .ski-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.pkwx .ski-table th{font-size:11px;color:var(--mu);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.pkwx .ski-table th:first-child,.pkwx .ski-table td:first-child{text-align:left;padding-left:0}
+.pkwx .ski-table td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+.pkwx .ski-name{font-weight:650;line-height:1.25}
+.pkwx .ski-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.pkwx .ski-pill{font-size:10px;font-weight:700;letter-spacing:.3px;border-radius:999px;padding:1px 6px;border:1px solid var(--line);color:var(--mu)}
+.pkwx .ski-pill.open{color:var(--ok);border-color:rgba(62,207,142,.45)}
+.pkwx .ski-pill.closed{color:var(--bad);border-color:rgba(255,84,104,.4)}
+.pkwx .ski-pill.stale{color:var(--warn);border-color:rgba(245,183,59,.5)}
+.pkwx .ski-sub{display:block;font-size:10px;color:var(--mu);font-weight:500;margin-top:2px}
+.pkwx .ski-more{margin-top:10px;width:100%}
+.pkwx .ski-links{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:10px;font-size:12px}
+.pkwx .ski-links a{color:var(--cream)}
+.pkwx .ski-note{font-size:12px;color:var(--mu);margin-top:8px}
+@media (max-width:420px){
+  .pkwx .ski-table{font-size:12px}
+  .pkwx .ski-table th,.pkwx .ski-table td{padding:7px 2px}
+}
+
 </style>
 </head>
 <body>
@@ -335,6 +358,18 @@ body{margin:0;background:#0b0d12}
   <section class="card full" style="margin-bottom:14px">
     <h2>Heads-up</h2>
     <div class="strip" id="pk-strip"><div class="chip na"><span class="ic">&#8987;</span><div><b>Checking the forecast&hellip;</b></div></div></div>
+  </section>
+
+
+  <section class="card full" style="margin-bottom:14px" id="pk-ski-sec">
+    <div class="ski-head">
+      <h2>Colorado ski</h2>
+      <div class="ski-updated" id="pk-ski-updated">Loading&hellip;</div>
+    </div>
+    <div id="pk-ski-body"><span class="na-t">Loading ski report&hellip;</span></div>
+    <button class="btn ski-more" id="pk-ski-more" type="button" hidden>Show all resorts</button>
+    <div class="ski-links" id="pk-ski-links"></div>
+    <div class="ski-note">Sorted by 24-hour snow. A dash means not reported. Station snow is a nearby USDA SNOTEL depth, not the resort base. Winter Park and Steamboat refresh from MtnPowder in the browser when that feed is reachable.</div>
   </section>
 
   <section class="card full" style="margin-bottom:14px" id="pk-roads-sec">
@@ -2453,6 +2488,7 @@ function refresh(){
   refreshKFTG();
   renderOutlooks();
   loadRoads(gen);
+  loadSki();
   var wf=$('pk-windy');
   if(wf&&wf.getAttribute('data-loaded')&&wf.getAttribute('src')&&wf.src&&wf.src.indexOf('windy.com')>=0){wf.src=wf.src;}
   Promise.all([loadNWS(),loadOM(),loadAQ(),loadIEM(),loadACIS(),loadNWSObs(),loadOMPast(),loadModels(),loadAFD()]).then(function(r){
@@ -2475,8 +2511,191 @@ function refresh(){
 $('pk-refresh').addEventListener('click',refresh);
 timer=setInterval(refresh,10*60*1000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&lastOK&&Date.now()-lastOK>10*60*1000)refresh();});
+
+var skiState={data:null,expanded:false,liveNote:''};
+var SKI_COMPACT=6;
+function skiNum(v){
+  if(v===null||v===undefined||v==='') return null;
+  if(typeof v==='number' && isFinite(v)) return v;
+  var s=String(v).replace(/[",\u201c\u201d\u2033]/g,'').trim();
+  if(!s || s==='--' || s==='\u2014' || s==='-') return null;
+  var m=s.match(/-?\d+(?:\.\d+)?/);
+  if(!m) return null;
+  var n=Number(m[0]);
+  return isFinite(n)?n:null;
+}
+function skiDash(v, suffix){
+  if(v===null||v===undefined) return '\u2014';
+  return String(v)+(suffix||'');
+}
+function skiFmtTime(iso){
+  if(!iso) return '';
+  var d=new Date(iso);
+  if(isNaN(d.getTime())) return String(iso);
+  return new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d)+' MT';
+}
+function skiSort(resorts){
+  return resorts.slice().sort(function(a,b){
+    var av=a.snow_24h_in, bv=b.snow_24h_in;
+    var am=av===null||av===undefined, bm=bv===null||bv===undefined;
+    if(am!==bm) return am?1:-1;
+    if(!am && av!==bv) return bv-av;
+    return String(a.name||'').localeCompare(String(b.name||''));
+  });
+}
+function skiParseMtnPowder(obj){
+  var sr=(obj&&obj.SnowReport)||{};
+  function area(a){
+    a=a||{};
+    return {snow_24h_in:skiNum(a.Last24HoursIn), snow_48h_in:skiNum(a.Last48HoursIn), snow_7d_in:skiNum(a.Last7DaysIn), base_in:skiNum(a.BaseIn)};
+  }
+  var base=area(sr.BaseArea), mid=area(sr.MidMountainArea);
+  var chosen=base;
+  if(base.snow_24h_in===null && base.snow_48h_in===null && base.snow_7d_in===null && base.base_in===null){
+    if(mid.snow_24h_in!==null || mid.base_in!==null) chosen=mid;
+  }
+  var lo=skiNum(sr.TotalOpenLifts), lt=skiNum(sr.TotalLifts);
+  var status=null;
+  if(lo!==null && lo>0) status='Open';
+  else if(String(obj.OperatingStatus||'').toLowerCase()==='open') status='Open';
+  else if(String(obj.OperatingStatus||'').toLowerCase()==='closed' && (lo===0 || lo===null)) status='Closed';
+  else if(lo===0 && lt) status='Closed';
+  return {
+    status:status,
+    snow_24h_in:chosen.snow_24h_in,
+    snow_48h_in:chosen.snow_48h_in,
+    snow_7d_in:chosen.snow_7d_in,
+    base_in:chosen.base_in,
+    lifts_open:lo,
+    lifts_total:lt,
+    reported_at:sr.LastUpdate||null
+  };
+}
+function renderSki(){
+  var body=$('pk-ski-body');
+  var more=$('pk-ski-more');
+  var links=$('pk-ski-links');
+  var upd=$('pk-ski-updated');
+  var data=skiState.data;
+  if(!data || !Array.isArray(data.resorts)){
+    body.innerHTML='<span class="na-t">Ski report unavailable.</span>';
+    more.hidden=true;
+    links.innerHTML='';
+    upd.textContent='';
+    return;
+  }
+  var resorts=skiSort(data.resorts);
+  var shown=skiState.expanded?resorts:resorts.slice(0,SKI_COMPACT);
+  var html='<table class="ski-table"><thead><tr><th>Resort</th><th>24h</th><th>48h</th><th>7d</th><th>Base</th><th>Lifts</th></tr></thead><tbody>';
+  shown.forEach(function(r){
+    var pills='';
+    if(r.status==='Open' || r.status==='Closed') pills+='<span class="ski-pill '+r.status.toLowerCase()+'">'+esc(r.status)+'</span>';
+    if(r.stale){
+      var age=r.stale_age_hours!=null?(' '+r.stale_age_hours+'h old'):'';
+      pills+='<span class="ski-pill stale">Stale'+esc(age)+'</span>';
+    }
+    if(r.live) pills+='<span class="ski-pill open">Live</span>';
+    var sub='';
+    if(r.base_label && r.base_in!==null && r.base_in!==undefined) sub='<span class="ski-sub">'+esc(r.base_label)+'</span>';
+    var station='';
+    if(r.station_snow && r.station_snow.depth_in!==null && r.station_snow.depth_in!==undefined){
+      station='<span class="ski-sub">Station snow '+esc(r.station_snow.depth_in)+'" \u00b7 '+esc(r.station_snow.station_name||'')+'</span>';
+    }
+    var lifts='\u2014';
+    if(r.lifts_open!==null && r.lifts_open!==undefined && r.lifts_total!==null && r.lifts_total!==undefined) lifts=esc(r.lifts_open)+'/'+esc(r.lifts_total);
+    else if(r.lifts_open!==null && r.lifts_open!==undefined) lifts=esc(r.lifts_open);
+    var name=r.source_url?'<a href="'+esc(r.source_url)+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">'+esc(r.name)+'</a>':esc(r.name);
+    html+='<tr><td><div class="ski-name">'+name+'</div><div class="ski-meta">'+pills+'</div>'+station+'</td>'
+      +'<td>'+skiDash(r.snow_24h_in,'"')+'</td>'
+      +'<td>'+skiDash(r.snow_48h_in,'"')+'</td>'
+      +'<td>'+skiDash(r.snow_7d_in,'"')+'</td>'
+      +'<td>'+skiDash(r.base_in,'"')+sub+'</td>'
+      +'<td>'+lifts+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  body.innerHTML=html;
+  if(resorts.length>SKI_COMPACT){
+    more.hidden=false;
+    more.textContent=skiState.expanded?'Show fewer resorts':'Show all '+resorts.length+' resorts';
+    more.setAttribute('aria-expanded', skiState.expanded?'true':'false');
+  }else{
+    more.hidden=true;
+  }
+  var bits=[];
+  if(data.generated_at) bits.push('Updated '+skiFmtTime(data.generated_at));
+  if(skiState.liveNote) bits.push(skiState.liveNote);
+  upd.textContent=bits.join(' \u00b7 ');
+  var byUrl={};
+  var order=[];
+  resorts.forEach(function(r){
+    var url=r.source_url;
+    if(!url) return;
+    if(!byUrl[url]){ byUrl[url]=[]; order.push(url); }
+    if(byUrl[url].indexOf(r.name)<0) byUrl[url].push(r.name);
+  });
+  var linkHtml='';
+  order.forEach(function(url){
+    linkHtml+='<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(byUrl[url].join(', '))+'</a>';
+  });
+  links.innerHTML=linkHtml;
+}
+function applyMtnPowderLive(resortId, obj){
+  if(!skiState.data || !Array.isArray(skiState.data.resorts)) return false;
+  var id=resortId===5?'winter-park':resortId===6?'steamboat':null;
+  if(!id) return false;
+  var parsed=skiParseMtnPowder(obj);
+  var hit=false;
+  skiState.data.resorts.forEach(function(r){
+    if(r.id!==id) return;
+    ['status','snow_24h_in','snow_48h_in','snow_7d_in','base_in','lifts_open','lifts_total'].forEach(function(k){
+      if(parsed[k]!==null && parsed[k]!==undefined) r[k]=parsed[k];
+    });
+    r.live=true;
+    r.stale=false;
+    hit=true;
+  });
+  return hit;
+}
+function loadSkiLive(){
+  var jobs=[5,6].map(function(id){
+    return fetch('https://mtnpowder.com/feed?resortId='+id,{cache:'no-store'}).then(function(res){
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      return res.json();
+    }).then(function(obj){ return {id:id, obj:obj}; }).catch(function(){ return null; });
+  });
+  return Promise.all(jobs).then(function(rows){
+    var n=0;
+    rows.forEach(function(row){
+      if(row && applyMtnPowderLive(row.id, row.obj)) n++;
+    });
+    skiState.liveNote=n?('live MtnPowder for '+n+' resort'+(n===1?'':'s')):'';
+    renderSki();
+  });
+}
+function loadSki(){
+  return fetch('ski.json',{cache:'no-store'}).then(function(res){
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return res.json();
+  }).then(function(data){
+    skiState.data=data;
+    renderSki();
+    return loadSkiLive();
+  }).catch(function(){
+    if(!skiState.data){
+      $('pk-ski-body').innerHTML='<span class="na-t">Ski report unavailable.</span>';
+      $('pk-ski-updated').textContent='';
+    }
+  });
+}
+$('pk-ski-more').addEventListener('click',function(){
+  skiState.expanded=!skiState.expanded;
+  renderSki();
+});
+
 startLive();
 refresh();
+loadSki();
+
 })();
 </script>
 </body>

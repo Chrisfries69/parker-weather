@@ -28,3 +28,23 @@ A dash means a source failed or did not report a value. Zero is only shown when 
 Locations: Parker, Colorado (default) and Omaha, Nebraska. Switch with the tabs at the top, or open `?loc=omaha` / `?loc=parker`. The last city is remembered in localStorage. Times display in the active city’s zone (MT or CT).
 
 iPhone/iPad: open the URL in Safari, Share, Add to Home Screen. It opens full screen.
+
+## Colorado ski card
+
+The ski card sits below Live radar & satellite and directly above Roads & airport delays. It reads `ski.json` from the site root and sorts resorts by 24-hour snow (missing values last). Compact view shows 6 resorts; **Show all resorts** expands the list. A dash means the source did not report that field. Zero is shown only when the source reported zero.
+
+`scripts/update_ski.py` (Python standard library) fetches official reports and writes `ski.json`. `.github/workflows/ski.yml` runs it at 12:30 and 14:30 UTC (5:30 AM and 7:30 AM MST; 6:30 AM and 8:30 AM MDT) and on `workflow_dispatch`. It commits `ski.json` only when the file changed, with `permissions: contents: write`.
+
+Each resort has a source, source link, fetched-at time, and nulls for missing fields. If a source fails, the previous good values stay in `ski.json` and the resort is marked stale with its age in hours. One failed source does not stop the job.
+
+Sources:
+
+- MtnPowder JSON (CORS `*`): Winter Park `resortId=5`, Steamboat `resortId=6`. The page also live-refreshes those two in the browser.
+- MtnPowder all-resorts feed plus the official A-Basin header chip for Arapahoe Basin. Mid-mountain snow is labeled mid-mountain.
+- Aspen Snowmass weather dashboard and lift-status feeds for Aspen Mountain, Snowmass, Aspen Highlands, and Buttermilk. Those feeds do not include base depth.
+- POWDR agent-friendly snow reports for Copper and Eldora (these can return HTTP 500; the script retries).
+- Official HTML snow reports: Wolf Creek, Monarch, Loveland, Granby Ranch, Purgatory, Telluride, Sunlight, Powderhorn, Silverton.
+- Ski Cooper publishes its snow report as an image, so the script links the image and leaves the numbers null.
+- Vail Resorts (Vail, Breckenridge, Keystone, Beaver Creek, Crested Butte): the script looks for embedded `TerrainStatusFeed` or `snowReportData` JSON. From the development box those pages were blocked (403 or a reservations error page), so those resorts are blank until a runner can read them.
+- USDA NRCS SNOTEL daily snow depth via the AWDB report-generator CSV, labeled station snow: 874 Wolf Creek Summit, 602 Loveland Basin, 415 Copper Mountain, plus 335 Berthoud Summit (Winter Park area), 1041 Beaver Ck Village, and 713 Red Mountain Pass (Silverton area).
+
