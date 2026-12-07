@@ -82,3 +82,14 @@ Additional sources, all free, keyless, and CORS-enabled:
 - **CDOT RWIS road weather stations** from `api-511x-co.carsprogram.org/rwis/map-features` (about 200 KB). Loaded only when the "Road weather stations" toggle is turned on.
 
 Waze reports that appear in COtrip, the keyed `data.cotrip.org` developer API, the empty/no-CORS ArcGIS CoTrip_Alerts layer, and a separate CAIC highway-closure feed were researched and not used (see the change report).
+
+### ski.html incident filters (pw11)
+
+The incident map and list share filters that apply to both:
+
+- **Type chips** (closure, crash, chain/traction, incident, construction, road conditions, NWS alert) with a count in the current scope after the route, search, and time filters. Each chip toggles that type on or off. All types start on.
+- **Route** dropdown: All routes, then corridors that currently have a report (I-70, US 40, US 6, CO 9, US 285, and others), with counts.
+- The existing **Mountain corridors / All Colorado** toggle is unchanged.
+- Optional **search** (title, detail, route) and **updated in the last 1/6/12/24/48 hours**.
+- The count line reads **N of M shown** when any of those filters is active. **Reset filters** clears type, route, search, and time (not the mountain/statewide or road-weather toggles).
+- Choices are stored in `localStorage` (`ski-inc-filters`) and in URL query params (`inc_scope`, `inc_types`, `inc_route`, `inc_q`, `inc_hours`, `inc_rwis`). The URL wins over storage. Default values are omitted from the URL.

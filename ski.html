@@ -139,8 +139,18 @@ input[type=search]{flex:1;min-width:140px;background:var(--card2);color:var(--tx
 .guide li{margin:3px 0}
 .inc-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 .inc-tools .chip{min-height:36px}
-.inc-legend{display:flex;gap:8px 12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin:0 0 8px}
-.inc-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.inc-legend{display:none}
+.inc-types{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.inc-types .chip{min-height:36px;padding:6px 10px}
+.inc-types .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.inc-types .chip .n{font-weight:600;opacity:.7;margin-left:3px}
+.inc-types .chip[aria-pressed="false"]{opacity:.7}
+.inc-filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.inc-field{display:flex;flex-direction:column;gap:3px;flex:1 1 120px;min-width:120px}
+.inc-search-field{flex:2 1 160px}
+.inc-field select,.inc-field input{width:100%;min-height:40px}
+.inc-search-field input{font-size:16px}
+#inc-reset{min-height:40px;margin-bottom:0}
 .inc-layout{display:grid;gap:10px}
 @media (min-width:760px){.inc-layout{grid-template-columns:1.25fr .9fr;align-items:start}}
 #inc-map{height:320px;border-radius:12px;border:1px solid var(--line);background:#d8dee8}
@@ -210,6 +220,27 @@ input[type=search]{flex:1;min-width:140px;background:var(--card2);color:var(--tx
         <button type="button" class="chip" data-inc-scope="mountain" aria-pressed="true">Mountain corridors</button>
         <button type="button" class="chip" data-inc-scope="all" aria-pressed="false">All Colorado</button>
         <button type="button" class="chip" data-inc-rwis="1" aria-pressed="false">Road weather stations</button>
+      </div>
+      <div class="lbl">Type</div>
+      <div class="inc-types" id="inc-types" role="group" aria-label="Filter by type"></div>
+      <div class="inc-filter-row">
+        <label class="inc-field">Route
+          <select id="inc-route" aria-label="Filter by route"><option value="">All routes</option></select>
+        </label>
+        <label class="inc-field inc-search-field">Search
+          <input type="search" id="inc-q" placeholder="Search incidents" aria-label="Search incidents" autocomplete="off">
+        </label>
+        <label class="inc-field">Updated
+          <select id="inc-hours" aria-label="Updated in the last hours">
+            <option value="">Any time</option>
+            <option value="1">Last 1 hour</option>
+            <option value="6">Last 6 hours</option>
+            <option value="12">Last 12 hours</option>
+            <option value="24">Last 24 hours</option>
+            <option value="48">Last 48 hours</option>
+          </select>
+        </label>
+        <button type="button" class="chip" id="inc-reset" hidden>Reset filters</button>
       </div>
       <div class="inc-legend" id="inc-legend"></div>
       <div class="inc-layout">
@@ -769,7 +800,13 @@ var MOUNTAIN_ROUTES={};
 })();
 var KIND_COLOR={closure:'#ff6b7a', crash:'#ff8a3d', chain:'#f5b73b', incident:'#c792ea', construction:'#93a0b8', winter:'#7fb3e6', nws:'#f2c14e'};
 var KIND_LETTER={closure:'X', crash:'!', chain:'C', incident:'i', construction:'W', winter:'*', nws:'N'};
-var incMap={map:null, layers:null, rwisLayer:null, scope:'mountain', showRwis:false, rwis:null, rwisErr:null, nws:null, nwsErr:null, markers:{}};
+var INC_KINDS=['closure','crash','chain','incident','construction','winter','nws'];
+var INC_ROUTE_ORDER=['I-70','US 40','US 6','CO 9','US 285','US 50','US 550','US 160','US 24','CO 82','CO 91','CO 119'];
+var INC_STORE='ski-inc-filters';
+var incMap={map:null, layers:null, rwisLayer:null, scope:'mountain', showRwis:false, rwis:null, rwisErr:null, nws:null, nwsErr:null, markers:{},
+  types:null, route:'', q:'', hours:0};
+function defaultIncTypes(){ var o={}; INC_KINDS.forEach(function(k){ o[k]=true; }); return o; }
+incMap.types=defaultIncTypes();
 
 function isMountainEvent(e){
   return !!(e && e.route && MOUNTAIN_ROUTES[normRoute(e.route)]);
@@ -836,13 +873,153 @@ function loadRwis(){
   }, function(e){ incMap.rwisErr=String(e.message||e); incMap.rwis=incMap.rwis||[]; return incMap.rwis; });
 }
 
-function incEvents(){
+function incAllEvents(){
   var evs=(state.roads&&state.roads.events)?state.roads.events.slice():[];
   if(incMap.nws&&incMap.nws.length) evs=evs.concat(incMap.nws);
+  return evs;
+}
+function incScopeEvents(){
+  var evs=incAllEvents();
   if(incMap.scope==='mountain') evs=evs.filter(function(e){ return e.kind==='nws' || isMountainEvent(e); });
+  return evs;
+}
+function incMatchRoute(e){
+  if(!incMap.route) return true;
+  return normRoute(e.route)===incMap.route;
+}
+function incMatchQuery(e){
+  var q=String(incMap.q||'').trim().toLowerCase();
+  if(!q) return true;
+  var blob=[e.title,e.detail,e.route,e.area,kindLabel(e.kind),mpLabel(e)].join(' ').toLowerCase();
+  return blob.indexOf(q)>=0;
+}
+function incMatchHours(e){
+  var h=Number(incMap.hours)||0;
+  if(!h) return true;
+  var t=e.updated||e.start;
+  if(!t) return false;
+  return (Date.now()-t)<=h*3600000;
+}
+function incMatchType(e){
+  return !!(incMap.types&&incMap.types[e.kind]);
+}
+function incSort(evs){
   evs.sort(function(a,b){ var r=kindRank(a.kind)-kindRank(b.kind); if(r) return r; return (b.updated||0)-(a.updated||0); });
   return evs;
 }
+function incPool(){
+  return incScopeEvents().filter(function(e){ return incMatchRoute(e)&&incMatchQuery(e)&&incMatchHours(e); });
+}
+function incEvents(){
+  return incSort(incPool().filter(incMatchType));
+}
+function incTypesAllOn(){
+  return INC_KINDS.every(function(k){ return incMap.types[k]; });
+}
+function incFiltersActive(){
+  return !incTypesAllOn() || !!incMap.route || !!String(incMap.q||'').trim() || !!incMap.hours;
+}
+
+function incParam(name){
+  try{ return new URLSearchParams(location.search).get(name); }catch(e){ return null; }
+}
+function loadIncFilters(){
+  var stored=null;
+  try{ stored=JSON.parse(localStorage.getItem(INC_STORE)||'null'); }catch(e){ stored=null; }
+  if(stored&&typeof stored==='object'){
+    if(stored.scope==='all'||stored.scope==='mountain') incMap.scope=stored.scope;
+    if(typeof stored.rwis==='boolean') incMap.showRwis=stored.rwis;
+    if(typeof stored.route==='string') incMap.route=stored.route;
+    if(typeof stored.q==='string') incMap.q=stored.q;
+    if(isFinite(stored.hours)) incMap.hours=Number(stored.hours)||0;
+    if(Array.isArray(stored.types)){
+      incMap.types=defaultIncTypes();
+      INC_KINDS.forEach(function(k){ incMap.types[k]=stored.types.indexOf(k)>=0; });
+    }
+  }
+  var s;
+  s=incParam('inc_scope'); if(s==='all'||s==='mountain') incMap.scope=s;
+  s=incParam('inc_rwis'); if(s==='1'||s==='0') incMap.showRwis=s==='1';
+  s=incParam('inc_route'); if(s!==null) incMap.route=s;
+  s=incParam('inc_q'); if(s!==null) incMap.q=s;
+  s=incParam('inc_hours'); if(s!==null) incMap.hours=Number(s)||0;
+  s=incParam('inc_types');
+  if(s!==null){
+    incMap.types=defaultIncTypes();
+    if(s===''){ INC_KINDS.forEach(function(k){ incMap.types[k]=false; }); }
+    else {
+      var allow=s.split(',').map(function(x){return x.trim();});
+      INC_KINDS.forEach(function(k){ incMap.types[k]=allow.indexOf(k)>=0; });
+    }
+  }
+}
+function saveIncFilters(){
+  var types=INC_KINDS.filter(function(k){ return incMap.types[k]; });
+  var rec={scope:incMap.scope, rwis:!!incMap.showRwis, route:incMap.route||'', q:incMap.q||'', hours:Number(incMap.hours)||0, types:types};
+  try{ localStorage.setItem(INC_STORE, JSON.stringify(rec)); }catch(e){}
+  try{
+    var url=new URL(location.href);
+    function set(k,v,def){
+      if(v===def || v==='' || v===0 || v===false) url.searchParams.delete(k);
+      else url.searchParams.set(k, String(v));
+    }
+    set('inc_scope', incMap.scope, 'mountain');
+    set('inc_rwis', incMap.showRwis? '1':'', '');
+    set('inc_route', incMap.route||'', '');
+    set('inc_q', String(incMap.q||'').trim(), '');
+    set('inc_hours', incMap.hours||0, 0);
+    if(incTypesAllOn()) url.searchParams.delete('inc_types');
+    else url.searchParams.set('inc_types', types.join(','));
+    var next=url.pathname+url.search+url.hash;
+    if(next!==location.pathname+location.search+location.hash) history.replaceState({}, '', next);
+  }catch(e){}
+}
+function resetIncFilters(){
+  incMap.types=defaultIncTypes();
+  incMap.route='';
+  incMap.q='';
+  incMap.hours=0;
+  var q=$('inc-q'); if(q) q.value='';
+  var h=$('inc-hours'); if(h) h.value='';
+  saveIncFilters();
+  renderIncidentMap();
+}
+function renderIncFilterChrome(){
+  var pool=incPool();
+  var counts={};
+  INC_KINDS.forEach(function(k){ counts[k]=0; });
+  pool.forEach(function(e){ if(counts[e.kind]!==undefined) counts[e.kind]++; });
+  var box=$('inc-types');
+  if(box){
+    box.innerHTML=INC_KINDS.map(function(k){
+      var on=!!incMap.types[k];
+      return '<button type="button" class="chip" data-inc-type="'+esc(k)+'" aria-pressed="'+(on?'true':'false')+'">'
+        +'<i style="background:'+(KIND_COLOR[k]||'#93a0b8')+'"></i>'+esc(kindLabel(k))+'<span class="n">'+counts[k]+'</span></button>';
+    }).join('');
+  }
+  var sel=$('inc-route');
+  if(sel){
+    var present={};
+    incScopeEvents().forEach(function(e){ var r=normRoute(e.route); if(r) present[r]=(present[r]||0)+1; });
+    var routes=Object.keys(present);
+    routes.sort(function(a,b){
+      var ia=INC_ROUTE_ORDER.indexOf(a), ib=INC_ROUTE_ORDER.indexOf(b);
+      if(ia>=0||ib>=0) return (ia<0?99:ia)-(ib<0?99:ib);
+      return a.localeCompare(b);
+    });
+    if(incMap.route && present[incMap.route]===undefined) routes.push(incMap.route);
+    var opts='<option value="">All routes</option>'+routes.map(function(r){
+      var n=present[r]||0;
+      return '<option value="'+esc(r)+'">'+esc(r)+(n?(' ('+n+')'):'')+'</option>';
+    }).join('');
+    if(sel.innerHTML!==opts){ sel.innerHTML=opts; }
+    sel.value=incMap.route||'';
+  }
+  var qi=$('inc-q'); if(qi && qi.value!==(incMap.q||'')) qi.value=incMap.q||'';
+  var hi=$('inc-hours'); if(hi) hi.value=incMap.hours?String(incMap.hours):'';
+  var rst=$('inc-reset'); if(rst) rst.hidden=!incFiltersActive();
+}
+
 
 function incPin(kind){
   var col=KIND_COLOR[kind]||'#93a0b8', letter=KIND_LETTER[kind]||'\u2022';
@@ -885,9 +1062,15 @@ function drawIncidents(){
   var plotted=evs.filter(function(e){ return evHasPoint(e) || (e.kind==='nws' && e.geom); });
   if(count){
     var miss=evs.length-plotted.length;
-    count.textContent=(incMap.scope==='mountain'?'Mountain corridors: ':'All Colorado: ')+evs.length+' report'+(evs.length===1?'':'s')
-      +(miss?(' \u00b7 '+miss+' without a map point'):'')
-      +(incMap.nwsErr?' \u00b7 NWS alerts unavailable':'');
+    var total=incScopeEvents().length;
+    var shown=evs.length;
+    var prefix=incMap.scope==='mountain'?'Mountain corridors: ':'All Colorado: ';
+    var text;
+    if(incFiltersActive()) text=prefix+shown+' of '+total+' shown';
+    else text=prefix+shown+' report'+(shown===1?'':'s');
+    if(miss) text+=' \u00b7 '+miss+' without a map point';
+    if(incMap.nwsErr) text+=' \u00b7 NWS alerts unavailable';
+    count.textContent=text;
   }
   if(legend){
     var used={};
@@ -896,7 +1079,7 @@ function drawIncidents(){
       .map(function(k){ return '<span><i style="background:'+KIND_COLOR[k]+'"></i>'+esc(kindLabel(k))+'</span>'; }).join('');
   }
   if(list){
-    if(!evs.length) list.innerHTML='<div class="small muted">No reports in this view right now.</div>';
+    if(!evs.length) list.innerHTML='<div class="small muted">'+(incFiltersActive()?'No reports match these filters.':'No reports in this view right now.')+'</div>';
     else list.innerHTML=evs.map(function(e){ return eventHtml(e, true); }).join('');
   }
   if(!map){
@@ -953,6 +1136,7 @@ function drawRwis(){
 }
 
 function renderIncidentMap(){
+  renderIncFilterChrome();
   Array.prototype.forEach.call(document.querySelectorAll('#inc-tools [data-inc-scope]'), function(b){
     var on=b.getAttribute('data-inc-scope')===incMap.scope;
     b.setAttribute('aria-pressed', on?'true':'false');
@@ -998,14 +1182,43 @@ document.addEventListener('click', function(e){
 });
 $('inc-tools').addEventListener('click', function(e){
   var scope=e.target.closest('[data-inc-scope]');
-  if(scope){ incMap.scope=scope.getAttribute('data-inc-scope'); renderIncidentMap(); return; }
+  if(scope){ incMap.scope=scope.getAttribute('data-inc-scope'); saveIncFilters(); renderIncidentMap(); return; }
   var rw=e.target.closest('[data-inc-rwis]');
   if(rw){
     incMap.showRwis=!incMap.showRwis;
+    saveIncFilters();
     if(incMap.showRwis) loadRwis().then(function(){ renderIncidentMap(); });
     else renderIncidentMap();
   }
 });
+$('inc-types').addEventListener('click', function(e){
+  var b=e.target.closest('[data-inc-type]'); if(!b) return;
+  var k=b.getAttribute('data-inc-type');
+  incMap.types[k]=!incMap.types[k];
+  saveIncFilters();
+  renderIncidentMap();
+});
+$('inc-route').addEventListener('change', function(){
+  incMap.route=this.value||'';
+  saveIncFilters();
+  renderIncidentMap();
+});
+$('inc-hours').addEventListener('change', function(){
+  incMap.hours=Number(this.value)||0;
+  saveIncFilters();
+  renderIncidentMap();
+});
+(function(){
+  var t=null;
+  $('inc-q').addEventListener('input', function(){
+    incMap.q=this.value;
+    clearTimeout(t);
+    t=setTimeout(function(){ saveIncFilters(); renderIncidentMap(); }, 250);
+  });
+})();
+$('inc-reset').addEventListener('click', function(){ resetIncFilters(); });
+loadIncFilters();
+if(incMap.showRwis) loadRwis();
 
 /* Load NWS alerts alongside roads (small even when none are in effect). */
 var _loadRoads=loadRoads;
