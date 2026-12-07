@@ -70,3 +70,15 @@ All six additions are fetched live in the browser from free, keyless sources wit
 - **I-70 travel times**: the public COtrip 511 API has no travel-time data (`/custom/map-features?type=travelTimes` returns no features; other travel-time paths return only `{"healthy":true}`), so no travel-time numbers are shown. The I-70 section shows the GoI70 (I-70 Coalition) weekend travel forecast from `goi70.com/wp-json/wp/v2/pages?slug=travel` (CORS allowed), plus typical guidance labeled as general guidance, citing CDOT's I-70 ski-traffic page.
 - **Resort webcams**: still images published on the resort's own webcam page are embedded for Arapahoe Basin, Copper, Eldora, Loveland, Aspen Snowmass (Roundshot), Sunlight, Powderhorn, and Telluride. Images lazy-load, and a still that fails to load is hidden. Other resorts (Winter Park, Steamboat, Vail, Beaver Creek, Breckenridge, Keystone, Crested Butte, Granby Ranch, Monarch, Ski Cooper, Purgatory, Wolf Creek, Silverton) link to the official webcam page.
 - Performance: the extra data loads after the resort list renders. The 24 NWS gridpoints load 4 at a time (about 11-13 KB gzip each). Avalanche, Open-Meteo, and GoI70 are single small requests.
+
+
+### ski.html incident map (pw10)
+
+A Leaflet map (OpenStreetMap tiles) sits under the I-70 corridor summary and plots the COtrip events the page already fetches (closures, chain/traction laws, road reports, winter driving conditions), plus construction and planned-event layers when COtrip publishes any. Each event uses the start and end lat/lon from `eventReport.location`, not the full MultiLineString geometry (the winter-driving feed is several megabytes because of those lines). The default view is mountain corridors (I-70, US 6/24/40/50/160/285/550, CO 9 and other resort access routes), with an All Colorado option. Clicking a row in the list, or a report in the I-70 summary, centers the map and opens a popup with description, route/milepost, start time, and last update in Mountain Time.
+
+Additional sources, all free, keyless, and CORS-enabled:
+
+- **NWS winter/travel alerts** from `api.weather.gov/alerts/active?area=CO` (plotted when the alert includes a polygon).
+- **CDOT RWIS road weather stations** from `api-511x-co.carsprogram.org/rwis/map-features` (about 200 KB). Loaded only when the "Road weather stations" toggle is turned on.
+
+Waze reports that appear in COtrip, the keyed `data.cotrip.org` developer API, the empty/no-CORS ArcGIS CoTrip_Alerts layer, and a separate CAIC highway-closure feed were researched and not used (see the change report).
