@@ -93,3 +93,7 @@ The incident map and list share filters that apply to both:
 - Optional **search** (title, detail, route) and **updated in the last 1/6/12/24/48 hours**.
 - The count line reads **N of M shown** when any of those filters is active. **Reset filters** clears type, route, search, and time (not the mountain/statewide or road-weather toggles).
 - Choices are stored in `localStorage` (`ski-inc-filters`) and in URL query params (`inc_scope`, `inc_types`, `inc_route`, `inc_q`, `inc_hours`, `inc_rwis`). The URL wins over storage. Default values are omitted from the URL.
+
+### ski.html incident road geometry (pw12)
+
+On the incident map, a report that covers a stretch of road is now drawn along the actual road instead of as a straight line between its start and end points. The shape comes from the COtrip event feature's own `geometry` (`LineString` or `MultiLineString`, both directions when COtrip provides them), which the page already downloads with the event feeds, so there is no extra request and no third-party routing service. Geometry is converted to `[lat, lon]` paths, rounded to 5 decimals, and simplified with Douglas-Peucker (about 11 m tolerance). It is drawn as a thick line in the incident-type color with a wider semi-transparent halo of the same color, and it opens the same popup when clicked. Multi-point reports no longer also get a pin at the midpoint. If COtrip provides no road shape for a stretch, the old straight line is drawn dashed. Single-point reports stay pins. Filters, list clicks, NWS alert polygons, and the RWIS toggle are unchanged.
