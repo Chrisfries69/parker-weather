@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omaha to Parker with Oscar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Live road-trip page for Omaha, NE to Parker, CO via I-80, I-76, and E-470: NWS corridor weather, radar, Nebraska 511 and COtrip conditions, cameras, stops, and ETAs.">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Road trip">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+:root{--bg:#0b1220;--card:#121a2b;--card2:#182238;--line:#24314d;--tx:#eef2f8;--mu:#93a0b8;--accent:#7fb3e6;--gold:#f2c14e;--ok:#3ecf8e;--warn:#f5b73b;--bad:#ff6b7a;--cream:#fdf2d0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--accent)}
+img{max-width:100%;display:block}
+.wrap{max-width:1040px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.top img.logo{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);flex:0 0 auto}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:22px;letter-spacing:-.2px}
+.brand .tag{color:var(--mu);font-size:13px;margin-top:2px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.back,.btn{appearance:none;font:inherit;font-size:13px;font-weight:650;color:var(--tx);text-decoration:none;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.back{border-radius:999px;color:var(--mu);font-size:12px;padding:6px 10px;min-height:34px}
+.back:hover,.btn:hover{color:var(--tx)}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.6}
+.btn.primary{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);font-weight:700}
+.muted{color:var(--mu)}
+.small{font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center}
+.metric b{display:block;font-size:22px;letter-spacing:-.3px}
+.metric span{display:block;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+.metric small{display:block;font-size:11px;color:var(--mu);margin-top:2px}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.maps .btn{min-height:46px;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;min-height:36px}
+.chip[aria-pressed="true"]{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc}
+.alert{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--card2);border-left:4px solid var(--line);margin-bottom:8px}
+.alert.warn{border-left-color:var(--warn);background:#221d12}
+.alert.bad{border-left-color:var(--bad);background:#261519}
+.alert.ok{border-left-color:var(--ok)}
+.alert b{display:block;margin-bottom:2px}
+.alert .d{color:#d5ddec;font-size:13px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.stamp{font-size:12px;color:var(--mu)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+tr:last-child td{border-bottom:0}
+.wx td:nth-child(n+2),.eta td:nth-child(n+2){white-space:nowrap}
+.hourly{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;-webkit-overflow-scrolling:touch}
+.hr{flex:0 0 68px;background:var(--card2);border-radius:10px;padding:6px 4px;text-align:center;font-size:11px;color:var(--mu)}
+.hr b{display:block;color:var(--tx);font-size:15px}
+.stops{display:grid;gap:10px}
+.stop{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stop.backup{border-style:dashed}
+.stop .nm{font-weight:750;font-size:16px}
+.stop .meta{font-size:12px;color:var(--mu);margin-top:2px}
+.stop p{margin:8px 0 0;font-size:13px;color:#d5ddec}
+.stop .links{display:flex;gap:8px;margin-top:10px}
+.stop .links .btn{flex:1;min-height:42px}
+.ev{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.ev.closure{border-left-color:var(--bad)}
+.ev.chain,.ev.winter,.ev.incident{border-left-color:var(--warn)}
+.ev.work{border-left-color:#93a0b8}
+.ev .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--mu)}
+.ev .t{font-weight:650;margin-top:2px}
+.ev .d{font-size:13px;color:#c9d2e3;margin-top:4px}
+.cams,.radar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:760px){.cams{grid-template-columns:repeat(3,1fr)}.radar{grid-template-columns:1fr 1fr}}
+.cam{background:var(--card2);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;color:inherit;text-align:left;font:inherit;cursor:pointer;width:100%}
+.cam img,.radar img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#070b14}
+.radar img{aspect-ratio:600/550;object-fit:contain;background:#05070c}
+.cam figcaption,.radar figcaption,.cam .cap,.radar .cap{font-size:11px;color:var(--mu);padding:6px 8px;line-height:1.3}
+.cam.failed img{opacity:.35}
+.check{display:grid;gap:8px}
+.check label{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.check input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}
+.check .done span{text-decoration:line-through;color:var(--mu)}
+.fuel-list{margin:8px 0 0 18px;padding:0}
+.fuel-list li{margin:4px 0}
+.diagram{width:100%;height:auto;background:#0e1626;border:1px solid var(--line);border-radius:14px}
+.foot{font-size:12px;color:var(--mu);margin-top:10px;line-height:1.5}
+.err{color:var(--warn)}
+input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:16px;min-height:42px}
+.lightbox{position:fixed;inset:0;background:rgba(5,8,14,.88);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+.lightbox[hidden]{display:none!important}
+.lightbox img{max-width:min(1100px,100%);max-height:78vh;border-radius:12px;background:#000}
+.lightbox .box{width:min(1100px,100%)}
+.lightbox .cap{color:var(--tx);margin:8px 0}
+[hidden]{display:none!important}
+@media (max-width:640px){
+  .metrics{grid-template-columns:1fr 1fr 1fr}
+  .metric b{font-size:18px}
+  .top{flex-wrap:wrap}
+  .nav{width:100%;justify-content:flex-start}
+  .wx,.eta{display:block;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img class="logo" src="icon-192.png" alt="" width="44" height="44">
+    <div class="brand">
+      <h1 id="trip-title">Omaha to Parker with Oscar</h1>
+      <div class="tag" id="trip-tag">Live corridor weather, roads, cameras, and stops</div>
+    </div>
+    <nav class="nav" aria-label="Related pages">
+      <a class="back" href="./">Weather</a>
+      <a class="back" href="ski.html">Ski &amp; Roads</a>
+    </nav>
+  </header>
+
+  <div class="toolbar">
+    <div class="stamp" id="updated">Loading live feeds&hellip;</div>
+    <button type="button" class="btn primary" id="refresh">Refresh</button>
+  </div>
+
+  <div class="metrics" id="metrics"></div>
+  <div class="maps" id="route-maps"></div>
+
+  <section class="card" id="alerts-sec">
+    <h2>Active alerts</h2>
+    <div id="alerts"><div class="muted small">Loading NWS alerts&hellip;</div></div>
+  </section>
+
+  <section class="card">
+    <h2>The corridor</h2>
+    <div id="diagram"></div>
+    <p class="foot">Distances are route miles from Omaha. The fuel line is a planning illustration for a 24-gallon tank at 17 mpg, filled at North Platte and topped off at Brush. Weather colors update from the live NWS forecast.</p>
+  </section>
+
+  <section class="card">
+    <h2>Departure time and arrivals</h2>
+    <div class="chips" id="dep-chips" role="group" aria-label="Departure time presets"></div>
+    <div class="row" style="margin:8px 0 10px">
+      <label class="small muted" for="dep-custom">Or type a departure time, CT</label>
+      <input id="dep-custom" type="text" inputmode="text" placeholder="7:30 AM" autocomplete="off">
+    </div>
+    <p id="arrive-note"></p>
+    <div id="eta"></div>
+    <p class="foot">Arrivals include about 20 minutes at each planned stop already passed. Backup stops show the time if you drive straight there. About 315 miles in, west of Paxton, clocks go back an hour to Mountain Time. Sunset is the live Parker sunset for the arrival date.</p>
+  </section>
+
+  <section class="card">
+    <h2>Stops for gas and Oscar</h2>
+    <div class="stops" id="stops"></div>
+  </section>
+
+  <section class="card">
+    <h2>Fuel in the Silverado</h2>
+    <div id="fuel"></div>
+  </section>
+
+  <section class="card">
+    <h2>Live corridor weather</h2>
+    <div id="weather"><div class="muted small">Loading National Weather Service forecasts&hellip;</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Corridor incidents and road surface</h2>
+    <div class="chips" id="road-filters" role="group" aria-label="Filter road reports">
+      <button type="button" class="chip" data-road="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-road="ne" aria-pressed="false">I-80 Nebraska</button>
+      <button type="button" class="chip" data-road="co" aria-pressed="false">I-76 &amp; E-470 Colorado</button>
+    </div>
+    <div id="incidents"><div class="muted small">Loading Nebraska 511 and COtrip&hellip;</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Road cameras along the corridor</h2>
+    <div class="cams" id="cameras"></div>
+    <p class="foot">Live stills from NDOT and CDOT, east to west. Tap a camera to open the full live image. A camera that fails to load stays labeled so you can retry after Refresh.</p>
+  </section>
+
+  <section class="card">
+    <h2>Radar and wind</h2>
+    <div class="radar" id="radar"></div>
+    <div class="row" id="radar-links" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2>E-470 toll</h2>
+    <div id="toll"></div>
+  </section>
+
+  <section class="card">
+    <h2>Winter and Oscar checklist</h2>
+    <div class="check" id="checklist"></div>
+    <p class="foot">Checks stay on this device.</p>
+  </section>
+
+  <p class="foot" id="sources"></p>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="box">
+    <img id="lb-img" alt="">
+    <div class="cap" id="lb-cap"></div>
+    <div class="row">
+      <a class="btn" id="lb-open" href="#" target="_blank" rel="noopener">Open live image</a>
+      <button type="button" class="btn" id="lb-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* Reusable trip configs. Add another object to TRIPS and open roadtrip.html?trip=id */
+var TRIPS = {
+  'omaha-parker-oscar': {
+    id: 'omaha-parker-oscar',
+    title: 'Omaha to Parker with Oscar',
+    tag: '2020 Chevy Silverado · I-80 W, I-76 W, E-470 S · gas and potty stops for Oscar',
+    vehicle: '2020 Chevy Silverado',
+    companion: 'Oscar',
+    origin: {name:'Omaha, NE', lat:41.2565, lon:-95.9345, tz:'America/Chicago'},
+    dest: {name:'Parker, CO', lat:39.5186, lon:-104.7614, tz:'America/Denver'},
+    totalMiles: 555,
+    cruiseMph: 70,
+    stopMinutes: 20,
+    tzMile: 315,
+    routeApple: 'https://maps.apple.com/?saddr=Omaha%2C%20NE&daddr=41.1186,-102.0830+to:39.8191,-104.7411+to:39.5186,-104.7614&dirflg=d',
+    routeGoogle: 'https://www.google.com/maps/dir/?api=1&origin=Omaha%2C+NE&destination=Parker%2C+CO&waypoints=41.1186%2C-102.0830%7C39.8191%2C-104.7411&travelmode=driving',
+    windy: 'https://www.windy.com/?gust,40.8,-100.3,6',
+    radar: [
+      {id:'KOAX', name:'Omaha radar, KOAX', href:'https://radar.weather.gov/station/koax/standard'},
+      {id:'KFTG', name:'Denver radar, KFTG', href:'https://radar.weather.gov/station/kftg/standard'}
+    ],
+    weather: [
+      {name:'Omaha', lat:41.2565, lon:-95.9345, station:'KOMA', miles:0, tz:'CT'},
+      {name:'Lincoln', lat:40.8136, lon:-96.7026, station:'KLNK', miles:55, tz:'CT'},
+      {name:'York', lat:40.8681, lon:-97.5920, station:'KJYR', miles:103, tz:'CT'},
+      {name:'Kearney', lat:40.6995, lon:-99.0817, station:'KEAR', miles:185, tz:'CT'},
+      {name:'North Platte', lat:41.1403, lon:-100.7601, station:'KLBF', miles:277, tz:'CT'},
+      {name:'Ogallala', lat:41.1283, lon:-101.7196, station:'KOGA', miles:330, tz:'CT'},
+      {name:'Sterling', lat:40.6255, lon:-103.2077, station:'KSTK', miles:416, tz:'MT'},
+      {name:'Fort Morgan', lat:40.2503, lon:-103.8000, station:'KFMM', miles:470, tz:'MT'},
+      {name:'Parker', lat:39.5186, lon:-104.7614, station:'KAPA', miles:555, tz:'MT'}
+    ],
+    stops: [
+      {name:'Petro York', exit:'I-80 exit 353', miles:103, kind:'main', note:'Pet area, fuel, Iron Skillet 6 AM to 10 PM. An easy first stretch for Oscar.', lat:40.8188, lon:-97.60018},
+      {name:"Love's Aurora", exit:'I-80 exit 332', miles:124, kind:'backup', note:'Dog park, open 24 hours. If Oscar needs a break before North Platte.', lat:40.81931, lon:-97.99849},
+      {name:'Kearney Rest Area westbound', exit:'I-80, milepost 271', miles:185, kind:'backup', note:'Restrooms. Quick potty-only backup; a pet area is not confirmed here.', lat:40.67153, lon:-99.12096},
+      {name:"Love's North Platte", exit:'I-80 exit 179', miles:277, kind:'main', note:"Dog park, open 24 hours, Subway and McDonald's.", lat:41.10293, lon:-100.72294, fuel:'Fill up'},
+      {name:'TA Ogallala', exit:'I-80 exit 126', miles:330, kind:'backup', note:'Pet area, fuel 24/7. Backup break before I-76.', lat:41.11371, lon:-101.71289},
+      {name:'Sterling Rest Area', exit:'I-76 exit 125', miles:416, kind:'main', note:'Small fenced dog area with waste-bag stations; listed hours sunrise to sunset. No fuel.', lat:40.62006, lon:-103.17966},
+      {name:"Love's Brush", exit:'I-76 exit 89', miles:452, kind:'main', note:"Dog park, open 24 hours, Carl's Jr. About 103 miles from Parker.", lat:40.26634, lon:-103.63916, fuel:'Top off'},
+      {name:"Love's Hudson", exit:'I-76 exit 31', miles:509, kind:'main', note:'Dog park, open 24 hours. Last good break for Oscar before E-470.', lat:40.07774, lon:-104.64817},
+      {name:'Parker', exit:'E-470 exit 5, Parker Road', miles:555, kind:'end', note:'E-470 S to exit 5, then Parker Road south.', lat:39.5186, lon:-104.7614}
+    ],
+    cameras: [
+      {label:'Omaha', detail:'I-80 milepost 453, Jct I-480', area:'ne', match:/omaha|jfk|i-480/i, fallback:'https://dot511.nebraska.gov/images/vid-002080453-00.jpg'},
+      {label:'Lincoln', detail:'I-80 milepost 404, N 27th St', area:'ne', match:/lincoln.*27th|n 27th/i, fallback:'https://dot511.nebraska.gov/images/vid-001080403-00.jpg'},
+      {label:'York', detail:'I-80 milepost 353', area:'ne', match:/york/i, fallback:'https://dot511.nebraska.gov/images/vid-004080353-00.jpg'},
+      {label:'Kearney', detail:'I-80 milepost 273, N-44', area:'ne', match:/kearney.*n-44|n-44/i, fallback:'https://dot511.nebraska.gov/images/vid-004080272-00.jpg'},
+      {label:'North Platte', detail:'I-80 milepost 179', area:'ne', match:/north platte/i, fallback:'https://dot511.nebraska.gov/images/vid-006080179-01.jpg'},
+      {label:'Ogallala', detail:'I-80 milepost 127, N-61', area:'ne', match:/ogallala/i, fallback:'https://dot511.nebraska.gov/images/vid-006080126-01.jpg'},
+      {label:'Big Springs', detail:'I-80 milepost 103, I-76 South', area:'ne', match:/big springs/i, fallback:'https://dot511.nebraska.gov/images/vid-006080102-01.jpg'},
+      {label:'Julesburg', detail:'I-76 milepost 180, US 385', area:'co', match:/julesburg/i, fallback:'https://cocam.carsprogram.org/Cellular/076W18030CAM1RP1.jpg'},
+      {label:'Sterling', detail:'I-76 milepost 124, 1 mile west of US 6', area:'co', match:/sterling/i, fallback:'https://cocam.carsprogram.org/Snapshots/076E12380CAM1RHS.flv.png'},
+      {label:'Brush', detail:'I-76 milepost 89, Hospital Rd', area:'co', match:/brush/i, fallback:'https://cocam.carsprogram.org/Snapshots/076W08870CAM1MED.flv.png'},
+      {label:'Fort Morgan', detail:'I-76 milepost 80, CO 52', area:'co', match:/fort morgan/i, fallback:'https://cocam.carsprogram.org/Snapshots/076E08010CAM1MED.flv.png'},
+      {label:'Hudson', detail:'I-76 milepost 31.5, Main St / CO 52', area:'co', match:/hudson/i, fallback:'https://cocam.carsprogram.org/Snapshots/076W03150CAM1RP1.flv.png'}
+    ],
+    fuel: {
+      tank: 24, mpg: 17,
+      notes: [
+        'Leave Omaha with a full tank.',
+        "Fill up at Love's North Platte, exit 179, about 277 miles in.",
+        "Top off at Love's Brush, exit 89 on I-76, about 175 miles later. From there Parker is about 103 miles.",
+        'Keep the gauge above a quarter tank on I-76, where exits with services are farther apart.'
+      ],
+      fills: [{miles:0, gal:24},{miles:277, gal:24},{miles:452, gal:24}]
+    },
+    ndotBBox: {north:41.45, south:40.55, east:-95.70, west:-102.25},
+    ndotTiles: [
+      {north:41.40, south:40.95, east:-95.70, west:-96.80},
+      {north:41.15, south:40.70, east:-96.70, west:-98.00},
+      {north:41.05, south:40.55, east:-97.90, west:-99.30},
+      {north:41.25, south:40.85, east:-99.20, west:-100.90},
+      {north:41.30, south:40.95, east:-100.80, west:-102.25}
+    ],
+    coRoutes: ['I-76','E-470','CO 83'],
+    checklist: [
+      {id:'salt', text:'Towel and wipes for road salt on Oscar\'s paws.'},
+      {id:'water', text:'Water and a collapsible bowl; keep the water from freezing in the cab.'},
+      {id:'leash', text:'Leash and extra waste bags, since high-plains gusts carry loose bags off.'},
+      {id:'coat', text:'Warm coat or blanket for short stops in single-digit wind chills.'},
+      {id:'paws', text:'Keep walks short and leashed, and check his paws before he gets back in.'},
+      {id:'tank', text:'Leave Omaha with a full tank and the winter kit in the cab.'},
+      {id:'scraper', text:'Ice scraper, gloves, and a phone charger within reach.'},
+      {id:'511', text:'Check Nebraska 511 before leaving and COtrip before I-76.'}
+    ],
+    tollHtml: 'E-470 has no toll booths. With an ExpressToll pass, each mainline plaza is $2.60 to $2.90 for a two-axle vehicle. Without one, cameras read the plate and a <a href="https://e470.com/how-tolling-works/passenger-vehicles/" target="_blank" rel="noopener">License Plate Toll</a> statement goes to the registered owner, at $4.20 to $4.60 per plaza. See <a href="https://e470.com/toll-rates/" target="_blank" rel="noopener">E-470 toll rates</a>.'
+  }
+};
+
+var params = new URLSearchParams(location.search);
+var trip = TRIPS[params.get('trip')] || TRIPS['omaha-parker-oscar'];
+var NWS = 'https://api.weather.gov';
+var NDOT_GQL = 'https://new.511.nebraska.gov/api/graphql';
+var COTRIP_API = 'https://api-511x-co.carsprogram.org';
+var NDOT_EV_Q = 'query MapFeatures($input: MapFeaturesArgs!){ mapFeaturesQuery(input:$input){ mapFeatures{ title tooltip uri bbox __typename ... on Event { priority description } } error{ message type } } }';
+
+var state = {
+  depChoice: '7:00',
+  depCustom: '',
+  roadFilter: 'all',
+  weather: null,
+  sunset: null,
+  roads: null,
+  cameras: trip.cameras.map(function(c){ return {label:c.label, detail:c.detail, url:c.fallback, live:c.fallback}; }),
+  lastUpdated: null,
+  loading: false
+};
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function dash(v, suf){ return (v===null||v===undefined||v==='') ? '\u2014' : String(v)+(suf||''); }
+function cToF(c){ return (c==null||!isFinite(c)) ? null : Math.round(c*9/5+32); }
+function kmhToMph(v){ return (v==null||!isFinite(v)) ? null : Math.round(v*0.621371); }
+function parseWindMph(s){
+  var m=String(s||'').match(/(\d+)(?:\s*to\s*(\d+))?/);
+  if(!m) return null;
+  return m[2] ? Math.round((+m[1]+ +m[2])/2) : +m[1];
+}
+
+function getJSON(url, ms, accept){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=setTimeout(function(){ if(ctl) ctl.abort(); }, ms||20000);
+  var headers={};
+  if(accept) headers.Accept=accept;
+  return fetch(url,{cache:'no-store', signal:ctl?ctl.signal:undefined, headers:headers})
+    .then(function(r){ clearTimeout(to); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .catch(function(e){ clearTimeout(to); throw e; });
+}
+function nwsGet(url){
+  return getJSON(url, 15000, 'application/geo+json, application/json').catch(function(){
+    return new Promise(function(res){ setTimeout(res, 900); }).then(function(){ return getJSON(url, 15000, 'application/geo+json, application/json'); });
+  });
+}
+function pool(items, n, fn){
+  var i=0, out=new Array(items.length);
+  function next(){
+    if(i>=items.length) return Promise.resolve();
+    var idx=i++;
+    return Promise.resolve(fn(items[idx], idx)).then(function(v){ out[idx]=v; return next(); });
+  }
+  var workers=[];
+  for(var w=0; w<Math.min(n, items.length); w++) workers.push(next());
+  return Promise.all(workers).then(function(){ return out; });
+}
+
+function fmtClock(mins){
+  var t=((Math.round(mins)%1440)+1440)%1440;
+  var h=Math.floor(t/60), m=t%60, ap=h>=12?'PM':'AM';
+  h=h%12; if(h===0) h=12;
+  return h+':'+(m<10?'0':'')+m+' '+ap;
+}
+function parseDeparture(v){
+  var m=String(v||'').trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if(!m) return 7*60;
+  var h=parseInt(m[1],10), min=m[2]?parseInt(m[2],10):0, ap=(m[3]||'am').toLowerCase();
+  if(h>23||min>59) return 7*60;
+  if(ap==='pm' && h<12) h+=12;
+  if(ap==='am' && h===12) h=0;
+  if(!m[3] && h<=10) { /* bare 7:30 stays morning for this trip */ }
+  return h*60+min;
+}
+function mainStopMiles(){ return trip.stops.filter(function(s){ return s.kind==='main'; }).map(function(s){ return s.miles; }); }
+function arrivalCT(depCT, stop){
+  var drive=(stop.miles/trip.cruiseMph)*60;
+  var stops=mainStopMiles().filter(function(m){ return m<stop.miles; }).length;
+  return depCT + drive + stops*trip.stopMinutes;
+}
+function localArrival(depCT, stop){
+  var ct=arrivalCT(depCT, stop);
+  return stop.miles>=trip.tzMile ? fmtClock(ct-60)+' MT' : fmtClock(ct)+' CT';
+}
+function appleStop(s){ return 'https://maps.apple.com/?daddr='+s.lat+','+s.lon+'&dirflg=d'; }
+function googleStop(s){ return 'https://www.google.com/maps/dir/?api=1&destination='+s.lat+'%2C'+s.lon+'&travelmode=driving'; }
+function currentDep(){ return state.depCustom.trim() ? parseDeparture(state.depCustom) : parseDeparture(state.depChoice); }
+
+function htmlText(s){
+  if(!s) return {text:'', typ:null, phrases:[]};
+  var d=document.createElement('div');
+  d.innerHTML=s;
+  var typ=null, el=d.querySelector('[data-test-desc-type]');
+  if(el) typ=el.getAttribute('data-test-desc-type');
+  var phrases=[], spans=d.querySelectorAll('[data-test-desc-phrase]');
+  for(var i=0;i<spans.length;i++){
+    var ph=(spans[i].textContent||'').replace(/\s+/g,' ').trim();
+    if(ph) phrases.push(ph);
+  }
+  return {text:(d.textContent||'').replace(/\s+/g,' ').trim(), typ:typ, phrases:phrases};
+}
+function clipTxt(s,n){
+  s=String(s||'').replace(/\s+/g,' ').trim();
+  if(s.length<=n) return s;
+  return s.slice(0,n).replace(/\s+\S*$/,'')+'\u2026';
+}
+function eventKind(typ, title){
+  typ=String(typ||'');
+  var t=String(title||'').toLowerCase();
+  if(typ==='winterDriving'||typ==='winter') return 'winter';
+  if(typ==='roadClosures'||typ==='closures'||typ==='roadClosure') return 'closure';
+  if(typ==='chainLaws'||typ==='chain') return 'chain';
+  if(typ==='roadWork'||typ==='constructionReports'||typ==='construction') return 'work';
+  if(/\b(roadwork|construction|guardrail|paving)\b/.test(t)) return 'work';
+  if(/\bclosed\b/.test(t) && !/lane closed/.test(t)) return 'closure';
+  return 'incident';
+}
+function kindLabel(k){ return {winter:'Road conditions', closure:'Closure', incident:'Incident', chain:'Chain / traction', work:'Construction'}[k]||'Report'; }
+function corridorNe(title, tooltip){
+  var s=String(title||'').toUpperCase();
+  return /^I-?80\b/.test(s) || /^I-?76\b/.test(s);
+}
+function corridorCo(route, title){
+  var s=((route||'')+' '+(title||'')).toUpperCase().replace(/\s+/g,'');
+  return /I-?76/.test(s) || /E-?470/.test(s) || /CO-?83/.test(s);
+}
+function stillFromViews(views){
+  views=views||[];
+  var i,v,m;
+  for(i=0;i<views.length;i++){
+    v=views[i];
+    if(v && !v.broken && v.type==='STILL_IMAGE' && v.url) return v.url;
+  }
+  for(i=0;i<views.length;i++){
+    v=views[i];
+    if(!v||v.broken) continue;
+    if(v.videoPreviewUrl) return v.videoPreviewUrl;
+    m=String(v.url||'').match(/\/rtplive\/([^/]+)\/playlist\.m3u8/i);
+    if(m) return 'https://cocam.carsprogram.org/Snapshots/'+m[1]+'.flv.png';
+  }
+  return null;
+}
+function gridValueAt(series, when){
+  var vals=(series&&series.values)||[];
+  var t=when.getTime();
+  for(var i=0;i<vals.length;i++){
+    var vt=String(vals[i].validTime||'');
+    var parts=vt.split('/');
+    var start=Date.parse(parts[0]);
+    if(!isFinite(start)) continue;
+    var dur=parts[1]||'PT1H';
+    var hours=1;
+    var hm=dur.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
+    if(hm) hours=(hm[1]?+hm[1]:0)+(hm[2]?+hm[2]/60:0) || 1;
+    if(t>=start && t<start+hours*3600000) return vals[i].value;
+  }
+  return vals.length ? vals[0].value : null;
+}
+function unitToF(series, val){
+  if(val==null||!isFinite(val)) return null;
+  var u=String((series&&series.uom)||'');
+  return /degC/i.test(u) ? cToF(val) : Math.round(val);
+}
+function unitToMph(series, val){
+  if(val==null||!isFinite(val)) return null;
+  var u=String((series&&series.uom)||'');
+  return /km_h/i.test(u) ? kmhToMph(val) : Math.round(val);
+}
+function snowy(text){ return /snow|sleet|ice|freezing|wintry|blizzard|flurr/i.test(text||''); }
+function fmtWhen(d, tz, tag){
+  try{
+    return new Intl.DateTimeFormat('en-US',{timeZone:tz, weekday:'short', hour:'numeric', minute:'2-digit'}).format(d)+' '+tag;
+  }catch(e){ return ''; }
+}
+
+function loadPlace(p){
+  var out={name:p.name, ok:false, err:null, temp:null, wind:null, gust:null, chill:null, sky:'', hourly:[], alerts:[]};
+  return nwsGet(NWS+'/points/'+p.lat+','+p.lon).then(function(pt){
+    var props=pt.properties||{};
+    return Promise.all([
+      nwsGet(props.forecastHourly).then(function(j){
+        var periods=((j.properties||{}).periods)||[];
+        out.hourly=periods.slice(0,8).map(function(h){
+          return {t:h.startTime, temp:h.temperature, wind:h.windSpeed, dir:h.windDirection, sky:h.shortForecast};
+        });
+        if(periods[0]){
+          out.temp=periods[0].temperature;
+          out.wind=parseWindMph(periods[0].windSpeed);
+          out.sky=periods[0].shortForecast||'';
+        }
+      }),
+      nwsGet(props.forecastGridData).then(function(j){
+        var g=j.properties||{}, now=new Date();
+        out.gust=unitToMph(g.windGust, gridValueAt(g.windGust, now));
+        out.chill=unitToF(g.windChill, gridValueAt(g.windChill, now));
+        if(out.temp==null) out.temp=unitToF(g.temperature, gridValueAt(g.temperature, now));
+      }).catch(function(){}),
+      nwsGet(NWS+'/alerts/active?point='+p.lat+','+p.lon).then(function(j){
+        out.alerts=j.features||[];
+      }).catch(function(){}),
+      p.station ? nwsGet(NWS+'/stations/'+p.station+'/observations/latest').then(function(j){
+        var o=j.properties||{};
+        var tc=o.temperature&&o.temperature.value;
+        var gc=o.windGust&&o.windGust.value;
+        var wc=o.windChill&&o.windChill.value;
+        var ws=o.windSpeed&&o.windSpeed.value;
+        if(tc!=null) out.temp=cToF(tc);
+        if(gc!=null) out.gust=kmhToMph(gc);
+        if(wc!=null) out.chill=cToF(wc);
+        if(ws!=null && out.wind==null) out.wind=kmhToMph(ws);
+        if(o.textDescription) out.sky=o.textDescription;
+        out.obs=true;
+      }).catch(function(){}) : Promise.resolve()
+    ]).then(function(){ out.ok=out.temp!=null||!!out.sky; return out; });
+  }).catch(function(e){ out.err=String(e.message||e); return out; });
+}
+
+function loadWeather(){
+  return Promise.all([
+    pool(trip.weather, 3, loadPlace),
+    getJSON('https://api.open-meteo.com/v1/forecast?latitude='+trip.dest.lat+'&longitude='+trip.dest.lon+'&daily=sunset&timezone='+encodeURIComponent(trip.dest.tz)+'&forecast_days=3', 15000)
+      .then(function(j){ return {ok:true, days:(j.daily&&j.daily.time)||[], sunsets:(j.daily&&j.daily.sunset)||[]}; })
+      .catch(function(e){ return {ok:false, err:String(e.message||e), days:[], sunsets:[]}; })
+  ]).then(function(r){
+    state.weather={places:r[0], sunset:r[1]};
+    state.sunset=r[1];
+  });
+}
+
+function ndotQuery(bbox, zoom, slug){
+  var input={north:bbox.north, south:bbox.south, east:bbox.east, west:bbox.west, zoom:zoom, layerSlugs:[slug]};
+  var url=NDOT_GQL+'?query='+encodeURIComponent(NDOT_EV_Q)+'&variables='+encodeURIComponent(JSON.stringify({input:input}));
+  return getJSON(url, 20000).then(function(j){
+    if(j.errors) throw new Error((j.errors[0]&&j.errors[0].message)||'GraphQL error');
+    var q=(j.data&&j.data.mapFeaturesQuery)||{};
+    if(q.error&&q.error.message) throw new Error(q.error.message);
+    return (q.mapFeatures||[]).filter(function(f){ return f && f.__typename!=='Cluster'; });
+  });
+}
+function parseNdot(features, slug){
+  var events=[];
+  (features||[]).forEach(function(f,i){
+    var title=clipTxt(f.title||f.tooltip||'', 160);
+    if(!corridorNe(title, f.tooltip)) return;
+    var parsed=htmlText(f.description||'');
+    var typ=parsed.typ||slug;
+    var detail=parsed.phrases.length?parsed.phrases.join('. '):parsed.text;
+    events.push({
+      id:f.uri||('ne-'+slug+'-'+i), area:'ne', kind:eventKind(typ, title),
+      title:title||'Road report', detail:clipTxt(detail||f.tooltip||'', 280),
+      source:'Nebraska 511'
+    });
+  });
+  return events;
+}
+function loadNdot(){
+  var winter=ndotQuery(trip.ndotBBox, 8, 'winterDriving').then(function(f){ return {ok:true, events:parseNdot(f,'winterDriving')}; }, function(e){ return {ok:false, err:String(e.message||e), events:[]}; });
+  var tiles=[];
+  trip.ndotTiles.forEach(function(bb){
+    ['roadReports','roadClosures','constructionReports'].forEach(function(slug){
+      tiles.push(ndotQuery(bb, 12, slug).then(function(f){ return {ok:true, events:parseNdot(f, slug)}; }, function(e){ return {ok:false, err:String(e.message||e), events:[]}; }));
+    });
+  });
+  var cams=getJSON('https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0/query?where=1%3D1&outFields=name,city,route,location,Status,PhotoURL&f=json&outSR=4326&inSR=4326&geometry='+trip.ndotBBox.west+','+trip.ndotBBox.south+','+trip.ndotBBox.east+','+trip.ndotBBox.north+'&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects', 20000)
+    .then(function(j){ return {ok:true, features:j.features||[]}; }, function(e){ return {ok:false, err:String(e.message||e), features:[]}; });
+  return Promise.all([winter, cams].concat(tiles)).then(function(parts){
+    var evOk=parts[0].ok || parts.slice(2).some(function(p){ return p.ok; });
+    var events=parts[0].events.slice();
+    parts.slice(2).forEach(function(p){ events=events.concat(p.events); });
+    var seen={}, dedup=[];
+    events.forEach(function(e){
+      var k=(e.area||'')+'|'+(e.kind||'')+'|'+(e.title||'');
+      if(seen[k]) return;
+      seen[k]=1; dedup.push(e);
+    });
+    return {ok:evOk, err:evOk?null:(parts[0].err||'Nebraska 511 unavailable'), events:dedup, camOk:parts[1].ok, camErr:parts[1].err||null, camFeatures:parts[1].features};
+  });
+}
+function loadCotrip(){
+  var classes=['winterDriving','roadClosures','roadReports','chainLaws','roadWork'];
+  var jobs=classes.map(function(c){
+    return getJSON(COTRIP_API+'/events/map-features?eventClassifications='+c, 45000).then(function(j){ return {ok:true, cls:c, features:(j&&j.features)||[]}; }, function(e){ return {ok:false, cls:c, err:String(e.message||e), features:[]}; });
+  });
+  jobs.push(getJSON(COTRIP_API+'/cameras/map-features', 30000).then(function(j){ return {ok:true, cls:'cameras', features:(j&&j.features)||[]}; }, function(e){ return {ok:false, cls:'cameras', err:String(e.message||e), features:[]}; }));
+  return Promise.all(jobs).then(function(parts){
+    var evOk=parts.slice(0,-1).some(function(p){ return p.ok; });
+    var events=[];
+    parts.slice(0,-1).forEach(function(p){
+      if(!p.ok) return;
+      (p.features||[]).forEach(function(f,i){
+        var pr=f.properties||{};
+        if(pr.active===false) return;
+        var parsed=htmlText(pr.description||'');
+        if(parsed.typ==='wazeReports'||parsed.typ==='truckersReports') return;
+        var title=clipTxt(String(pr.tooltip||pr.title||'').replace(/<[^>]+>/g,' '), 160);
+        var route=pr.route||(((pr.eventReport||{}).location||{}).routeDesignator)||'';
+        if(!corridorCo(route, title)) return;
+        var detail=parsed.phrases.length?parsed.phrases.join('. '):parsed.text;
+        events.push({
+          id:pr.id||('co-'+p.cls+'-'+i), area:'co', kind:eventKind(parsed.typ||p.cls, title),
+          title:title||(route||'Road report'), detail:clipTxt(detail, 280),
+          updated:pr.updated, source:'CDOT COtrip', route:route
+        });
+      });
+    });
+    var seen={}, dedup=[];
+    events.forEach(function(e){
+      var k=(e.area||'')+'|'+(e.kind||'')+'|'+(e.title||'');
+      if(seen[k]) return;
+      seen[k]=1; dedup.push(e);
+    });
+    var cams=parts[parts.length-1];
+    return {ok:evOk, err:evOk?null:'COtrip unavailable', events:dedup, camOk:!!cams.ok, camErr:cams.err||null, camFeatures:cams.features||[]};
+  });
+}
+
+function resolveCameras(ne, co){
+  var resolved=trip.cameras.map(function(c){
+    var url=c.fallback;
+    if(c.area==='ne' && ne && ne.camOk){
+      var fallbackHit=false, alt=null;
+      (ne.camFeatures||[]).forEach(function(f){
+        var a=f.attributes||{};
+        var photo=(a.PhotoURL||'').trim();
+        if(!photo) return;
+        if(photo===c.fallback){ fallbackHit=true; return; }
+        var route=String(a.route||'').replace(/^0+/,'');
+        var blob=((a.location||'')+' '+(a.city||'')+' '+(a.name||''));
+        if(route==='80' && c.match.test(blob) && !alt) alt=photo;
+      });
+      if(!fallbackHit && alt) url=alt;
+    }
+    if(c.area==='co' && co && co.camOk){
+      var fallbackHitCo=false, altCo=null;
+      (co.camFeatures||[]).forEach(function(f){
+        var p=f.properties||{};
+        var still=stillFromViews(p.views);
+        if(!still) return;
+        if(still===c.fallback){ fallbackHitCo=true; return; }
+        var route=String(p.route||'').toUpperCase();
+        var name=String(p.name||'')+' '+(p.tooltip||'');
+        if(route.indexOf('I-76')<0 && route.indexOf('I76')<0) return;
+        if(/creek|snowmass|glenwood/i.test(name)) return;
+        if(c.match.test(name) && !altCo) altCo=still;
+      });
+      if(!fallbackHitCo && altCo) url=altCo;
+    }
+    return {label:c.label, detail:c.detail, url:url, live:url};
+  });
+  state.cameras=resolved;
+}
+
+function loadRoads(){
+  return Promise.all([
+    loadNdot().catch(function(e){ return {ok:false, err:String(e.message||e), events:[], camOk:false, camFeatures:[]}; }),
+    loadCotrip().catch(function(e){ return {ok:false, err:String(e.message||e), events:[], camOk:false, camFeatures:[]}; })
+  ]).then(function(r){
+    state.roads={ne:r[0], co:r[1]};
+    resolveCameras(r[0], r[1]);
+  });
+}
+
+function sunsetMinutes(){
+  var s=state.sunset;
+  if(!s || !s.ok || !s.sunsets.length) return {mins:16*60+40, label:'about 4:40 PM MT', live:false};
+  var now=new Date();
+  var dep=currentDep();
+  var parker=trip.stops[trip.stops.length-1];
+  var arrive=arrivalCT(dep, parker)-60;
+  var dayIdx=0;
+  var localHour=Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago', hour:'numeric', hour12:false}).format(now));
+  if(localHour>=14) dayIdx=Math.min(1, s.sunsets.length-1);
+  if(arrive>=24*60) dayIdx=Math.min(dayIdx+1, s.sunsets.length-1);
+  var iso=s.sunsets[dayIdx]||s.sunsets[0];
+  var hm=String(iso).slice(11,16).split(':');
+  var mins=(+hm[0])*60+(+hm[1]);
+  return {mins:mins, label:fmtClock(mins)+' MT', live:true, date:s.days[dayIdx]};
+}
+
+function renderChrome(){
+  document.title=trip.title;
+  $('trip-title').textContent=trip.title;
+  $('trip-tag').textContent=trip.tag;
+  var driveH=trip.totalMiles/trip.cruiseMph;
+  var mains=trip.stops.filter(function(s){ return s.kind==='main'; }).length;
+  var door=driveH + mains*trip.stopMinutes/60;
+  $('metrics').innerHTML=
+    '<div class="metric"><b>'+trip.totalMiles+' mi</b><span>Omaha to Parker</span></div>'+
+    '<div class="metric"><b>'+driveH.toFixed(0)+' hr</b><span>Driving</span><small>Estimate, no stops</small></div>'+
+    '<div class="metric"><b>'+door.toFixed(1)+' hr</b><span>Door to door</span><small>With '+mains+' stops</small></div>';
+  $('route-maps').innerHTML=
+    '<a class="btn" href="'+esc(trip.routeApple)+'" target="_blank" rel="noopener">Apple Maps route</a>'+
+    '<a class="btn" href="'+esc(trip.routeGoogle)+'" target="_blank" rel="noopener">Google Maps route</a>';
+  $('fuel').innerHTML='<p>A 2020 Silverado 1500 standard or short box 4WD holds 24 gallons; a long box holds 28. Cold air and steady plains wind pull mileage down, so the plan uses 17 mpg.</p><ul class="fuel-list">'+
+    trip.fuel.notes.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join('')+'</ul>';
+  $('toll').innerHTML='<p>'+trip.tollHtml+'</p>';
+  $('sources').innerHTML='Live data from the <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>, <a href="https://www.511.nebraska.gov/" target="_blank" rel="noopener">Nebraska 511</a>, and <a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip</a>. Camera stills are official NDOT and CDOT images. Sunset uses Open-Meteo. If a feed is unavailable, the page says so and keeps the official map links. Confirm conditions before you drive.';
+  var chips=['6:00','7:00','8:00','9:00','10:00'].map(function(v){
+    var lab=(+v.split(':')[0])+' AM';
+    return '<button type="button" class="chip" data-dep="'+v+'" aria-pressed="'+(state.depChoice===v && !state.depCustom?'true':'false')+'">'+lab+'</button>';
+  }).join('');
+  $('dep-chips').innerHTML=chips;
+}
+
+function renderStops(){
+  $('stops').innerHTML=trip.stops.map(function(s){
+    return '<article class="stop'+(s.kind==='backup'?' backup':'')+'">'+
+      '<div class="nm">'+esc(s.name)+(s.kind==='backup'?' · Backup':'')+(s.fuel?' · '+esc(s.fuel):'')+'</div>'+
+      '<div class="meta">'+esc(s.exit)+' · '+s.miles+' mi</div>'+
+      '<p>'+esc(s.note)+'</p>'+
+      '<div class="links"><a class="btn" href="'+esc(appleStop(s))+'" target="_blank" rel="noopener">Apple Maps</a>'+
+      '<a class="btn" href="'+esc(googleStop(s))+'" target="_blank" rel="noopener">Google Maps</a></div></article>';
+  }).join('');
+}
+
+function renderTiming(){
+  var dep=currentDep();
+  var parker=trip.stops[trip.stops.length-1];
+  var parkerMT=arrivalCT(dep, parker)-60;
+  var sun=sunsetMinutes();
+  var before=parkerMT<=sun.mins;
+  $('arrive-note').textContent='Leaving Omaha at '+fmtClock(dep)+' CT, Parker comes at about '+fmtClock(parkerMT)+' MT. '+
+    (before ? 'That is before sunset in Parker, '+sun.label+(sun.live?'':' (estimate)')+'.' : 'That is after sunset in Parker, '+sun.label+(sun.live?'':' (estimate)')+', so the last stretch is in the dark.');
+  var rows='<table class="eta"><thead><tr><th>Stop</th><th>Miles</th><th>Arrive</th></tr></thead><tbody>';
+  rows+='<tr><td>Leave Omaha</td><td>0</td><td>'+fmtClock(dep)+' CT</td></tr>';
+  trip.stops.forEach(function(s){
+    rows+='<tr><td>'+esc(s.kind==='backup'?s.name+' (backup)':s.name)+'</td><td>'+s.miles+'</td><td>'+esc(localArrival(dep,s))+'</td></tr>';
+  });
+  rows+='</tbody></table>';
+  $('eta').innerHTML=rows;
+  Array.prototype.forEach.call($('dep-chips').querySelectorAll('[data-dep]'), function(b){
+    var on=b.getAttribute('data-dep')===state.depChoice && !state.depCustom;
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+}
+
+function wxBandColor(place){
+  if(!place || !place.ok) return '#3a4a66';
+  if(snowy(place.sky)) return '#7fb3e6';
+  if((place.gust||0)>=35) return '#f5b73b';
+  return '#3ecf8e';
+}
+function renderDiagram(){
+  var W=680, L=44, R=20, TOTAL=trip.totalMiles;
+  function x(mi){ return L+(mi/TOTAL)*(W-L-R); }
+  var places=(state.weather&&state.weather.places)||[];
+  var band='';
+  for(var i=0;i<trip.weather.length;i++){
+    var a=trip.weather[i], b=trip.weather[i+1]||{miles:TOTAL};
+    var live=places[i];
+    band+='<rect x="'+x(a.miles)+'" y="58" width="'+Math.max(2,x(b.miles)-x(a.miles))+'" height="22" fill="'+wxBandColor(live)+'" opacity="0.8"></rect>';
+  }
+  var tank=trip.fuel.tank, mpg=trip.fuel.mpg, fuelTop=168, fuelBot=254;
+  function fy(gal){ return fuelBot-(gal/tank)*(fuelBot-fuelTop); }
+  function galAt(mi, startMi, startGal){ return startGal-((mi-startMi)/mpg); }
+  var pts=[x(0)+','+fy(tank), x(277)+','+fy(galAt(277,0,tank)), x(277)+','+fy(tank), x(452)+','+fy(galAt(452,277,tank)), x(452)+','+fy(tank), x(555)+','+fy(galAt(555,452,tank))];
+  var dots='', labels='';
+  var mainIdx=0;
+  trip.stops.forEach(function(s){
+    dots+='<circle cx="'+x(s.miles)+'" cy="104" r="'+(s.kind==='backup'?4:6)+'" fill="'+(s.kind==='backup'?'#0b1220':'#7fb3e6')+'" stroke="#7fb3e6" stroke-width="2"></circle>';
+    if(s.kind!=='backup'){
+      var short=s.name.replace("Love's ",'').replace(' Rest Area','').replace('Petro ','');
+      labels+='<text x="'+x(s.miles)+'" y="'+(mainIdx%2===0?90:128)+'" font-size="10" fill="#eef2f8" text-anchor="middle">'+esc(short)+'</text>';
+      mainIdx++;
+    }
+  });
+  var ticks=[0,100,200,300,400,500,555].map(function(mi){
+    return '<line x1="'+x(mi)+'" y1="'+fuelBot+'" x2="'+x(mi)+'" y2="'+(fuelBot+4)+'" stroke="#93a0b8"></line><text x="'+x(mi)+'" y="'+(fuelBot+16)+'" font-size="10" fill="#93a0b8" text-anchor="middle">'+mi+'</text>';
+  }).join('');
+  $('diagram').innerHTML='<svg class="diagram" viewBox="0 0 '+W+' 348" role="img" aria-label="Corridor from Omaha to Parker with stops, time zone line, live weather band, and illustrated fuel level">'+
+    '<text x="'+L+'" y="18" font-size="13" fill="#eef2f8" font-weight="600">Omaha</text>'+
+    '<text x="'+(W-R)+'" y="18" font-size="13" fill="#eef2f8" font-weight="600" text-anchor="end">Parker</text>'+
+    '<text x="'+L+'" y="44" font-size="11" fill="#93a0b8">Live weather along the road</text>'+
+    band+
+    '<line x1="'+x(0)+'" y1="104" x2="'+x(TOTAL)+'" y2="104" stroke="#eef2f8" stroke-width="3" stroke-linecap="round"></line>'+
+    '<text x="'+x(175)+'" y="98" font-size="11" fill="#93a0b8" text-anchor="middle">I-80 W</text>'+
+    '<text x="'+x(435)+'" y="98" font-size="11" fill="#93a0b8" text-anchor="middle">I-76 W</text>'+
+    '<text x="'+x(538)+'" y="98" font-size="11" fill="#93a0b8" text-anchor="middle">E-470</text>'+
+    '<line x1="'+x(351)+'" y1="90" x2="'+x(351)+'" y2="112" stroke="#93a0b8"></line>'+
+    '<line x1="'+x(521)+'" y1="90" x2="'+x(521)+'" y2="112" stroke="#93a0b8"></line>'+
+    '<line x1="'+x(trip.tzMile)+'" y1="50" x2="'+x(trip.tzMile)+'" y2="'+(fuelBot+6)+'" stroke="#eef2f8" stroke-dasharray="4 3"></line>'+
+    '<text x="'+(x(trip.tzMile)+5)+'" y="146" font-size="10" fill="#93a0b8">CT → MT, mile '+trip.tzMile+'</text>'+
+    dots+labels+
+    '<text x="'+L+'" y="'+(fuelTop-6)+'" font-size="11" fill="#93a0b8">Illustrated fuel level, 24 gal tank at 17 mpg</text>'+
+    '<line x1="'+L+'" y1="'+fy(tank/4)+'" x2="'+(W-R)+'" y2="'+fy(tank/4)+'" stroke="#93a0b8" stroke-dasharray="3 3"></line>'+
+    '<text x="'+(W-R)+'" y="'+(fy(tank/4)-4)+'" font-size="10" fill="#93a0b8" text-anchor="end">Quarter tank</text>'+
+    '<polyline points="'+pts.join(' ')+'" fill="none" stroke="#7fb3e6" stroke-width="2.5" stroke-linejoin="round"></polyline>'+
+    '<line x1="'+L+'" y1="'+fuelBot+'" x2="'+(W-R)+'" y2="'+fuelBot+'" stroke="#24314d"></line>'+
+    ticks+
+    '<text x="'+((L+W-R)/2)+'" y="'+(fuelBot+32)+'" font-size="10" fill="#93a0b8" text-anchor="middle">Miles from Omaha</text>'+
+    '</svg>';
+}
+
+function renderAlerts(){
+  var places=(state.weather&&state.weather.places)||[];
+  if(!state.weather){ $('alerts').innerHTML='<div class="muted small">Loading NWS alerts&hellip;</div>'; return; }
+  var seen={}, alerts=[];
+  places.forEach(function(p){
+    (p.alerts||[]).forEach(function(f){
+      var pr=f.properties||{};
+      var id=pr.id||pr.event+'|'+(pr.areaDesc||'');
+      if(seen[id]) return;
+      seen[id]=1;
+      alerts.push(pr);
+    });
+  });
+  if(!alerts.length){
+    $('alerts').innerHTML='<div class="alert ok"><b>No active NWS alerts on the corridor points right now</b><div class="d">Check <a href="https://511.nebraska.gov/" target="_blank" rel="noopener">Nebraska 511</a> before pulling out and <a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip</a> before I-76.</div></div>';
+    return;
+  }
+  $('alerts').innerHTML=alerts.map(function(a){
+    var sev=String(a.severity||'').toLowerCase();
+    var cls=(sev==='extreme'||sev==='severe')?'bad':'warn';
+    var ends=a.ends||a.expires;
+    var when=ends?(' Until '+fmtWhen(new Date(ends),'America/Chicago','CT')+'.'):'';
+    return '<div class="alert '+cls+'"><b>'+esc(a.event||'Alert')+'</b><div class="d">'+esc(a.headline||a.areaDesc||'')+esc(when)+' '+esc(clipTxt(a.description||'', 280))+'</div></div>';
+  }).join('')+'<p class="foot">Check <a href="https://511.nebraska.gov/" target="_blank" rel="noopener">Nebraska 511</a> and <a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip</a> before you drive.</p>';
+}
+
+function renderWeather(){
+  if(!state.weather){ $('weather').innerHTML='<div class="muted small">Loading National Weather Service forecasts&hellip;</div>'; return; }
+  var places=state.weather.places||[];
+  var html='<table class="wx"><thead><tr><th>Place</th><th>Now</th><th>Wind / gusts</th><th>Wind chill</th><th>Sky</th></tr></thead><tbody>';
+  var any=false;
+  places.forEach(function(p){
+    if(p.ok) any=true;
+    html+='<tr><td>'+esc(p.name)+'</td><td>'+dash(p.temp,'°F')+'</td><td>'+
+      (p.wind!=null||p.gust!=null ? ((p.wind!=null?p.wind+' mph':'—')+(p.gust!=null?' · gusts '+p.gust:'')) : '—')+
+      '</td><td>'+dash(p.chill,'°F')+'</td><td>'+esc(p.sky|| (p.err? 'Unavailable':'—'))+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  var sun=sunsetMinutes();
+  html+='<p class="small muted" style="margin:10px 0 0">Parker sunset '+esc(sun.label)+(sun.live?' from the live forecast':' (estimate, live sunset unavailable)')+'.</p>';
+  var omaha=places[0];
+  if(omaha && omaha.hourly && omaha.hourly.length){
+    html+='<div class="small muted" style="margin-top:10px">Omaha hourly</div><div class="hourly">'+omaha.hourly.map(function(h){
+      var hh=h.t?fmtClock((+h.t.slice(11,13))*60 + (+h.t.slice(14,16))):'';
+      return '<div class="hr"><span>'+esc(hh)+'</span><b>'+dash(h.temp,'°')+'</b><span>'+esc(h.wind||'')+'</span></div>';
+    }).join('')+'</div>';
+  }
+  if(!any) html='<p class="err">NWS corridor weather could not be loaded in this browser. Open <a href="https://www.weather.gov/" target="_blank" rel="noopener">weather.gov</a> for the official forecast.</p>'+html;
+  $('weather').innerHTML=html;
+}
+
+function renderIncidents(){
+  var box=$('incidents');
+  if(!state.roads){ box.innerHTML='<div class="muted small">Loading Nebraska 511 and COtrip&hellip;</div>'; return; }
+  var ne=state.roads.ne, co=state.roads.co;
+  var list=[];
+  if(state.roadFilter!=='co') list=list.concat(ne.events||[]);
+  if(state.roadFilter!=='ne') list=list.concat(co.events||[]);
+  var html='';
+  if(!ne.ok) html+='<p class="err">Nebraska 511 could not be loaded'+(ne.err?' ('+esc(ne.err)+')':'')+'. Open the official map instead of assuming conditions.</p>';
+  if(!co.ok) html+='<p class="err">COtrip could not be loaded'+(co.err?' ('+esc(co.err)+')':'')+'. Open the official map instead of assuming conditions.</p>';
+  if(!list.length && (ne.ok||co.ok)){
+    html+='<p class="muted">No corridor incidents or road-surface reports in this filter right now.</p>';
+  }else{
+    list.forEach(function(e){
+      html+='<div class="ev '+esc(e.kind)+'"><div class="k">'+esc(kindLabel(e.kind))+' · '+esc(e.source)+'</div><div class="t">'+esc(e.title)+'</div>'+
+        (e.detail && e.detail.toLowerCase()!==e.title.toLowerCase()?'<div class="d">'+esc(e.detail)+'</div>':'')+'</div>';
+    });
+  }
+  html+='<p class="foot">Live maps: <a href="https://www.511.nebraska.gov/" target="_blank" rel="noopener">Nebraska 511</a> and <a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip</a>. Weather page: <a href="./?loc=omaha">Omaha</a> and <a href="./">Parker</a>.</p>';
+  box.innerHTML=html;
+}
+
+function bust(url){
+  if(!url) return url;
+  return url+(url.indexOf('?')>=0?'&':'?')+'cb='+Date.now();
+}
+function renderCameras(){
+  $('cameras').innerHTML=state.cameras.map(function(c,i){
+    var src=bust(c.url);
+    return '<figure class="cam" data-cam="'+i+'" style="margin:0"><img decoding="async" referrerpolicy="no-referrer" src="'+esc(src)+'" alt="'+esc(c.label+' · '+c.detail)+'">'+
+      '<figcaption>'+esc(c.label)+' · '+esc(c.detail)+'</figcaption></figure>';
+  }).join('');
+}
+function renderRadar(){
+  $('radar').innerHTML=trip.radar.map(function(r){
+    var src='https://radar.weather.gov/ridge/standard/'+r.id+'_loop.gif?cb='+Date.now();
+    return '<figure class="cam" style="margin:0"><a href="'+esc(r.href)+'" target="_blank" rel="noopener"><img referrerpolicy="no-referrer" src="'+esc(src)+'" alt="'+esc(r.name+' animated loop')+'"></a><figcaption>'+esc(r.name)+' · live NWS loop</figcaption></figure>';
+  }).join('');
+  $('radar-links').innerHTML=
+    '<a class="btn" href="'+esc(trip.windy)+'" target="_blank" rel="noopener">Windy corridor gusts</a>'+
+    '<a class="btn" href="./?loc=omaha">Parker Weather, Omaha</a>'+
+    '<a class="btn" href="./">Parker Weather, Parker</a>'+
+    trip.radar.map(function(r){ return '<a class="btn" href="'+esc(r.href)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a>'; }).join('');
+}
+
+function checkKey(){ return 'roadtrip-checklist-'+trip.id; }
+function loadChecks(){
+  try{ return JSON.parse(localStorage.getItem(checkKey())||'{}')||{}; }catch(e){ return {}; }
+}
+function renderChecklist(){
+  var saved=loadChecks();
+  $('checklist').innerHTML=trip.checklist.map(function(item){
+    var on=!!saved[item.id];
+    return '<label class="'+(on?'done':'')+'"><input type="checkbox" data-check="'+esc(item.id)+'"'+(on?' checked':'')+'><span>'+esc(item.text)+'</span></label>';
+  }).join('');
+}
+
+function renderAll(){
+  renderChrome();
+  renderStops();
+  renderTiming();
+  renderDiagram();
+  renderAlerts();
+  renderWeather();
+  renderIncidents();
+  renderCameras();
+  renderRadar();
+  renderChecklist();
+}
+
+function setStamp(ok){
+  if(ok){
+    state.lastUpdated=Date.now();
+    $('updated').textContent='Last updated '+fmtWhen(new Date(state.lastUpdated),'America/Chicago','CT');
+  }else{
+    $('updated').textContent='Some live feeds did not load'+(state.lastUpdated?' · last good '+fmtWhen(new Date(state.lastUpdated),'America/Chicago','CT'):'');
+  }
+}
+
+function refreshAll(){
+  if(state.loading) return;
+  state.loading=true;
+  $('refresh').disabled=true;
+  $('updated').textContent='Refreshing live feeds…';
+  renderRadar();
+  Promise.all([
+    loadWeather().catch(function(e){ state.weather={places:trip.weather.map(function(p){ return {name:p.name, ok:false, err:String(e.message||e), alerts:[], hourly:[]}; })}; }),
+    loadRoads().catch(function(e){ state.roads={ne:{ok:false, err:String(e.message||e), events:[]}, co:{ok:false, err:String(e.message||e), events:[]}}; })
+  ]).then(function(){
+    renderDiagram(); renderAlerts(); renderWeather(); renderIncidents(); renderCameras(); renderTiming();
+    var wxOk=state.weather && (state.weather.places||[]).some(function(p){ return p.ok; });
+    var rdOk=state.roads && (state.roads.ne.ok || state.roads.co.ok);
+    setStamp(wxOk||rdOk);
+  }).catch(function(){
+    setStamp(false);
+  }).then(function(){
+    state.loading=false;
+    $('refresh').disabled=false;
+  });
+}
+
+function openCam(i){
+  var c=state.cameras[i];
+  if(!c) return;
+  var src=bust(c.live||c.url);
+  $('lb-img').src=src;
+  $('lb-img').alt=c.label+' camera';
+  $('lb-cap').textContent=c.label+' · '+c.detail;
+  $('lb-open').href=c.live||c.url;
+  $('lightbox').hidden=false;
+}
+function closeCam(){ $('lightbox').hidden=true; $('lb-img').removeAttribute('src'); }
+
+$('refresh').addEventListener('click', refreshAll);
+$('dep-chips').addEventListener('click', function(e){
+  var b=e.target.closest('[data-dep]'); if(!b) return;
+  state.depChoice=b.getAttribute('data-dep');
+  state.depCustom='';
+  $('dep-custom').value='';
+  try{ localStorage.setItem('roadtrip-dep-'+trip.id, state.depChoice); }catch(err){}
+  renderTiming();
+});
+$('dep-custom').addEventListener('input', function(){
+  state.depCustom=this.value;
+  renderTiming();
+});
+$('road-filters').addEventListener('click', function(e){
+  var b=e.target.closest('[data-road]'); if(!b) return;
+  state.roadFilter=b.getAttribute('data-road');
+  Array.prototype.forEach.call($('road-filters').querySelectorAll('[data-road]'), function(x){
+    x.setAttribute('aria-pressed', x===b?'true':'false');
+  });
+  renderIncidents();
+});
+$('cameras').addEventListener('click', function(e){
+  var fig=e.target.closest('[data-cam]'); if(!fig) return;
+  openCam(+fig.getAttribute('data-cam'));
+});
+$('cameras').addEventListener('error', function(e){
+  if(e.target && e.target.tagName==='IMG'){
+    var fig=e.target.closest('.cam');
+    if(fig) fig.classList.add('failed');
+  }
+}, true);
+$('radar').addEventListener('error', function(e){
+  if(e.target && e.target.tagName==='IMG'){
+    var cap=e.target.parentNode && e.target.parentNode.parentNode && e.target.parentNode.parentNode.querySelector('figcaption');
+    if(cap) cap.textContent=cap.textContent.replace(/live NWS loop/,'loop unavailable — open the NWS radar link');
+  }
+}, true);
+$('lb-close').addEventListener('click', closeCam);
+$('lightbox').addEventListener('click', function(e){ if(e.target===$('lightbox')) closeCam(); });
+$('checklist').addEventListener('change', function(e){
+  var inp=e.target; if(!inp || !inp.getAttribute('data-check')) return;
+  var saved=loadChecks();
+  saved[inp.getAttribute('data-check')]=!!inp.checked;
+  try{ localStorage.setItem(checkKey(), JSON.stringify(saved)); }catch(err){}
+  renderChecklist();
+});
+
+try{
+  var savedDep=localStorage.getItem('roadtrip-dep-'+trip.id);
+  if(savedDep) state.depChoice=savedDep;
+}catch(e){}
+
+renderAll();
+refreshAll();
+setInterval(refreshAll, 10*60*1000);
+})();
+</script>
+</body>
+</html>
