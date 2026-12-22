@@ -111,9 +111,38 @@ tr:last-child td{border-bottom:0}
 .jump a{flex:0 0 auto;font-size:12px;color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--card2);white-space:nowrap}
 .jump a:hover{color:var(--tx)}
 .lbl{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;margin:10px 0 4px}
+.map-tabs,.map-layers{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.map-official{display:grid;gap:8px;margin:0 0 10px}
+@media (min-width:760px){.map-official{grid-template-columns:1fr 1fr}}
+.map-card{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.map-card b{display:block;margin-bottom:4px}
+.map-card p{margin:0 0 10px;font-size:13px;color:#d5ddec}
+.map-layout{display:grid;gap:10px}
+@media (min-width:760px){.map-layout{grid-template-columns:1.25fr .9fr;align-items:start}}
 #trip-map{height:320px;border-radius:12px;border:1px solid var(--line);background:#d8dee8;overflow:hidden}
 @media (min-width:760px){#trip-map{height:440px}}
 #trip-map .leaflet-container, .leaflet-container{height:100%;background:#d8dee8;font:inherit;border-radius:12px}
+.map-incidents{max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch}
+@media (min-width:760px){.map-incidents{max-height:440px}}
+.map-incidents .ev{margin-top:0;margin-bottom:8px}
+.map-incidents .ev.on{outline:2px solid var(--accent);outline-offset:-2px}
+.cond-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+@media (min-width:760px){.cond-strip{grid-template-columns:repeat(9,1fr)}}
+.cond{appearance:none;border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:12px;padding:8px 6px;text-align:left;font:inherit;cursor:pointer;min-height:74px}
+.cond b{display:block;font-size:12px}
+.cond span{display:block;font-size:11px;color:var(--mu);margin-top:3px;line-height:1.3}
+.cond i{display:block;width:100%;height:4px;border-radius:99px;margin-bottom:6px}
+.cond-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:8px;font-size:12px;color:var(--mu)}
+.cond-legend span{display:inline-flex;align-items:center;gap:6px}
+.cond-legend i{width:16px;height:4px;border-radius:99px;display:inline-block}
+.drive-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.drive-status{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.drive-status[hidden]{display:none!important}
+.drive-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.drive-metrics div{font-size:11px;color:var(--mu)}
+.drive-metrics b{display:block;color:var(--tx);font-size:15px;margin-top:2px}
+.gps-pulse{width:18px;height:18px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 0 rgba(59,130,246,.7);animation:gpspulse 1.6s ease-out infinite}
+@keyframes gpspulse{70%{box-shadow:0 0 0 14px rgba(59,130,246,0)}100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}}
 .trip-pin{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font:700 11px/1 -apple-system,sans-serif;color:#0b1220}
 .trip-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;font-size:12px;color:var(--mu)}
 .trip-legend span{display:inline-flex;align-items:center;gap:6px}
@@ -272,10 +301,43 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
   </section>
 
   <section class="card" id="map-sec">
-    <h2>Route and incident map</h2>
-    <div id="trip-map" role="region" aria-label="Map of the active route, stops, food stops, incidents, and cameras"></div>
-    <div class="trip-legend" id="trip-legend"></div>
-    <p class="foot" id="map-foot">The map follows the active route. Incident pins use the live Nebraska 511 and COtrip feeds when this trip is on the Omaha–Parker corridor.</p>
+    <h2>Incident map overview</h2>
+    <div class="map-tabs" id="map-tabs" role="tablist" aria-label="Map source">
+      <button type="button" class="chip" data-map-tab="corridor" aria-pressed="true">Corridor Map</button>
+      <button type="button" class="chip" data-map-tab="ne" aria-pressed="false">Nebraska 511</button>
+      <button type="button" class="chip" data-map-tab="co" aria-pressed="false">COtrip</button>
+    </div>
+    <div class="drive-bar">
+      <button type="button" class="btn primary" id="drive-toggle">Start Live Drive Mode</button>
+      <button type="button" class="chip" id="drive-follow" aria-pressed="true">Follow me</button>
+    </div>
+    <div class="drive-status" id="drive-status" hidden>
+      <div class="drive-metrics">
+        <div>Next stop<b id="drive-next">Waiting for GPS…</b></div>
+        <div>Miles left<b id="drive-left">—</b></div>
+        <div>Speed<b id="drive-speed">—</b></div>
+      </div>
+      <div class="small muted" id="drive-note">Location stays on this device. Auto-refresh: every 5m while Live Drive Mode is on.</div>
+    </div>
+    <div id="map-corridor">
+      <div class="map-layers" id="map-layers" role="group" aria-label="Map layers"></div>
+      <div class="map-layout">
+        <div>
+          <div id="trip-map" role="region" aria-label="Map of the active route, incidents, road conditions, stops, cameras, and signs"></div>
+          <div class="trip-legend" id="trip-legend"></div>
+        </div>
+        <div>
+          <div class="lbl">Active incidents</div>
+          <div class="map-incidents" id="map-incidents"><div class="muted small">Loading corridor incidents&hellip;</div></div>
+        </div>
+      </div>
+      <div class="lbl">Road conditions along the route</div>
+      <div class="cond-strip" id="cond-strip"></div>
+      <div class="cond-legend" id="cond-legend"></div>
+      <p class="foot" id="cond-note">Loading Nebraska 511 and COtrip road-surface reports&hellip;</p>
+    </div>
+    <div class="map-official" id="map-official" hidden></div>
+    <p class="foot" id="map-foot">Nebraska 511 blocks embedded maps, and the COtrip map page does not show a usable corridor map inside this page, so the official maps open in a new tab. Condition lines use the live 511 road-surface reports.</p>
   </section>
 
   <section class="card" id="roads-sec">
@@ -449,6 +511,7 @@ var NWS = 'https://api.weather.gov';
 var NDOT_GQL = 'https://new.511.nebraska.gov/api/graphql';
 var COTRIP_API = 'https://api-511x-co.carsprogram.org';
 var NDOT_EV_Q = 'query MapFeatures($input: MapFeaturesArgs!){ mapFeaturesQuery(input:$input){ mapFeatures{ title tooltip uri bbox __typename ... on Event { priority description } } error{ message type } } }';
+var NDOT_WINTER_Q = 'query MapFeatures($input: MapFeaturesArgs!){ mapFeaturesQuery(input:$input){ mapFeatures{ title tooltip uri bbox __typename features { geometry } ... on Event { priority description } } error{ message type } } }';
 var NDOT_SIGN_Q = 'query MapFeatures($input: MapFeaturesArgs!){ mapFeaturesQuery(input:$input){ mapFeatures{ title tooltip uri bbox __typename ... on Sign { signStatus signDisplayType views { uri category title __typename ... on SignImageView { imageUrl } ... on SignComboView { imageUrl textLines } ... on SignTextView { textLines } ... on SignOverlayView { imageUrl } } } } error{ message type } } }';
 
 var state = {
@@ -456,6 +519,8 @@ var state = {
   depCustom: '',
   roadFilter: 'all',
   signFilter: 'all',
+  mapLayer: 'all',
+  mapTab: 'corridor',
   stopCount: 2,
   fromAddr: DEFAULT_FROM,
   toAddr: DEFAULT_TO,
@@ -589,6 +654,88 @@ function htmlText(s){
     if(ph) phrases.push(ph);
   }
   return {text:(d.textContent||'').replace(/\s+/g,' ').trim(), typ:typ, phrases:phrases};
+}
+function conditionTone(text){
+  var t=String(text||'').toLowerCase();
+  if(/\b(closed|impassable)\b/.test(t) || (/snowpacked|ice covered|icy/.test(t) && !/icy spots|isolated/.test(t))) return {key:'bad', color:'#ff4d5e', label:'Snowpacked, icy, or closed'};
+  if(/icy spots|partial|snow.?pack|slush|icy|frozen precipitation/.test(t) && !/generally clear/.test(t)) return {key:'warn', color:'#f5b73b', label:'Partly snowpacked or icy'};
+  if(/wet|slush|frost/.test(t)) return {key:'wet', color:'#7fb3e6', label:'Wet or slush'};
+  if(/clear|dry|normal|generally clear/.test(t)) return {key:'ok', color:'#3ecf8e', label:'Clear or dry'};
+  return {key:'unk', color:'#93a0b8', label:'Condition reported'};
+}
+function decodePolyline(str, precision){
+  var coords=[], index=0, lat=0, lng=0, factor=Math.pow(10, precision||5);
+  str=String(str||'');
+  while(index<str.length){
+    for(var c=0;c<2;c++){
+      var shift=0, result=0, b;
+      do{
+        b=str.charCodeAt(index++)-63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      }while(b>=0x20 && index<=str.length);
+      var d=(result & 1) ? ~(result >> 1) : (result >> 1);
+      if(c===0) lat+=d; else lng+=d;
+    }
+    coords.push([lat/factor, lng/factor]);
+  }
+  if(coords.length && Math.abs(coords[0][0])>90) coords=coords.map(function(p){ return [p[1], p[0]]; });
+  return coords;
+}
+function dpSimplify(pts, tol){
+  if(pts.length<3) return pts;
+  var keep=new Array(pts.length); keep[0]=keep[pts.length-1]=true;
+  var stack=[[0, pts.length-1]];
+  while(stack.length){
+    var seg=stack.pop(), a=seg[0], b=seg[1];
+    var ax=pts[a][1], ay=pts[a][0], bx=pts[b][1], by=pts[b][0];
+    var dx=bx-ax, dy=by-ay, len2=dx*dx+dy*dy, best=-1, bestD=tol;
+    for(var i=a+1;i<b;i++){
+      var px=pts[i][1], py=pts[i][0], d;
+      if(len2===0) d=Math.sqrt((px-ax)*(px-ax)+(py-ay)*(py-ay));
+      else { var t=((px-ax)*dx+(py-ay)*dy)/len2; t=Math.max(0,Math.min(1,t)); d=Math.sqrt((px-(ax+t*dx))*(px-(ax+t*dx))+(py-(ay+t*dy))*(py-(ay+t*dy))); }
+      if(d>bestD){ bestD=d; best=i; }
+    }
+    if(best>0){ keep[best]=true; stack.push([a,best],[best,b]); }
+  }
+  return pts.filter(function(_,i){ return keep[i]; });
+}
+function pathFromLatLngs(coords){
+  var pts=[];
+  (coords||[]).forEach(function(c){
+    var lat=Number(c[0]), lon=Number(c[1]);
+    if(!isFinite(lat)||!isFinite(lon)) return;
+    var pt=[Math.round(lat*1e5)/1e5, Math.round(lon*1e5)/1e5];
+    var prev=pts[pts.length-1];
+    if(!prev || prev[0]!==pt[0] || prev[1]!==pt[1]) pts.push(pt);
+  });
+  pts=dpSimplify(pts, 0.0004);
+  return pts.length>=2?pts:null;
+}
+function coRoadPaths(geom){
+  if(!geom) return [];
+  var lines=[];
+  if(geom.type==='LineString') lines=[geom.coordinates];
+  else if(geom.type==='MultiLineString') lines=geom.coordinates||[];
+  var out=[];
+  lines.forEach(function(line){
+    var latlngs=(line||[]).map(function(c){ return [c[1], c[0]]; });
+    var path=pathFromLatLngs(latlngs);
+    if(path) out.push(path);
+  });
+  return out;
+}
+function neRoadPaths(feature){
+  var out=[];
+  ((feature&&feature.features)||[]).forEach(function(part){
+    var g=part && part.geometry;
+    if(!g) return;
+    if(typeof g.coordinates==='string'){
+      var path=pathFromLatLngs(decodePolyline(g.coordinates, 5));
+      if(path) out.push(path);
+    }
+  });
+  return out;
 }
 function clipTxt(s,n){
   s=String(s||'').replace(/\s+/g,' ').trim();
@@ -1289,8 +1436,35 @@ function parseNdot(features, slug){
   });
   return events;
 }
+function ndotWinterQuery(){
+  var input={north:trip.ndotBBox.north, south:trip.ndotBBox.south, east:trip.ndotBBox.east, west:trip.ndotBBox.west, zoom:8, layerSlugs:['winterDriving']};
+  var url=NDOT_GQL+'?query='+encodeURIComponent(NDOT_WINTER_Q)+'&variables='+encodeURIComponent(JSON.stringify({input:input}));
+  return getJSON(url, 20000).then(function(j){
+    if(j.errors) throw new Error((j.errors[0]&&j.errors[0].message)||'GraphQL error');
+    var q=(j.data&&j.data.mapFeaturesQuery)||{};
+    if(q.error&&q.error.message) throw new Error(q.error.message);
+    return (q.mapFeatures||[]).filter(function(f){ return f && f.__typename!=='Cluster'; });
+  });
+}
+function parseNeConditions(features){
+  var out=[];
+  (features||[]).forEach(function(f,i){
+    var title=String(f.title||'');
+    if(!corridorNe(title)) return;
+    var parsed=htmlText(f.description||'');
+    var detail=parsed.phrases.length?parsed.phrases.join('. '):parsed.text;
+    var paths=neRoadPaths(f);
+    var tone=conditionTone(detail||title);
+    out.push({
+      id:f.uri||('ne-cond-'+i), area:'ne', name:title||'I-80',
+      detail:clipTxt(detail||'Nebraska 511 reported a road-surface condition.', 280),
+      tone:tone, paths:paths, source:'Nebraska 511', updated:null
+    });
+  });
+  return out;
+}
 function loadNdot(){
-  var winter=ndotQuery(trip.ndotBBox, 8, 'winterDriving').then(function(f){ return {ok:true, events:parseNdot(f,'winterDriving')}; }, function(e){ return {ok:false, err:String(e.message||e), events:[]}; });
+  var winter=ndotWinterQuery().then(function(f){ return {ok:true, events:parseNdot(f,'winterDriving'), conditions:parseNeConditions(f)}; }, function(e){ return {ok:false, err:String(e.message||e), events:[], conditions:[]}; });
   var tiles=[];
   trip.ndotTiles.forEach(function(bb){
     ['roadReports','roadClosures','constructionReports'].forEach(function(slug){
@@ -1309,7 +1483,7 @@ function loadNdot(){
       if(seen[k]) return;
       seen[k]=1; dedup.push(e);
     });
-    return {ok:evOk, err:evOk?null:(parts[0].err||'Nebraska 511 unavailable'), events:dedup, camOk:parts[1].ok, camErr:parts[1].err||null, camFeatures:parts[1].features};
+    return {ok:evOk, err:evOk?null:(parts[0].err||'Nebraska 511 unavailable'), events:dedup, conditions:parts[0].conditions||[], condOk:!!parts[0].ok, camOk:parts[1].ok, camErr:parts[1].err||null, camFeatures:parts[1].features};
   });
 }
 function loadCotrip(){
@@ -1321,6 +1495,7 @@ function loadCotrip(){
   return Promise.all(jobs).then(function(parts){
     var evOk=parts.slice(0,-1).some(function(p){ return p.ok; });
     var events=[];
+    var conditions=[];
     parts.slice(0,-1).forEach(function(p){
       if(!p.ok) return;
       (p.features||[]).forEach(function(f,i){
@@ -1333,12 +1508,21 @@ function loadCotrip(){
         if(!corridorCo(route, title)) return;
         var detail=parsed.phrases.length?parsed.phrases.join('. '):parsed.text;
         var pt=featurePoint(f);
+        var paths=coRoadPaths(f.geometry);
         events.push({
           id:pr.id||('co-'+p.cls+'-'+i), area:'co', kind:eventKind(parsed.typ||p.cls, title),
           title:title||(route||'Road report'), detail:clipTxt(detail, 280),
           updated:pr.updated, source:'CDOT COtrip', route:route,
-          lat:pt?pt.lat:null, lon:pt?pt.lon:null
+          lat:pt?pt.lat:null, lon:pt?pt.lon:null, paths:paths
         });
+        if(p.cls==='winterDriving' && (/I-?76/i.test(route) || /E-?470/i.test(route))){
+          var seg=(String(pr.description||'').match(/data-test-desc-segments='([^']*)'/)||[])[1]||route;
+          conditions.push({
+            id:pr.id||('co-cond-'+i), area:'co', name:(route||'Colorado')+' · '+seg,
+            detail:clipTxt(detail||title, 280), tone:conditionTone(detail||title),
+            paths:paths, source:'CDOT COtrip', updated:pr.updated, route:route, segment:seg
+          });
+        }
       });
     });
     var seen={}, dedup=[];
@@ -1348,7 +1532,7 @@ function loadCotrip(){
       seen[k]=1; dedup.push(e);
     });
     var cams=parts[parts.length-1];
-    return {ok:evOk, err:evOk?null:'COtrip unavailable', events:dedup, camOk:!!cams.ok, camErr:cams.err||null, camFeatures:cams.features||[]};
+    return {ok:evOk, err:evOk?null:'COtrip unavailable', events:dedup, conditions:conditions, condOk:parts.some(function(p){ return p.cls==='winterDriving' && p.ok; }), camOk:!!cams.ok, camErr:cams.err||null, camFeatures:cams.features||[]};
   });
 }
 
@@ -1467,7 +1651,7 @@ function loadCoSigns(){
 
 function loadRoads(){
   if(!plan.showCorridorFeeds){
-    state.roads={ne:{ok:true, events:[], signsOk:true, signs:[]}, co:{ok:true, events:[], signsOk:true, signs:[]}, skipped:true};
+    state.roads={ne:{ok:true, events:[], signsOk:true, signs:[], conditions:[], condOk:true}, co:{ok:true, events:[], signsOk:true, signs:[], conditions:[], condOk:true}, skipped:true};
     return Promise.resolve();
   }
   return Promise.all([
@@ -1825,7 +2009,7 @@ function renderChecklist(){
 }
 
 var tripMap={map:null, layers:null};
-var KIND_COLOR={closure:'#ff6b7a', incident:'#c792ea', chain:'#f5b73b', work:'#93a0b8', winter:'#7fb3e6'};
+var KIND_COLOR={closure:'#ff4d5e', incident:'#ff8a3d', chain:'#f5b73b', work:'#c792ea', winter:'#7fb3e6'};
 var KIND_LETTER={closure:'X', incident:'i', chain:'C', work:'W', winter:'*'};
 function tripPin(color, letter){
   return L.divIcon({className:'', iconSize:[22,22], iconAnchor:[11,11], popupAnchor:[0,-12],
@@ -1841,6 +2025,11 @@ function ensureTripMap(){
     maxZoom:18, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(tripMap.map);
   tripMap.layers=L.layerGroup().addTo(tripMap.map);
+  tripMap.map.on('dragstart', function(){
+    if(!drive.active || !drive.follow) return;
+    drive.follow=false;
+    $('drive-follow').setAttribute('aria-pressed','false');
+  });
   setTimeout(function(){ if(tripMap.map){ tripMap.map.invalidateSize(); drawTripMap(); } }, 250);
   return tripMap.map;
 }
@@ -1880,63 +2069,208 @@ function corridorSigns(){
   if(state.signFilter!=='ne') signs=signs.concat(state.roads.co.signs||[]);
   return signs;
 }
+function corridorConditions(){
+  var list=[];
+  if(!plan.showCorridorFeeds || !state.roads) return list;
+  list=list.concat(state.roads.ne.conditions||[]);
+  list=list.concat(state.roads.co.conditions||[]);
+  return list;
+}
+function corridorEvents(){
+  var events=[];
+  if(!plan.showCorridorFeeds || !state.roads) return events;
+  events=events.concat(state.roads.ne.events||[]);
+  events=events.concat(state.roads.co.events||[]);
+  return events;
+}
+function layerOn(name){
+  return state.mapLayer==='all' || state.mapLayer===name;
+}
 function drawTripMap(){
   var map=tripMap.map;
   if(!map || !tripMap.layers) return;
   tripMap.layers.clearLayers();
+  tripMap.eventMarkers={};
+  tripMap.condLines={};
   var bounds=[];
   var line=routeLatLngs();
   if(line.length>1){
-    tripMap.layers.addLayer(L.polyline(line,{color:'#7fb3e6', weight:12, opacity:0.28, lineCap:'round', lineJoin:'round', interactive:false}));
-    tripMap.layers.addLayer(L.polyline(line,{color:'#3d7eb8', weight:5, opacity:0.95, lineCap:'round', lineJoin:'round'}));
+    tripMap.layers.addLayer(L.polyline(line,{color:'#7fb3e6', weight:10, opacity:0.22, lineCap:'round', lineJoin:'round', interactive:false}));
+    tripMap.layers.addLayer(L.polyline(line,{color:'#3d7eb8', weight:4, opacity:0.9, lineCap:'round', lineJoin:'round'}));
     line.forEach(function(pt){ bounds.push(pt); });
   }
-  activeStops().concat(plan.destStop?[plan.destStop]:[]).forEach(function(s){
-    if(!isFinite(s.lat)||!isFinite(s.lon)) return;
-    var food=!!s.special;
-    var m=L.marker([s.lat,s.lon],{icon:tripPin(food?'#f2c14e':'#e8f1fc', food?'F':'S'), title:s.name});
-    m.bindPopup('<div class="k">'+(food?'Food stop':'Planned stop')+'</div><div class="t">'+esc(s.name)+'</div><div class="d">About mile '+Math.round(s.miles||0)+'</div>', {maxWidth:260});
-    tripMap.layers.addLayer(m);
-    bounds.push([s.lat,s.lon]);
-  });
-  var events=[];
-  if(plan.showCorridorFeeds && state.roads){
-    if(state.roadFilter!=='co') events=events.concat(state.roads.ne.events||[]);
-    if(state.roadFilter!=='ne') events=events.concat(state.roads.co.events||[]);
+  if(layerOn('conditions')){
+    corridorConditions().forEach(function(seg){
+      (seg.paths||[]).forEach(function(path){
+        var pl=L.polyline(path,{color:seg.tone.color, weight:7, opacity:0.92, lineCap:'round', lineJoin:'round'});
+        var when=seg.updated?fmtWhen(new Date(seg.updated), plan.startTz, plan.startTag):'';
+        pl.bindPopup('<div class="k">Road condition · '+esc(seg.source)+'</div><div class="t">'+esc(seg.name)+'</div><div class="d">'+esc(seg.detail)+(when?' · updated '+esc(when):'')+'</div>', {maxWidth:280});
+        tripMap.layers.addLayer(pl);
+        if(!tripMap.condLines[seg.id]) tripMap.condLines[seg.id]=pl;
+      });
+    });
   }
-  events.forEach(function(e){
-    if(!isFinite(e.lat)||!isFinite(e.lon)) return;
-    var m=L.marker([e.lat,e.lon],{icon:tripPin(KIND_COLOR[e.kind]||'#93a0b8', KIND_LETTER[e.kind]||'i'), title:e.title});
-    m.bindPopup('<div class="k">'+esc(kindLabel(e.kind))+' · '+esc(e.source||'')+'</div><div class="t">'+esc(e.title)+'</div>'+(e.detail?'<div class="d">'+esc(e.detail)+'</div>':''), {maxWidth:280, maxHeight:200});
-    tripMap.layers.addLayer(m);
-  });
-  if(plan.showCorridorFeeds){
+  if(layerOn('stops')){
+    activeStops().concat(plan.destStop?[plan.destStop]:[]).forEach(function(s){
+      if(!isFinite(s.lat)||!isFinite(s.lon)) return;
+      var food=!!s.special;
+      var m=L.marker([s.lat,s.lon],{icon:tripPin(food?'#f2c14e':'#e8f1fc', food?'F':'S'), title:s.name, zIndexOffset:100});
+      m.bindPopup('<div class="k">'+(food?'Food stop':'Planned stop')+'</div><div class="t">'+esc(s.name)+'</div><div class="d">About mile '+Math.round(s.miles||0)+'</div>', {maxWidth:260});
+      tripMap.layers.addLayer(m);
+      bounds.push([s.lat,s.lon]);
+    });
+  }
+  if(layerOn('cameras') && plan.showCorridorFeeds){
     state.cameras.forEach(function(c, i){
       if(!isFinite(c.lat)||!isFinite(c.lon)) return;
-      var m=L.marker([c.lat,c.lon],{icon:tripPin('#93a0b8','C'), title:c.label+' camera'});
+      var m=L.marker([c.lat,c.lon],{icon:tripPin('#93a0b8','C'), title:c.label+' camera', zIndexOffset:200});
       m.bindPopup('<div class="k">Road camera</div><div class="t">'+esc(c.label)+'</div><div class="d">'+esc(c.detail)+'</div><img alt="'+esc(c.label)+' camera" src="'+esc(bust(c.url))+'">', {maxWidth:280});
       m.on('click', function(){ openCam(i); });
       tripMap.layers.addLayer(m);
     });
+  }
+  if(layerOn('signs') && plan.showCorridorFeeds){
     corridorSigns().forEach(function(s){
       if(!isFinite(s.lat)||!isFinite(s.lon)) return;
-      var m=L.marker([s.lat,s.lon],{icon:tripPin('#f2c14e','H'), title:s.name});
+      var m=L.marker([s.lat,s.lon],{icon:tripPin('#f2c14e','H'), title:s.name, zIndexOffset:250});
       var msg=(s.lines&&s.lines.length)?s.lines.join(' · '):(s.img?'Live sign image':'No message posted');
       m.bindPopup('<div class="k">Highway sign · '+esc(s.source)+'</div><div class="t">'+esc(s.name)+'</div><div class="d">'+esc(msg)+'</div>'+(s.img?'<img alt="'+esc(s.name)+'" src="'+esc(bust(s.img))+'">':''), {maxWidth:280});
       tripMap.layers.addLayer(m);
     });
   }
+  if(layerOn('incidents') || layerOn('conditions')){
+    corridorEvents().forEach(function(e){
+      var isCond=e.kind==='winter';
+      if(isCond && !layerOn('conditions')) return;
+      if(!isCond && !layerOn('incidents')) return;
+      if(isCond && e.paths && e.paths.length && layerOn('conditions')) return;
+      if(!isFinite(e.lat)||!isFinite(e.lon)) return;
+      var m=L.marker([e.lat,e.lon],{icon:tripPin(KIND_COLOR[e.kind]||'#ff8a3d', KIND_LETTER[e.kind]||'i'), title:e.title, zIndexOffset:e.kind==='closure'?900:700});
+      m.bindPopup('<div class="k">'+esc(kindLabel(e.kind))+' · '+esc(e.source||'')+'</div><div class="t">'+esc(e.title)+'</div>'+(e.detail?'<div class="d">'+esc(e.detail)+'</div>':''), {maxWidth:280, maxHeight:200});
+      tripMap.layers.addLayer(m);
+      tripMap.eventMarkers[e.id]=m;
+    });
+  }
+  if(drive.active && drive.marker && drive.lat!=null){
+    tripMap.layers.addLayer(drive.circle);
+    tripMap.layers.addLayer(drive.marker);
+  }
   map.invalidateSize();
-  if(bounds.length){
+  if(bounds.length && !tripMap.holdView){
     try{ map.fitBounds(bounds, {padding:[24,24], maxZoom:10}); }catch(err){}
+  }
+  restoreMapFocus();
+}
+function restoreMapFocus(){
+  if(tripMap.focusEvent && tripMap.eventMarkers && tripMap.eventMarkers[tripMap.focusEvent]){
+    tripMap.eventMarkers[tripMap.focusEvent].openPopup();
+  }else if(tripMap.focusCond && tripMap.condLines && tripMap.condLines[tripMap.focusCond]){
+    tripMap.condLines[tripMap.focusCond].openPopup();
+  }
+}
+function renderMapLayers(){
+  var box=$('map-layers');
+  if(!box) return;
+  var events=corridorEvents();
+  var incidents=events.filter(function(e){ return e.kind!=='winter'; }).length;
+  var conditions=corridorConditions().length;
+  var items=[
+    ['all','All', incidents+conditions+(state.cameras||[]).length+corridorSigns().length+activeStops().length],
+    ['incidents','Incidents & Closures', incidents],
+    ['conditions','Road Conditions', conditions],
+    ['cameras','Cameras', plan.showCorridorFeeds?(state.cameras||[]).length:0],
+    ['signs','Signs', plan.showCorridorFeeds?corridorSigns().length:0],
+    ['stops','Stops', activeStops().length]
+  ];
+  box.innerHTML=items.map(function(it){
+    return '<button type="button" class="chip" data-map-layer="'+it[0]+'" aria-pressed="'+(state.mapLayer===it[0]?'true':'false')+'">'+esc(it[1])+' · '+it[2]+'</button>';
+  }).join('');
+}
+function renderMapIncidents(){
+  var box=$('map-incidents');
+  if(!box) return;
+  if(!plan.showCorridorFeeds){ box.innerHTML='<p class="muted small">Corridor incidents stay on for Omaha ↔ Parker trips.</p>'; return; }
+  if(!state.roads){ box.innerHTML='<div class="muted small">Loading corridor incidents&hellip;</div>'; return; }
+  var list=corridorEvents().filter(function(e){ return e.kind!=='winter'; });
+  state.mapIncidentView=list;
+  if(!list.length){
+    box.innerHTML='<p class="muted small">No active corridor incidents or closures in the Nebraska 511 and COtrip feeds right now.</p>';
+    return;
+  }
+  box.innerHTML=list.map(function(e,i){
+    return '<button type="button" class="ev '+esc(e.kind)+' jumpable" data-map-ev="'+i+'"><div class="k">'+esc(kindLabel(e.kind))+' · '+esc(e.source)+'</div><div class="t">'+esc(e.title)+'</div>'+(e.detail && e.detail.toLowerCase()!==e.title.toLowerCase()?'<div class="d">'+esc(e.detail)+'</div>':'')+'</button>';
+  }).join('');
+}
+function conditionForPlace(name){
+  var conds=corridorConditions();
+  var ne=conds.filter(function(c){ return c.area==='ne' && /^I-?80/i.test(c.name); })[0];
+  var co=conds.filter(function(c){ return c.area==='co'; });
+  if(/parker/i.test(name)) return co.filter(function(c){ return /E-?470/i.test(c.route||c.name); })[0]||null;
+  if(/brush/i.test(name)) return co.filter(function(c){ return /Ft\. Morgan-Sterling|Fort Morgan/i.test(c.segment||c.name); })[0]||null;
+  if(/sterling/i.test(name)) return co.filter(function(c){ return /Ft\. Morgan-Sterling|Sterling/i.test(c.segment||c.name); })[0]||null;
+  return ne||null;
+}
+function renderConditions(){
+  var strip=$('cond-strip'), legend=$('cond-legend'), note=$('cond-note');
+  if(!strip) return;
+  legend.innerHTML=[
+    ['#3ecf8e','Clear or dry'],['#7fb3e6','Wet or slush'],['#f5b73b','Partly snowpacked or icy'],['#ff4d5e','Snowpacked, icy, or closed']
+  ].map(function(x){ return '<span><i style="background:'+x[0]+'"></i>'+x[1]+'</span>'; }).join('');
+  if(!plan.showCorridorFeeds){
+    strip.innerHTML='';
+    note.textContent='Road-condition segments stay on for Omaha ↔ Parker trips.';
+    return;
+  }
+  if(!state.roads){
+    strip.innerHTML='';
+    note.textContent='Loading Nebraska 511 and COtrip road-surface reports…';
+    return;
+  }
+  var places=['Omaha','Lincoln','York','Kearney','North Platte','Ogallala','Sterling','Brush','Parker'];
+  if(plan.corridor==='east') places=places.slice().reverse();
+  strip.innerHTML=places.map(function(name){
+    var seg=conditionForPlace(name);
+    var tone=seg?seg.tone:{color:'#93a0b8', label:'No segment'};
+    var text=seg?seg.detail:'No active winter condition segment reported for this stretch.';
+    return '<button type="button" class="cond" data-cond-place="'+esc(name)+'"><i style="background:'+tone.color+'"></i><b>'+esc(name)+'</b><span>'+esc(text)+'</span></button>';
+  }).join('');
+  var ne=state.roads.ne, co=state.roads.co;
+  var bits=[];
+  if(!ne.condOk) bits.push('Nebraska 511 road conditions could not be loaded.');
+  else if(!(ne.conditions||[]).length) bits.push('Nebraska 511 has no active I-80 winter condition segments right now.');
+  else bits.push('Nebraska 511: '+(ne.conditions||[]).map(function(c){ return c.name+' — '+c.detail; }).join(' · '));
+  if(!co.condOk) bits.push('COtrip road conditions could not be loaded.');
+  else if(!(co.conditions||[]).length) bits.push('COtrip has no active I-76 or E-470 winter condition segments right now.');
+  else bits.push('COtrip reports '+(co.conditions||[]).length+' I-76 / E-470 segment'+((co.conditions||[]).length===1?'':'s')+'.');
+  note.textContent=bits.join(' ');
+}
+function renderOfficialMaps(){
+  var box=$('map-official'), corridor=$('map-corridor');
+  if(!box || !corridor) return;
+  var tab=state.mapTab||'corridor';
+  Array.prototype.forEach.call($('map-tabs').querySelectorAll('[data-map-tab]'), function(b){
+    b.setAttribute('aria-pressed', b.getAttribute('data-map-tab')===tab?'true':'false');
+  });
+  corridor.hidden=tab!=='corridor';
+  box.hidden=tab==='corridor';
+  if(tab==='ne'){
+    box.innerHTML='<div class="map-card"><b>Nebraska 511 · I-80</b><p>Nebraska 511 does not allow this page to embed its map. Open the official map zoomed toward the I-80 corridor.</p><a class="btn primary" href="https://new.511.nebraska.gov/@-100.2,40.9,7" target="_blank" rel="noopener noreferrer">Open full screen ↗</a></div>';
+  }else if(tab==='co'){
+    box.innerHTML='<div class="map-card"><b>COtrip · I-76 and E-470</b><p>maps.cotrip.org redirects to COtrip, and the embedded page shows the travel alert instead of a usable corridor map. Open the official COtrip map for I-76 and E-470.</p><a class="btn primary" href="https://www.cotrip.org/map" target="_blank" rel="noopener noreferrer">Open full screen ↗</a></div>';
+  }else{
+    box.innerHTML='';
   }
 }
 function renderTripMap(){
+  renderMapLayers();
+  renderMapIncidents();
+  renderConditions();
+  renderOfficialMaps();
   var legend=$('trip-legend');
   if(legend){
     legend.innerHTML=[
       ['#3d7eb8','Route'],['#e8f1fc','Fuel / potty stop'],['#f2c14e','Food stop or sign'],
-      ['#ff6b7a','Closure'],['#c792ea','Incident'],['#7fb3e6','Road conditions'],['#93a0b8','Camera']
+      ['#ff4d5e','Closure'],['#ff8a3d','Incident'],['#c792ea','Roadwork'],['#93a0b8','Camera']
     ].map(function(x){ return '<span><i style="background:'+x[0]+'"></i>'+x[1]+'</span>'; }).join('');
   }
   var map=ensureTripMap();
@@ -1951,7 +2285,33 @@ function renderTripMap(){
 }
 function focusMapPoint(lat, lon){
   if(!tripMap.map || !isFinite(lat) || !isFinite(lon)) return;
-  tripMap.map.setView([lat, lon], Math.max(tripMap.map.getZoom(), 9));
+  tripMap.holdView=true;
+  tripMap.map.setView([lat, lon], Math.max(tripMap.map.getZoom(), 10));
+  var sec=$('map-sec');
+  if(sec && sec.scrollIntoView) sec.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function focusMapIncident(i){
+  var ev=(state.mapIncidentView||[])[i];
+  if(!ev) return;
+  state.mapTab='corridor';
+  if(state.mapLayer!=='all' && state.mapLayer!=='incidents') state.mapLayer='incidents';
+  tripMap.holdView=true;
+  renderTripMap();
+  var marker=tripMap.eventMarkers && tripMap.eventMarkers[ev.id];
+  tripMap.focusEvent=ev.id;
+  tripMap.focusCond=null;
+  if(marker && tripMap.map){
+    tripMap.holdView=true;
+    tripMap.map.setView(marker.getLatLng(), 11);
+    marker.openPopup();
+  }else if(isFinite(ev.lat) && isFinite(ev.lon)){
+    focusMapPoint(ev.lat, ev.lon);
+  }
+  var btn=document.querySelector('#map-incidents [data-map-ev="'+i+'"]');
+  if(btn){
+    Array.prototype.forEach.call(document.querySelectorAll('#map-incidents .ev.on'), function(x){ x.classList.remove('on'); });
+    btn.classList.add('on');
+  }
   var sec=$('map-sec');
   if(sec && sec.scrollIntoView) sec.scrollIntoView({behavior:'smooth', block:'start'});
 }
@@ -1989,6 +2349,7 @@ function refreshAll(forceWeather){
   $('refresh').disabled=true;
   $('updated').textContent='Refreshing live feeds…';
   renderRadar();
+  tripMap.holdView=false;
   if(forceWeather) state.weather=null;
   return Promise.all([
     loadWeather().catch(function(e){ state.weather={places:plan.weather.map(function(p){ return {name:p.name, ok:false, err:String(e.message||e), alerts:[], hourly:[]}; })}; }),
@@ -2037,6 +2398,18 @@ function generatedStopsFromExisting(){
 }
 
 $('refresh').addEventListener('click', function(){ refreshAll(true); });
+$('drive-toggle').addEventListener('click', function(){
+  if(drive.active) stopDriveMode();
+  else startDriveMode();
+});
+$('drive-follow').addEventListener('click', function(){
+  drive.follow=this.getAttribute('aria-pressed')!=='true';
+  this.setAttribute('aria-pressed', drive.follow?'true':'false');
+  if(drive.follow && drive.lat!=null && tripMap.map){
+    tripMap.holdView=true;
+    tripMap.map.setView([drive.lat, drive.lon], Math.max(tripMap.map.getZoom(), 11));
+  }
+});
 $('update-route').addEventListener('click', function(){ updateRoute({reloadLive:true}); });
 $('swap-route').addEventListener('click', function(){
   var a=$('from-addr').value;
@@ -2081,8 +2454,157 @@ $('sign-filters').addEventListener('click', function(e){
 $('incidents').addEventListener('click', function(e){
   var b=e.target.closest('[data-ev]'); if(!b) return;
   var ev=(state.incidentView||[])[+b.getAttribute('data-ev')];
-  if(ev) focusMapPoint(ev.lat, ev.lon);
+  if(!ev) return;
+  var idx=(state.mapIncidentView||[]).findIndex(function(x){ return x.id===ev.id; });
+  if(idx>=0) focusMapIncident(idx);
+  else focusMapPoint(ev.lat, ev.lon);
 });
+$('map-tabs').addEventListener('click', function(e){
+  var b=e.target.closest('[data-map-tab]'); if(!b) return;
+  state.mapTab=b.getAttribute('data-map-tab');
+  renderOfficialMaps();
+  if(state.mapTab==='corridor' && tripMap.map) tripMap.map.invalidateSize();
+});
+$('map-layers').addEventListener('click', function(e){
+  var b=e.target.closest('[data-map-layer]'); if(!b) return;
+  state.mapLayer=b.getAttribute('data-map-layer');
+  tripMap.holdView=true;
+  renderTripMap();
+});
+$('map-incidents').addEventListener('click', function(e){
+  var b=e.target.closest('[data-map-ev]'); if(!b) return;
+  focusMapIncident(+b.getAttribute('data-map-ev'));
+});
+$('cond-strip').addEventListener('click', function(e){
+  var b=e.target.closest('[data-cond-place]'); if(!b) return;
+  var seg=conditionForPlace(b.getAttribute('data-cond-place'));
+  if(!seg) return;
+  state.mapTab='corridor';
+  state.mapLayer='conditions';
+  renderTripMap();
+  var line=tripMap.condLines && tripMap.condLines[seg.id];
+  if(line && tripMap.map){
+    tripMap.holdView=true;
+    tripMap.focusCond=seg.id;
+    tripMap.focusEvent=null;
+    try{ tripMap.map.fitBounds(line.getBounds(), {padding:[28,28], maxZoom:9}); }catch(err){}
+    line.openPopup();
+  }
+});
+
+var drive={active:false, follow:true, watchId:null, timer:null, marker:null, circle:null, lat:null, lon:null};
+function setDriveNote(msg, isErr){
+  var note=$('drive-note');
+  if(!note) return;
+  note.textContent=msg;
+  note.className=isErr?'small err':'small muted';
+}
+function nextDriveStop(lat, lon){
+  var dest=plan.toGeo||plan.destStop;
+  if(!dest) return null;
+  var remain=milesBetween(lat, lon, dest.lat, dest.lon);
+  var best=null;
+  activeStops().concat(plan.destStop?[plan.destStop]:[]).forEach(function(s){
+    if(!isFinite(s.lat)||!isFinite(s.lon)) return;
+    var toDest=milesBetween(s.lat, s.lon, dest.lat, dest.lon);
+    if(toDest>remain-1) return;
+    var ahead=milesBetween(lat, lon, s.lat, s.lon);
+    if(!best || ahead<best.ahead) best={name:s.name, ahead:ahead};
+  });
+  if(!best) best={name:(plan.destStop&&plan.destStop.name)||plan.toAddr||'Destination', ahead:remain};
+  return {next:best, remain:remain};
+}
+function renderDriveStatus(pos){
+  var box=$('drive-status');
+  if(!box) return;
+  box.hidden=!drive.active;
+  if(!drive.active) return;
+  if(!pos){
+    $('drive-next').textContent='Waiting for GPS…';
+    $('drive-left').textContent='—';
+    $('drive-speed').textContent='—';
+    return;
+  }
+  var prog=nextDriveStop(pos.lat, pos.lon);
+  $('drive-next').textContent=prog? (prog.next.name+' · '+Math.round(prog.next.ahead)+' mi') : '—';
+  $('drive-left').textContent=prog? (Math.round(prog.remain)+' mi') : '—';
+  var mph=(pos.speed!=null && isFinite(pos.speed) && pos.speed>=0) ? Math.round(pos.speed*2.23694) : null;
+  $('drive-speed').textContent=mph==null?'Unavailable':(mph+' mph');
+}
+function ensureDriveLayers(){
+  if(!tripMap.map || typeof L==='undefined') return;
+  if(!drive.marker){
+    drive.marker=L.marker([0,0],{icon:L.divIcon({className:'', iconSize:[18,18], iconAnchor:[9,9], html:'<div class="gps-pulse"></div>'}), zIndexOffset:1200, title:'Your location'});
+    drive.circle=L.circle([0,0],{radius:30, color:'#3b82f6', weight:1, fillColor:'#3b82f6', fillOpacity:0.12, interactive:false});
+  }
+}
+function onDrivePosition(pos){
+  if(!drive.active || !pos || !pos.coords) return;
+  drive.lat=pos.coords.latitude;
+  drive.lon=pos.coords.longitude;
+  ensureDriveLayers();
+  if(drive.marker){
+    drive.marker.setLatLng([drive.lat, drive.lon]);
+    drive.circle.setLatLng([drive.lat, drive.lon]);
+    drive.circle.setRadius(Math.max(12, pos.coords.accuracy||30));
+    if(tripMap.layers){
+      if(!tripMap.layers.hasLayer(drive.marker)) tripMap.layers.addLayer(drive.marker);
+      if(!tripMap.layers.hasLayer(drive.circle)) tripMap.layers.addLayer(drive.circle);
+    }
+  }
+  renderDriveStatus({lat:drive.lat, lon:drive.lon, speed:pos.coords.speed});
+  setDriveNote('Location stays on this device. Auto-refresh: every 5m while Live Drive Mode is on.', false);
+  if(drive.follow && tripMap.map){
+    tripMap.holdView=true;
+    tripMap.map.setView([drive.lat, drive.lon], Math.max(tripMap.map.getZoom(), 11), {animate:true});
+  }
+}
+function onDriveError(err){
+  var msg='GPS is unavailable right now.';
+  if(err && err.code===1) msg='Location permission was denied. Live Drive Mode needs GPS to follow the trip.';
+  else if(err && err.code===2) msg='GPS position is unavailable. Try again where the phone can see the sky.';
+  else if(err && err.code===3) msg='GPS timed out. Live Drive Mode is still on and will keep trying.';
+  setDriveNote(msg, true);
+  if(err && err.code===1) stopDriveMode(msg);
+}
+function stopDriveMode(msg){
+  drive.active=false;
+  if(drive.watchId!=null && navigator.geolocation) navigator.geolocation.clearWatch(drive.watchId);
+  drive.watchId=null;
+  if(drive.timer){ clearInterval(drive.timer); drive.timer=null; }
+  if(tripMap.layers){
+    if(drive.marker) tripMap.layers.removeLayer(drive.marker);
+    if(drive.circle) tripMap.layers.removeLayer(drive.circle);
+  }
+  $('drive-toggle').textContent='Start Live Drive Mode';
+  $('drive-toggle').classList.add('primary');
+  tripMap.holdView=false;
+  tripMap.focusEvent=null;
+  tripMap.focusCond=null;
+  if(tripMap.map) drawTripMap();
+  if(msg){
+    $('drive-status').hidden=false;
+    setDriveNote(msg, true);
+  }else{
+    $('drive-status').hidden=true;
+  }
+}
+function startDriveMode(){
+  if(!navigator.geolocation){
+    $('drive-status').hidden=false;
+    setDriveNote('This browser does not provide GPS. Live Drive Mode needs location access.', true);
+    return;
+  }
+  drive.active=true;
+  drive.follow=$('drive-follow').getAttribute('aria-pressed')!=='false';
+  $('drive-toggle').textContent='Stop Live Drive Mode';
+  $('drive-status').hidden=false;
+  renderDriveStatus(null);
+  setDriveNote('Location stays on this device. Auto-refresh: every 5m while Live Drive Mode is on.', false);
+  drive.watchId=navigator.geolocation.watchPosition(onDrivePosition, onDriveError, {enableHighAccuracy:true, maximumAge:10000, timeout:15000});
+  if(drive.timer) clearInterval(drive.timer);
+  drive.timer=setInterval(function(){ refreshAll(true); }, 5*60*1000);
+}
 $('signs').addEventListener('error', function(e){
   if(e.target && e.target.tagName==='IMG'){
     var fig=e.target.closest('.sign');
