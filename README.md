@@ -94,6 +94,20 @@ The incident map and list share filters that apply to both:
 - The count line reads **N of M shown** when any of those filters is active. **Reset filters** clears type, route, search, and time (not the mountain/statewide or road-weather toggles).
 - Choices are stored in `localStorage` (`ski-inc-filters`) and in URL query params (`inc_scope`, `inc_types`, `inc_route`, `inc_q`, `inc_hours`, `inc_rwis`). The URL wins over storage. Default values are omitted from the URL.
 
+## Omaha to Parker road trip (separate page)
+
+`roadtrip.html` is a standalone live trip page. The default trip is Omaha, NE to Parker, CO via I-80 W, I-76 W, and E-470 S, planned around a 2020 Silverado and Oscar's gas and potty stops. Trip details live in a `TRIPS` config object in the page, so another trip can be added later and opened with `roadtrip.html?trip=id`.
+
+The browser fetches live data on load, on Refresh, and every 10 minutes:
+
+- National Weather Service (`api.weather.gov`): active alerts, current/hourly temps, wind, gusts, and wind chill at Omaha, Lincoln, York, Kearney, North Platte, Ogallala, Sterling, Fort Morgan, and Parker
+- NWS RIDGE2 radar loops for KOAX and KFTG, cache-busted on refresh
+- Nebraska 511 GraphQL (`new.511.nebraska.gov`) and NDOT camera stills (`giscat.ne.gov`) for I-80 / Nebraska I-76
+- CDOT COtrip public 511 API (`api-511x-co.carsprogram.org`) for I-76, E-470, and CO 83, plus corridor camera stills
+- Open-Meteo for Parker sunset, used with the departure-time ETA table
+
+If a feed fails, the page says so and keeps the official map links. Checklist ticks and the last departure preset stay in `localStorage`.
+
 ### ski.html incident road geometry (pw12)
 
 On the incident map, a report that covers a stretch of road is now drawn along the actual road instead of as a straight line between its start and end points. The shape comes from the COtrip event feature's own `geometry` (`LineString` or `MultiLineString`, both directions when COtrip provides them), which the page already downloads with the event feeds, so there is no extra request and no third-party routing service. Geometry is converted to `[lat, lon]` paths, rounded to 5 decimals, and simplified with Douglas-Peucker (about 11 m tolerance). It is drawn as a thick line in the incident-type color with a wider semi-transparent halo of the same color, and it opens the same popup when clicked. Multi-point reports no longer also get a pin at the midpoint. If COtrip provides no road shape for a stretch, the old straight line is drawn dashed. Single-point reports stay pins. Filters, list clicks, NWS alert polygons, and the RWIS toggle are unchanged.
