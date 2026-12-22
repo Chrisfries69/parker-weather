@@ -104,8 +104,8 @@ The browser fetches live data on load, on Refresh, and every 10 minutes:
 
 - National Weather Service (`api.weather.gov`): active alerts, current/hourly temps, wind, gusts, and wind chill at Omaha, Lincoln, York, Kearney, North Platte, Ogallala, Sterling, Fort Morgan, and Parker
 - NWS RIDGE2 radar loops for KOAX and KFTG, cache-busted on refresh
-- Nebraska 511 GraphQL (`new.511.nebraska.gov`) and NDOT camera stills (`giscat.ne.gov`) for I-80 / Nebraska I-76
-- CDOT COtrip public 511 API (`api-511x-co.carsprogram.org`) for I-76, E-470, and CO 83, plus corridor camera stills
+- Nebraska 511 GraphQL (`new.511.nebraska.gov`) and NDOT camera stills (`giscat.ne.gov`) for I-80 / Nebraska I-76, plus live `electronicSigns` messages and sign images when Nebraska publishes them
+- CDOT COtrip public 511 API (`api-511x-co.carsprogram.org`) for I-76, E-470, and CO 83, corridor camera stills, and `/signs/map-features` highway sign images
 - Open-Meteo for Parker sunset, used with the departure-time ETA table
 
 If a feed fails, the page says so and keeps the official map links. Checklist ticks and the last departure preset stay in `localStorage`.
@@ -113,6 +113,8 @@ If a feed fails, the page says so and keeps the official map links. Checklist ti
 The planner defaults to city-level `Omaha, NE` and `Parker, CO`, with 2 stops (`Love's North Platte` and `Love's Brush`). Change the stop count from 1 to 5, or enter other start and end addresses. `?from=<address>&to=<address>&stops=<n>` fills the planner and routes on load. If the start is in the Omaha metro and the end is in the Parker/Denver metro, the curated corridor stops, cameras, and 511/COtrip reports stay on. Other routes get evenly spaced stops with map searches for gas and dog parks. Address lookup uses Nominatim, with Open-Meteo as a fallback, and driving distance uses the public OSRM router.
 
 Food / special stops such as a restaurant, diner, drive-thru, or coffee shop can be added in the planner. On the Omaha–Parker corridor, Runza quick-add chips use stored coordinates. Typed food spots geocode with Nominatim. Food stops are inserted in route order, marked with a Food Stop badge, added to the diagram, maps links, and ETAs at about 25 minutes each, and saved in `localStorage` plus repeatable `via=` URL params. **Copy trip link** copies the current shareable URL.
+
+The page also shows a Leaflet route map with planned stops, food stops, live incidents, cameras, and highway signs. **Live highway signs** lists active Nebraska 511 I-80 boards and CDOT I-76 / E-470 boards. If a feed has no active corridor signs, the section says so instead of leaving a blank panel.
 
 ### ski.html incident road geometry (pw12)
 
