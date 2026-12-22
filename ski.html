@@ -30,6 +30,11 @@ img{max-width:100%;display:block}
 .brand .tag{color:var(--mu);font-size:13px}
 .back{font-size:12px;color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 10px;white-space:nowrap}
 .back:hover{color:var(--tx)}
+.site-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.site-nav a{font-size:12px;color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 10px;white-space:nowrap;background:var(--card2)}
+.site-nav a:hover{color:var(--tx)}
+.site-nav a[aria-current="page"]{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc;font-weight:700}
+@media (max-width:640px){.top{flex-wrap:wrap}.site-nav{width:100%;justify-content:flex-start}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
 .card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);font-weight:700}
 .muted{color:var(--mu)}
@@ -182,7 +187,12 @@ input[type=search]{flex:1;min-width:140px;background:var(--card2);color:var(--tx
       <h1>Colorado Ski &amp; Roads</h1>
       <div class="tag">Resort snow reports and the roads to get there</div>
     </div>
-    <a class="back" href="./">Weather</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="./">Weather</a>
+      <a href="ski.html" aria-current="page">Ski</a>
+      <a href="roadtrip.html">Road Trip</a>
+      <a href="https://github.com/Chrisfries69/parker-weather/issues/new?labels=enhancement&amp;title=Feature%20request%3A%20" target="_blank" rel="noopener noreferrer">Feature Request</a>
+    </nav>
   </header>
 
   <main id="view-list">
