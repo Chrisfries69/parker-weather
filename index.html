@@ -249,6 +249,10 @@ body{margin:0;background:#0b0d12}
 }
 
 
+.pkwx .site-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.pkwx .site-nav a{font-size:12px;color:var(--mu);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 10px;white-space:nowrap;background:var(--card2)}
+.pkwx .site-nav a:hover{color:var(--tx)}
+.pkwx .site-nav a[aria-current="page"]{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc;font-weight:700}
 .pkwx a.ski-teaser{display:block;text-decoration:none;color:inherit}
 .pkwx a.ski-teaser[hidden]{display:none}
 .pkwx .ski-go{font-size:13px;font-weight:700;color:var(--cream)}
@@ -262,6 +266,12 @@ body{margin:0;background:#0b0d12}
 <body>
 <div class="pkwx" id="pkwx">
 <div class="wrap">
+  <nav class="site-nav" aria-label="Site">
+    <a href="./" aria-current="page">Weather</a>
+    <a href="ski.html">Ski</a>
+    <a href="roadtrip.html">Road Trip</a>
+    <a href="https://github.com/Chrisfries69/parker-weather/issues/new?labels=enhancement&amp;title=Feature%20request%3A%20" target="_blank" rel="noopener noreferrer">Feature Request</a>
+  </nav>
   <header>
     <div class="brand">
       <h1 id="pk-heading">Parker, Colorado<small id="pk-sub">Live weather &middot; all times Mountain (MT)</small></h1>
