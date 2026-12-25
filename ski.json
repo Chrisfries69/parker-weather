@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-25T06:21:16-07:00",
+  "generated_at": "2026-12-25T08:03:17-07:00",
   "timezone": "America/Denver",
   "sort": "snow_24h_in descending; missing 24h last",
   "resorts": [
@@ -18,21 +18,14 @@
       "source": "Silverton Mountain",
       "source_url": "https://silvertonmountain.com/mountain/snow-report/",
       "data_url": "https://silvertonmountain.com/mountain/snow-report/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
       "stale_age_hours": null,
       "live_refresh": null,
       "note": null,
-      "station_snow": {
-        "label": "station snow",
-        "station_id": "713:CO:SNTL",
-        "station_name": "Red Mountain Pass",
-        "depth_in": 44,
-        "date": "2026-12-25",
-        "source": "USDA NRCS SNOTEL"
-      }
+      "station_snow": null
     },
     {
       "id": "arapahoe-basin",
@@ -48,7 +41,7 @@
       "source": "Arapahoe Basin / MtnPowder",
       "source_url": "https://www.arapahoebasin.com/snow-report/",
       "data_url": "https://www.arapahoebasin.com/snow-report/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": "2026-12-25T05:53:57-07:00",
       "reported_at_text": "2026-12-25T05:53:57-0700",
       "stale": false,
@@ -71,7 +64,7 @@
       "source": "Aspen Snowmass",
       "source_url": "https://www.aspensnowmass.com/four-mountains/weather",
       "data_url": "https://www.aspensnowmass.com/AspenSnowmass/WeatherDashboard/Feed",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -94,7 +87,7 @@
       "source": "Aspen Snowmass",
       "source_url": "https://www.aspensnowmass.com/four-mountains/weather",
       "data_url": "https://www.aspensnowmass.com/AspenSnowmass/WeatherDashboard/Feed",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -117,7 +110,7 @@
       "source": "Aspen Snowmass",
       "source_url": "https://www.aspensnowmass.com/four-mountains/weather",
       "data_url": "https://www.aspensnowmass.com/AspenSnowmass/WeatherDashboard/Feed",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -140,21 +133,14 @@
       "source": "POWDR snow report",
       "source_url": "https://www.coppercolorado.com/the-mountain/conditions-weather/snow-report/",
       "data_url": "https://api.coppercolorado.com/api/v1/dor/agent-friendly/snow-reports",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": "2026-12-25T05:00:00-07:00",
       "reported_at_text": "2026-12-25 05:00:00",
       "stale": false,
       "stale_age_hours": null,
       "live_refresh": null,
       "note": null,
-      "station_snow": {
-        "label": "station snow",
-        "station_id": "415:CO:SNTL",
-        "station_name": "Copper Mountain",
-        "depth_in": 17,
-        "date": "2026-12-25",
-        "source": "USDA NRCS SNOTEL"
-      }
+      "station_snow": null
     },
     {
       "id": "eldora",
@@ -170,7 +156,7 @@
       "source": "POWDR snow report",
       "source_url": "https://www.eldora.com/the-mountain/current-conditions/snow-report-weather/",
       "data_url": "https://api.eldora.com/api/v1/dor/agent-friendly/snow-reports",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": "2026-12-25T05:38:00-07:00",
       "reported_at_text": "2026-12-25 05:38:00",
       "stale": false,
@@ -193,7 +179,7 @@
       "source": "Granby Ranch",
       "source_url": "https://granbyranch.com/conditions/",
       "data_url": "https://granbyranch.com/conditions/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": "Updated December 25, 2026 at 5:34 AM",
       "stale": false,
@@ -216,21 +202,14 @@
       "source": "Loveland Ski Area",
       "source_url": "https://skiloveland.com/snow-report/",
       "data_url": "https://skiloveland.com/snow-report/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
       "stale_age_hours": null,
       "live_refresh": null,
       "note": "The \"TOTAL\" cell on the Loveland report is not labeled base or season, so it is not used.",
-      "station_snow": {
-        "label": "station snow",
-        "station_id": "602:CO:SNTL",
-        "station_name": "Loveland Basin",
-        "depth_in": 19,
-        "date": "2026-12-25",
-        "source": "USDA NRCS SNOTEL"
-      }
+      "station_snow": null
     },
     {
       "id": "monarch",
@@ -246,7 +225,7 @@
       "source": "Monarch Mountain",
       "source_url": "https://skimonarch.com/conditions/",
       "data_url": "https://skimonarch.com/conditions/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": "December 25, 2026 - 05:36 AM",
       "stale": false,
@@ -269,7 +248,7 @@
       "source": "Powderhorn Mountain Resort",
       "source_url": "https://www.powderhorn.com/conditions/",
       "data_url": "https://www.powderhorn.com/conditions/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -292,7 +271,7 @@
       "source": "Aspen Snowmass",
       "source_url": "https://www.aspensnowmass.com/four-mountains/weather",
       "data_url": "https://www.aspensnowmass.com/AspenSnowmass/WeatherDashboard/Feed",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -310,12 +289,12 @@
       "snow_7d_in": 9,
       "base_in": 21,
       "base_label": null,
-      "lifts_open": 15,
+      "lifts_open": 17,
       "lifts_total": 23,
       "source": "MtnPowder",
       "source_url": "https://www.steamboat.com/the-mountain/mountain-report",
       "data_url": "https://mtnpowder.com/feed?resortId=6",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": "2026-12-25T05:43:57-07:00",
       "reported_at_text": "2026-12-25T05:43:57-0700",
       "stale": false,
@@ -338,7 +317,7 @@
       "source": "Sunlight Mountain Resort",
       "source_url": "https://sunlightmtn.com/explore/mountain-status/",
       "data_url": "https://sunlightmtn.com/explore/mountain-status/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -350,20 +329,20 @@
     {
       "id": "telluride",
       "name": "Telluride",
-      "status": "Closed",
+      "status": "Open",
       "snow_24h_in": 0,
       "snow_48h_in": 1,
       "snow_7d_in": 10,
       "base_in": 31,
       "base_label": "snow depth",
-      "lifts_open": 0,
+      "lifts_open": 4,
       "lifts_total": 17,
       "source": "Telluride Ski Resort",
       "source_url": "https://tellurideskiresort.com/snow-report/",
       "data_url": "https://tellurideskiresort.com/snow-report/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
-      "reported_at_text": "December 25, 2026 at 6:21am",
+      "reported_at_text": "December 25, 2026 at 8:03am",
       "stale": false,
       "stale_age_hours": null,
       "live_refresh": null,
@@ -384,21 +363,14 @@
       "source": "MtnPowder",
       "source_url": "https://www.winterparkresort.com/the-mountain/mountain-report",
       "data_url": "https://mtnpowder.com/feed?resortId=5",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": "2026-12-25T05:17:01-07:00",
       "reported_at_text": "2026-12-25T05:17:01-0700",
       "stale": false,
       "stale_age_hours": null,
       "live_refresh": "mtnpowder:5",
       "note": null,
-      "station_snow": {
-        "label": "station snow",
-        "station_id": "335:CO:SNTL",
-        "station_name": "Berthoud Summit",
-        "depth_in": 22,
-        "date": "2026-12-25",
-        "source": "USDA NRCS SNOTEL"
-      }
+      "station_snow": null
     },
     {
       "id": "wolf-creek",
@@ -417,8 +389,8 @@
       "fetched_at": "2026-12-25T06:21:16-07:00",
       "reported_at": null,
       "reported_at_text": "Dec 24, 2026 - 06:12",
-      "stale": false,
-      "stale_age_hours": null,
+      "stale": true,
+      "stale_age_hours": 1.7,
       "live_refresh": null,
       "note": null,
       "station_snow": {
@@ -428,7 +400,9 @@
         "depth_in": 46,
         "date": "2026-12-25",
         "source": "USDA NRCS SNOTEL"
-      }
+      },
+      "fetch_error": "HTTP 403",
+      "attempted_at": "2026-12-25T08:03:17-07:00"
     },
     {
       "id": "beaver-creek",
@@ -451,16 +425,9 @@
       "stale_age_hours": null,
       "live_refresh": null,
       "note": null,
-      "station_snow": {
-        "label": "station snow",
-        "station_id": "1041:CO:SNTL",
-        "station_name": "Beaver Ck Village",
-        "depth_in": 14,
-        "date": "2026-12-25",
-        "source": "USDA NRCS SNOTEL"
-      },
+      "station_snow": null,
       "fetch_error": "reservations page: The system cannot process your request",
-      "attempted_at": "2026-12-25T06:21:16-07:00"
+      "attempted_at": "2026-12-25T08:03:17-07:00"
     },
     {
       "id": "breckenridge",
@@ -485,7 +452,7 @@
       "note": null,
       "station_snow": null,
       "fetch_error": "reservations page: The system cannot process your request",
-      "attempted_at": "2026-12-25T06:21:16-07:00"
+      "attempted_at": "2026-12-25T08:03:17-07:00"
     },
     {
       "id": "crested-butte",
@@ -510,7 +477,7 @@
       "note": null,
       "station_snow": null,
       "fetch_error": "reservations page: The system cannot process your request",
-      "attempted_at": "2026-12-25T06:21:16-07:00"
+      "attempted_at": "2026-12-25T08:03:17-07:00"
     },
     {
       "id": "keystone",
@@ -535,7 +502,7 @@
       "note": null,
       "station_snow": null,
       "fetch_error": "reservations page: The system cannot process your request",
-      "attempted_at": "2026-12-25T06:21:16-07:00"
+      "attempted_at": "2026-12-25T08:03:17-07:00"
     },
     {
       "id": "purgatory",
@@ -551,7 +518,7 @@
       "source": "Purgatory Resort",
       "source_url": "https://www.purgatory.ski/mountain/weather-conditions-webcams/",
       "data_url": "https://www.purgatory.ski/mountain/weather-conditions-webcams/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -574,7 +541,7 @@
       "source": "Ski Cooper",
       "source_url": "https://www.skicooper.com/wp-content/uploads/2026/12/SNOW_CONDITIONS_2026-12-25.jpg",
       "data_url": "https://www.skicooper.com/snow-trail-report/",
-      "fetched_at": "2026-12-25T06:21:16-07:00",
+      "fetched_at": "2026-12-25T08:03:17-07:00",
       "reported_at": null,
       "reported_at_text": null,
       "stale": false,
@@ -606,71 +573,10 @@
       "note": null,
       "station_snow": null,
       "fetch_error": "HTTP 403",
-      "attempted_at": "2026-12-25T06:21:16-07:00"
+      "attempted_at": "2026-12-25T08:03:17-07:00"
     }
   ],
-  "snotel": [
-    {
-      "station_id": "874:CO:SNTL",
-      "station_name": "Wolf Creek Summit",
-      "depth_in": 46,
-      "date": "2026-12-25",
-      "as_of": "Dec 25, 2026, 5:18:51\u202fAM GMT-08:00",
-      "label": "station snow",
-      "source": "USDA NRCS SNOTEL",
-      "source_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/daily/start_of_period/874:CO:SNTL%7C602:CO:SNTL%7C415:CO:SNTL%7C335:CO:SNTL%7C1041:CO:SNTL%7C713:CO:SNTL/-3,0/SNWD::value"
-    },
-    {
-      "station_id": "602:CO:SNTL",
-      "station_name": "Loveland Basin",
-      "depth_in": 19,
-      "date": "2026-12-25",
-      "as_of": "Dec 25, 2026, 5:18:51\u202fAM GMT-08:00",
-      "label": "station snow",
-      "source": "USDA NRCS SNOTEL",
-      "source_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/daily/start_of_period/874:CO:SNTL%7C602:CO:SNTL%7C415:CO:SNTL%7C335:CO:SNTL%7C1041:CO:SNTL%7C713:CO:SNTL/-3,0/SNWD::value"
-    },
-    {
-      "station_id": "415:CO:SNTL",
-      "station_name": "Copper Mountain",
-      "depth_in": 17,
-      "date": "2026-12-25",
-      "as_of": "Dec 25, 2026, 5:18:51\u202fAM GMT-08:00",
-      "label": "station snow",
-      "source": "USDA NRCS SNOTEL",
-      "source_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/daily/start_of_period/874:CO:SNTL%7C602:CO:SNTL%7C415:CO:SNTL%7C335:CO:SNTL%7C1041:CO:SNTL%7C713:CO:SNTL/-3,0/SNWD::value"
-    },
-    {
-      "station_id": "335:CO:SNTL",
-      "station_name": "Berthoud Summit",
-      "depth_in": 22,
-      "date": "2026-12-25",
-      "as_of": "Dec 25, 2026, 5:18:51\u202fAM GMT-08:00",
-      "label": "station snow",
-      "source": "USDA NRCS SNOTEL",
-      "source_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/daily/start_of_period/874:CO:SNTL%7C602:CO:SNTL%7C415:CO:SNTL%7C335:CO:SNTL%7C1041:CO:SNTL%7C713:CO:SNTL/-3,0/SNWD::value"
-    },
-    {
-      "station_id": "1041:CO:SNTL",
-      "station_name": "Beaver Ck Village",
-      "depth_in": 14,
-      "date": "2026-12-25",
-      "as_of": "Dec 25, 2026, 5:18:51\u202fAM GMT-08:00",
-      "label": "station snow",
-      "source": "USDA NRCS SNOTEL",
-      "source_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/daily/start_of_period/874:CO:SNTL%7C602:CO:SNTL%7C415:CO:SNTL%7C335:CO:SNTL%7C1041:CO:SNTL%7C713:CO:SNTL/-3,0/SNWD::value"
-    },
-    {
-      "station_id": "713:CO:SNTL",
-      "station_name": "Red Mountain Pass",
-      "depth_in": 44,
-      "date": "2026-12-25",
-      "as_of": "Dec 25, 2026, 5:18:51\u202fAM GMT-08:00",
-      "label": "station snow",
-      "source": "USDA NRCS SNOTEL",
-      "source_url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/daily/start_of_period/874:CO:SNTL%7C602:CO:SNTL%7C415:CO:SNTL%7C335:CO:SNTL%7C1041:CO:SNTL%7C713:CO:SNTL/-3,0/SNWD::value"
-    }
-  ],
+  "snotel": [],
   "source_status": [
     {
       "id": "mtnpowder-5",
@@ -741,8 +647,8 @@
     {
       "id": "wolf-creek",
       "url": "https://wolfcreekski.com/snow-report/",
-      "ok": true,
-      "error": null
+      "ok": false,
+      "error": "HTTP 403"
     },
     {
       "id": "monarch",
@@ -831,8 +737,8 @@
     {
       "id": "snotel",
       "url": "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/",
-      "ok": true,
-      "error": null
+      "ok": false,
+      "error": "URLError: <urlopen error timed out>"
     }
   ]
 }
