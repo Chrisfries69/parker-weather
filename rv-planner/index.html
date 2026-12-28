@@ -118,7 +118,7 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
   <section class="card" id="favorites-sec">
     <h2>Favorites</h2>
     <div id="favorites"><p class="muted small">Favorites load with the trip.</p></div>
-    <p class="note">Favorites stay on this device and in the trip URL. The list starts with the West Omaha / NE Lincoln KOA Holiday, the KOA matched to “Omaha West.”</p>
+    <p class="note">Favorites stay on this device and in the trip URL. The list starts with the West Omaha / NE Lincoln KOA Holiday and Big Mac Campground at Arthur Bay in Lake McConaughy State Recreation Area. Big Mac is a private campground inside the state recreation area. A Nebraska park entry permit is still required. State campground reservations use the Nebraska Game and Parks reservation system. Big Mac reservations use the campground’s own reservation page.</p>
   </section>
 
   <section class="card" id="koa-sec">
@@ -168,8 +168,23 @@ var OMAHA_KOA={
   url:'https://koa.com/campgrounds/west-omaha/',
   lat:41.095075, lon:-96.264106,
   pull:'yes', length:'80', amp50:'yes',
-  source:'koa.com'
+  source:'koa.com',
+  electric:'yes', dump:''
 };
+var BIG_MAC={
+  id:'big-mac-mcconaughy',
+  name:'Big Mac Campground',
+  address:'291 Shoreline Rd, Lemoyne, NE 69146',
+  url:'https://outdoornebraska.gov/location/lake-mcconaughy/',
+  reserveUrl:'https://app.fireflyreservations.com/reserve/property/BigMacCampground',
+  stateReserveUrl:'https://nebraskastateparks.reserveamerica.com/camping/lake-mcconaughy-sra/r/campgroundDetails.do?contractCode=NE&parkId=230099',
+  infoUrl:'https://bigmaccampground.com/',
+  query:'Big Mac Campground, 291 Shoreline Rd, Lemoyne, NE 69146',
+  pull:'yes', length:'50', amp50:'', electric:'yes', dump:'',
+  source:'Big Mac Campground, inside Lake McConaughy SRA'
+};
+var OGALLALA={name:'Ogallala, NE', lat:41.1248328, lon:-101.7189583};
+var SEEDED_FAVORITES=[OMAHA_KOA, BIG_MAC];
 var KOA_PAGES=[
   OMAHA_KOA,
   {id:'koa-lincoln-west', name:'Seward / Lincoln West KOA Holiday', address:'923 280th Rd, Seward, NE 68434', url:'https://koa.com/campgrounds/lincoln-west/', lat:40.81753, lon:-97.10242, pull:'yes', length:'85', amp50:'yes', source:'koa.com'},
@@ -615,6 +630,8 @@ function planTrip(){
       state.rests=rests;
       return loadKoas(route).then(function(){
         rehydrateFavorites();
+        return locateFavorites();
+      }).then(function(){
         suggestFavoriteOvernights();
         renderFavorites();
         renderKoas();
@@ -634,7 +651,7 @@ function planTrip(){
 function favoriteById(id){
   var found=state.favorites.filter(function(f){ return f.id===id; })[0];
   if(found) return found;
-  var page=KOA_PAGES.filter(function(k){ return k.id===id; })[0];
+  var page=SEEDED_FAVORITES.concat(KOA_PAGES).filter(function(k){ return k.id===id; })[0];
   if(page) return page;
   return state.camps.concat(state.koas).filter(function(c){ return c.id===id; })[0]||null;
 }
@@ -650,9 +667,35 @@ function loadFavorites(urlFav){
   }else if(saved && saved.length){
     state.favorites=saved;
   }else{
-    state.favorites=[OMAHA_KOA];
+    state.favorites=SEEDED_FAVORITES.map(function(f){ return Object.assign({}, f); });
   }
-  if(!state.favorites.some(function(f){ return f.id===OMAHA_KOA.id; }) && !saved && !urlFav) state.favorites.unshift(OMAHA_KOA);
+  if(!saved && !urlFav){
+    SEEDED_FAVORITES.forEach(function(seed){
+      if(!state.favorites.some(function(f){ return f.id===seed.id; })) state.favorites.push(Object.assign({}, seed));
+    });
+  }
+  try{
+    if(!urlFav && !localStorage.getItem('rv-planner-seed-big-mac')){
+      if(!state.favorites.some(function(f){ return f.id===BIG_MAC.id; })) state.favorites.push(Object.assign({}, BIG_MAC));
+      localStorage.setItem('rv-planner-seed-big-mac', '1');
+    }
+  }catch(e){}
+}
+function locateFavorites(){
+  var chain=Promise.resolve();
+  state.favorites.forEach(function(fav){
+    if(fav.lat!=null && fav.lon!=null) return;
+    chain=chain.then(function(){
+      var q=fav.query||fav.address||fav.name;
+      return getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q='+encodeURIComponent(q)).then(function(rows){
+        if(!rows || !rows[0]) return;
+        var lat=+rows[0].lat, lon=+rows[0].lon;
+        if(fav.id===BIG_MAC.id && milesBetween(lat, lon, OGALLALA.lat, OGALLALA.lon)>30) return;
+        fav.lat=lat; fav.lon=lon;
+      }).catch(function(){});
+    });
+  });
+  return chain;
 }
 function rehydrateFavorites(){
   var ids=state.pendingFavIds;
@@ -668,7 +711,7 @@ function toggleFavorite(id){
   if(existing) state.favorites=state.favorites.filter(function(f){ return f.id!==id; });
   else{
     var item=favoriteById(id) || state.camps.concat(state.koas).filter(function(c){ return c.id===id; })[0];
-    if(item) state.favorites.push({id:item.id, name:item.name, address:item.address||'', url:item.url||item.website||'', lat:item.lat, lon:item.lon, pull:item.pull||'', length:item.length||'', amp50:item.amp50||'', source:item.source||'campground'});
+    if(item) state.favorites.push({id:item.id, name:item.name, address:item.address||'', url:item.url||item.website||'', reserveUrl:item.reserveUrl||'', stateReserveUrl:item.stateReserveUrl||'', infoUrl:item.infoUrl||'', lat:item.lat, lon:item.lon, pull:item.pull||'', length:item.length||'', amp50:item.amp50||'', electric:item.electric||'', dump:item.dump||'', source:item.source||'campground'});
   }
   persist();
   renderFavorites();
@@ -693,10 +736,16 @@ function yesNoUnknown(v){
 function koaCard(k){
   var starred=state.favorites.some(function(f){ return f.id===k.id; });
   var href=k.url||k.website||'';
-  var linkLabel=/koa\.com/i.test(href)?'koa.com page':'Website';
+  var linkLabel=/koa\.com/i.test(href)?'koa.com page':(/outdoornebraska\.gov/i.test(href)?'Nebraska Game and Parks page':'Website');
+  var links='';
+  if(href) links+='<div class="meta"><a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+linkLabel+'</a></div>';
+  else links+='<div class="meta">'+( /koa/i.test(k.name||'') ? 'koa.com page Unknown' : 'Website Unknown')+'</div>';
+  if(k.reserveUrl) links+='<div class="meta"><a href="'+esc(k.reserveUrl)+'" target="_blank" rel="noopener noreferrer">Reservation page</a></div>';
+  if(k.stateReserveUrl) links+='<div class="meta"><a href="'+esc(k.stateReserveUrl)+'" target="_blank" rel="noopener noreferrer">Nebraska Game and Parks reservation system</a></div>';
+  if(k.infoUrl && k.infoUrl!==href) links+='<div class="meta"><a href="'+esc(k.infoUrl)+'" target="_blank" rel="noopener noreferrer">Campground page</a></div>';
   return '<div class="camp"><b>'+esc(k.name)+'</b><div class="meta">'+esc(k.source||'KOA')+(k.address?' · '+esc(k.address):'')+(k.off!=null?' · '+k.off.toFixed(1)+' mi from the route':'')+'</div>'+
-    '<div class="meta">Pull-through '+esc(yesNoUnknown(k.pull))+' · max length '+esc(k.length? k.length+' ft':'Unknown')+' · 50 amp '+esc(yesNoUnknown(k.amp50))+'</div>'+
-    (href?'<div class="meta"><a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+linkLabel+'</a></div>':'<div class="meta">'+( /koa/i.test(k.name||'') ? 'koa.com page Unknown' : 'Website Unknown')+'</div>')+
+    '<div class="meta">Electric sites '+esc(yesNoUnknown(k.electric||k.amp50))+' · pull-through '+esc(yesNoUnknown(k.pull))+' · max length '+esc(k.length? k.length+' ft':'Unknown')+' · 50 amp '+esc(yesNoUnknown(k.amp50))+' · dump station '+esc(yesNoUnknown(k.dump))+'</div>'+
+    links+
     '<button type="button" class="star" data-star="'+esc(k.id)+'" aria-pressed="'+(starred?'true':'false')+'">'+(starred?'Starred':'Star favorite')+'</button></div>';
 }
 function milesAlong(route, point){
@@ -709,6 +758,20 @@ function milesAlong(route, point){
   if(!best) return null;
   return route.miles*(best.idx/Math.max(route.coords.length-1, 1));
 }
+function routeNearPoint(route, point, miles){
+  if(!route || !point) return false;
+  return nearRoute(point.lat, point.lon, route)<=miles;
+}
+function dayNearestTo(day, point){
+  if(!state.route || !point || !day) return false;
+  var best=null;
+  state.days.forEach(function(other){
+    if(!other.overnight) return;
+    var d=milesBetween(other.point.lat, other.point.lon, point.lat, point.lon);
+    if(best==null || d<best.d) best={n:other.n, d:d};
+  });
+  return best && best.n===day.n;
+}
 function dayFavorites(day){
   var favs=nearbyFavorites(day.point);
   var stops=(state.route && state.route.points ? state.route.points.slice(1, -1) : []);
@@ -719,6 +782,10 @@ function dayFavorites(day){
       if(!favs.some(function(x){ return x.id===f.id; })) favs.push(f);
     });
   });
+  var mac=state.favorites.filter(function(f){ return f.id===BIG_MAC.id; })[0];
+  if(mac && state.route && routeNearPoint(state.route, OGALLALA, state.koaNear) && dayNearestTo(day, mac.lat!=null?mac:OGALLALA)){
+    if(!favs.some(function(f){ return f.id===mac.id; })) favs.unshift(mac);
+  }
   return favs;
 }
 function overnightChoices(day){
