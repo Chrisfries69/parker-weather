@@ -4,59 +4,34 @@
 <meta charset="utf-8">
 <title>RV planner</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Multi-day RV trip planner for scouting camping trips with the Keystone Fuzion 379 fifth wheel.">
+<meta name="description" content="Multi-day RV trip planner for towing the Keystone Fuzion 379 fifth wheel, with live route weather, roads, and towing checks.">
 <meta name="theme-color" content="#0b1220">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="../favicon-32.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<link rel="stylesheet" href="../shared/roadtrip.css">
 <style>
-:root{--bg:#0b1220;--card:#121a2b;--card2:#182238;--line:#24314d;--tx:#eef2f8;--mu:#93a0b8;--accent:#7fb3e6;--gold:#f2c14e;--ok:#3ecf8e;--warn:#f5b73b;--bad:#ff6b7a}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-a{color:var(--accent)}
-.wrap{max-width:920px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
-.top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
-.brand{flex:1;min-width:0}
-.brand h1{margin:0;font-size:22px}
-.brand .tag{color:var(--mu);font-size:13px;margin-top:2px}
-.nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.back,.btn{appearance:none;font:inherit;font-size:13px;font-weight:650;color:var(--tx);text-decoration:none;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.back{border-radius:999px;color:var(--mu);font-size:12px;padding:6px 10px;min-height:34px}
-.back[aria-current="page"]{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc}
-.btn.primary{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
-.card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu)}
-label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}
-input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
-.grid{display:grid;gap:10px}
-@media (min-width:720px){.grid.two{grid-template-columns:1fr 1fr}.grid.three{grid-template-columns:1fr 1fr 1fr}}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.muted{color:var(--mu)}
-.small{font-size:12px}
-.note{font-size:12px;color:var(--mu);line-height:1.45;margin:8px 0 0}
-.err{color:var(--warn)}
-.filters{display:flex;gap:8px;flex-wrap:wrap}
-.filters label{display:flex;gap:6px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 10px;margin:0;color:var(--tx);font-size:13px}
-.filters input{width:16px;height:16px;min-height:0}
+.star{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--gold);border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
+.star[aria-pressed="true"]{background:#3a3014}
 .day,.camp{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}
 .day b,.camp b{display:block}
 .meta{font-size:12px;color:var(--mu);margin-top:3px}
-.unknown{color:var(--warn)}
-.ok{color:var(--ok)}
-.bad{color:var(--bad)}
-.pillrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.star{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--gold);border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
-.star[aria-pressed="true"]{background:#3a3014}
-.addr-row{display:flex;gap:6px;align-items:stretch}
-.addr-row input{flex:1;min-width:0}
-.addr-row .btn{flex:0 0 auto;min-width:64px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters label{display:flex;gap:6px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 10px;margin:0;color:var(--tx);font-size:13px}
+.filters input{width:16px;height:16px;min-height:0}
+.grid{display:grid;gap:10px}
+@media (min-width:720px){.grid.three{grid-template-columns:1fr 1fr 1fr}}
+.note{font-size:12px;color:var(--mu);line-height:1.45;margin:8px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 </head>
-<body>
+<body data-app="rv-planner">
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1>RV planner</h1>
-      <div class="tag">Multi-day camping trips for the Keystone Fuzion 379 fifth wheel</div>
+      <h1 id="trip-title">RV planner</h1>
+      <div class="tag" id="trip-tag">Towing the Keystone Fuzion 379 fifth wheel, with the same live route tools as roadtrip</div>
     </div>
     <nav class="nav" aria-label="Site">
       <a class="back" href="../">Weather</a>
@@ -65,32 +40,99 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
       <a class="back" href="./" aria-current="page">RV planner</a>
     </nav>
   </header>
+  <div class="toolbar">
+    <div class="stamp" id="updated">Loading live feeds&hellip;</div>
+    <button type="button" class="btn primary" id="refresh">Refresh</button>
+  </div>
+  <nav class="jump" aria-label="On this page">
+    <a href="#planner-sec">Planner</a>
+    <a href="#weather-sec">Weather</a>
+    <a href="#radar-sec">Radar</a>
+    <a href="#map-sec">Map</a>
+    <a href="#roads-sec">Roads</a>
+    <a href="#signs-sec">Signs</a>
+    <a href="#cams-sec">Cameras</a>
+    <a href="#favorites-sec">Favorites</a>
+  </nav>
+  <section class="card" id="planner-sec">
+    <h2>Trip planner</h2>
+    <div class="planner">
+      <div class="planner-grid">
+        <div>
+          <label for="from-addr">Starting address</label>
+          <div class="addr-row">
+            <input id="from-addr" type="text" value="Omaha, NE" autocomplete="street-address" spellcheck="false">
+            <button type="button" class="btn" id="home-from" aria-label="Use home base as the starting address">Home</button>
+          </div>
+        </div>
+        <div>
+          <label for="to-addr">Ending address</label>
+          <div class="addr-row">
+            <input id="to-addr" type="text" value="Parker, CO" autocomplete="street-address" spellcheck="false">
+            <button type="button" class="btn" id="home-to" aria-label="Use home base as the ending address">Home</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <label for="home-base">Home base</label>
+        <input id="home-base" type="text" placeholder="Parker, CO" autocomplete="street-address" spellcheck="false">
+        <p class="small muted" style="margin:6px 0 0">Saved on this device. A setup link can fill this with <code>home=</code>. When no trip is loaded, the starting address uses home base.</p>
+      </div>
+      <div class="planner-actions">
+        <button type="button" class="btn" id="swap-route">Swap</button>
+        <button type="button" class="btn primary" id="update-route">Update route</button>
+        <button type="button" class="btn" id="copy-trip">Copy trip link</button>
+        <a class="btn" id="plan-rv-trip" href="../rv-planner/">Plan as an RV trip</a>
+        <span class="copy-ok" id="copy-status" hidden>Copied!</span>
+      </div>
+      <div>
+        <div class="small muted" style="margin-bottom:6px">Vehicle</div>
+        <div class="chips" id="vehicle-chips" role="group" aria-label="Vehicle"></div>
+        <div class="assume" id="vehicle-assumptions" style="margin-top:8px"></div>
+        <div class="rv-warn" id="rv-warning" hidden></div>
+      </div>
+      <div>
+        <div class="small muted" style="margin-bottom:6px">Fuel stops</div>
+        <div class="chips" id="fuel-chips" role="group" aria-label="Fuel type"></div>
+        <div class="assume" id="fuel-assumptions" style="margin-top:8px"></div>
+        <div class="planner-actions" style="margin-top:8px">
+          <button type="button" class="btn primary" id="find-fuel">Suggest fuel stops</button>
+        </div>
+        <div class="small muted" id="fuel-status">Fuel stops use OpenStreetMap station data. Enter a tank-size assumption to space them.</div>
+        <div class="stops" id="fuel-stops" style="margin-top:8px"></div>
+      </div>
+      <div>
+        <div class="small muted" style="margin-bottom:6px">Number of stops</div>
+        <div class="chips" id="stop-chips" role="group" aria-label="Number of stops"></div>
+      </div>
+      <div>
+        <label for="special-input">Food / Special Stops</label>
+        <div class="special-row">
+          <input id="special-input" type="text" placeholder="Runza North Platte, NE — or any restaurant, coffee shop, or food stop" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn primary" id="add-special">Add stop</button>
+        </div>
+        <div class="runza-chips" id="runza-chips" hidden></div>
+        <div class="special-chips" id="special-chips" aria-live="polite"></div>
+        <div class="small err" id="special-status" hidden></div>
+      </div>
+      <div class="small muted" id="route-status">Default route uses city-level Omaha, NE and Parker, CO.</div>
+    </div>
+  </section>
+
+
 
   <section class="card" id="setup">
-    <h2>Trip</h2>
-    <div class="grid two">
-      <div><label for="from-addr">Origin</label><div class="addr-row"><input id="from-addr" value="Omaha, NE" autocomplete="street-address"><button type="button" class="btn" id="home-from" aria-label="Use home base as the origin">Home</button></div></div>
-      <div><label for="to-addr">Destination</label><div class="addr-row"><input id="to-addr" value="Estes Park, CO" autocomplete="street-address"><button type="button" class="btn" id="home-to" aria-label="Use home base as the destination">Home</button></div></div>
-    </div>
-    <div style="margin-top:10px"><label for="home-base">Home base</label><input id="home-base" placeholder="Parker, CO" autocomplete="street-address"></div>
-    <p class="note">Home base is saved on this device and shared with roadtrip. A setup link can fill it with <code>home=</code>. When no trip is loaded, the origin uses home base.</p>
+    <h2>Multi-day RV trip</h2>
     <div style="margin-top:10px"><label for="via-addr">Optional stops, separated by semicolons</label><input id="via-addr" placeholder="North Platte, NE; Sterling, CO"></div>
     <div class="grid three" style="margin-top:10px">
       <div><label for="max-miles">Max miles per day</label><input id="max-miles" inputmode="decimal" value="300"></div>
       <div><label for="max-hours">Max hours per day</label><input id="max-hours" inputmode="decimal" value="6"></div>
       <div><label for="cruise">Towing cruise assumption (mph)</label><input id="cruise" inputmode="decimal" value="65"></div>
     </div>
-    <div class="grid three" style="margin-top:10px">
-      <div><label for="rig-length">Trailer length (ft)</label><input id="rig-length" inputmode="decimal" value="40"></div>
-      <div><label for="combined-length">Combined length (ft)</label><input id="combined-length" inputmode="decimal" placeholder="Leave blank if unknown"></div>
-      <div><label for="rig-height">Rig height (ft)</label><input id="rig-height" inputmode="decimal" placeholder="Enter measured height"></div>
-    </div>
-    <p class="note">The towing MPG shared from roadtrip applies to fifth-wheel towing. The Fuzion 379 is a 2021 fifth-wheel toy hauler. Trailer length starts at 40 ft, an editable planning default. Published listings say 39 ft 6 in. Combined truck-and-trailer length is longer than the trailer alone. Enter it for road and parking length checks, or leave it blank. If it is blank, those checks use the trailer length and say so. Rig height stays blank until you enter a measured height. Max miles, max hours, and cruise speed are editable assumptions. A day ends when either the mile limit or the hour limit is reached.</p>
+    <p class="note">This planner tows the 40 ft Keystone Fuzion 379 fifth wheel. Towing MPG, cruise speed, rig height, and combined length come from the shared towing controls above. Max miles and max hours are editable assumptions. A day ends when either limit is reached.</p>
     <div class="actions">
       <button type="button" class="btn primary" id="plan-trip">Plan trip</button>
-      <button type="button" class="btn" id="copy-trip">Copy trip link</button>
       <a class="btn" id="back-roadtrip" href="../roadtrip/">Back to roadtrip</a>
-      <span class="small" id="copy-status" hidden>Copied</span>
     </div>
     <p class="small muted" id="status">Default sample trip is Omaha, NE to Estes Park, CO.</p>
   </section>
@@ -151,6 +193,180 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
     <div id="rests"></div>
   </section>
 </div>
+
+  <div class="metrics" id="metrics"></div>
+  <div class="maps" id="route-maps"></div>
+
+  <section class="card" id="alerts-sec">
+    <h2>Active alerts</h2>
+    <div id="alerts"><div class="muted small">Loading NWS alerts&hellip;</div></div>
+  </section>
+
+  <section class="card">
+    <h2>The corridor</h2>
+    <div id="diagram"></div>
+    <p class="foot" id="diagram-foot">Distances are route miles from the start. The fuel line is a planning illustration using the editable MPG assumption and a 24-gallon tank assumption, not a published tank size. Weather colors update from the live NWS forecast.</p>
+  </section>
+
+  <section class="card">
+    <h2>Departure time and arrivals</h2>
+    <div class="chips" id="dep-chips" role="group" aria-label="Departure time presets"></div>
+    <div class="row" style="margin:8px 0 10px">
+      <label class="small muted" for="dep-custom">Or type a departure time</label>
+      <input id="dep-custom" type="text" inputmode="text" placeholder="7:30 AM" autocomplete="off">
+    </div>
+    <p id="arrive-note"></p>
+    <div id="eta"></div>
+    <p class="foot" id="eta-foot">Arrivals include about 20 minutes at each planned stop already passed. Backup stops show the time if you drive straight there. Sunset is the live destination sunset for the arrival date.</p>
+  </section>
+
+  <section class="card" id="weather-sec">
+    <h2>Live corridor weather</h2>
+    <div id="weather"><div class="muted small">Loading National Weather Service forecasts&hellip;</div></div>
+  </section>
+
+  <section class="card" id="radar-sec">
+    <h2>Radar and wind</h2>
+    <div class="radar" id="radar"></div>
+    <div class="row" id="radar-links" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card" id="map-sec">
+    <h2>Incident map overview</h2>
+    <div class="map-tabs" id="map-tabs" role="tablist" aria-label="Map source">
+      <button type="button" class="chip" data-map-tab="corridor" aria-pressed="true">Corridor Map</button>
+      <button type="button" class="chip" data-map-tab="ne" aria-pressed="false">Nebraska 511</button>
+      <button type="button" class="chip" data-map-tab="co" aria-pressed="false">COtrip</button>
+    </div>
+    <div class="drive-bar">
+      <button type="button" class="btn primary" id="drive-toggle">Start Live Drive Mode</button>
+      <button type="button" class="chip" id="drive-follow" aria-pressed="true">Follow me</button>
+    </div>
+    <div class="drive-status" id="drive-status" hidden>
+      <div class="drive-metrics">
+        <div>Next stop<b id="drive-next">Waiting for GPS…</b></div>
+        <div>Miles left<b id="drive-left">—</b></div>
+        <div>Speed<b id="drive-speed">—</b></div>
+      </div>
+      <div class="small muted" id="drive-note">Location stays on this device. Auto-refresh: every 5m while Live Drive Mode is on.</div>
+    </div>
+    <div id="map-corridor">
+      <div class="map-layers" id="map-layers" role="group" aria-label="Map layers"></div>
+      <div class="map-layout">
+        <div>
+          <div id="trip-map" role="region" aria-label="Map of the active route, incidents, road conditions, stops, cameras, and signs"></div>
+          <div class="trip-legend" id="trip-legend"></div>
+        </div>
+        <div>
+          <div class="lbl">Active incidents</div>
+          <div class="map-incidents" id="map-incidents"><div class="muted small">Loading corridor incidents&hellip;</div></div>
+        </div>
+      </div>
+      <div class="lbl">Road conditions along the route</div>
+      <div class="cond-strip" id="cond-strip"></div>
+      <div class="cond-legend" id="cond-legend"></div>
+      <p class="foot" id="cond-note">Loading Nebraska 511 and COtrip road-surface reports&hellip;</p>
+    </div>
+    <div class="map-official" id="map-official" hidden></div>
+    <p class="foot" id="map-foot">Nebraska 511 blocks embedded maps, and the COtrip map page does not show a usable corridor map inside this page, so the official maps open in a new tab. Condition lines use the live 511 road-surface reports.</p>
+  </section>
+
+  <section class="card" id="roads-sec">
+    <h2>Corridor incidents and road surface</h2>
+    <div class="chips" id="road-filters" role="group" aria-label="Filter road reports">
+      <button type="button" class="chip" data-road="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-road="ne" aria-pressed="false">I-80 Nebraska</button>
+      <button type="button" class="chip" data-road="co" aria-pressed="false">I-76 &amp; E-470 Colorado</button>
+    </div>
+    <div id="incidents"><div class="muted small">Loading Nebraska 511 and COtrip&hellip;</div></div>
+  </section>
+
+  <section class="card" id="signs-sec">
+    <h2>Live highway signs</h2>
+    <div class="chips" id="sign-filters" role="group" aria-label="Filter highway signs">
+      <button type="button" class="chip" data-sign="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-sign="ne" aria-pressed="false">I-80 Nebraska</button>
+      <button type="button" class="chip" data-sign="co" aria-pressed="false">I-76 &amp; E-470 Colorado</button>
+    </div>
+    <div id="signs"><div class="muted small">Loading Nebraska 511 and COtrip highway signs&hellip;</div></div>
+    <p class="foot">CDOT publishes each Colorado sign as an animated image. Nebraska 511 publishes the live message text, and a sign image when that board has one. Confirm the official 511 maps before you drive.</p>
+  </section>
+
+  <section class="card" id="cams-sec">
+    <h2>Road cameras along the corridor</h2>
+    <div class="cams" id="cameras"></div>
+    <p class="foot">Live stills from NDOT and CDOT, east to west. Tap a camera to open the full live image. A camera that fails to load stays labeled so you can retry after Refresh.</p>
+  </section>
+
+  <section class="card" id="stops-sec">
+    <h2>Stops for gas and Oscar</h2>
+    <div class="stops" id="stops"></div>
+  </section>
+
+  <section class="card">
+    <h2>Fuel estimate</h2>
+    <div id="fuel"></div>
+  </section>
+
+  <details class="card fold" id="grade-sec">
+    <summary>Grades, runaway ramps, and chain law</summary>
+    <div id="grade-body"><div class="muted small">Open this section to load grades, ramps, and chain-law status.</div></div>
+  </details>
+
+  <details class="card fold" id="wind-restrict-sec">
+    <summary>High wind and high-profile restrictions</summary>
+    <div id="wind-restrict-body"><div class="muted small">Waiting for live road and wind data.</div></div>
+  </details>
+
+  <details class="card fold" id="rv-services-sec">
+    <summary>RV overnight parking, dump stations, and propane</summary>
+    <div id="rv-services-body"><div class="muted small">Shown for Pulling with RV. Open this section to load OpenStreetMap places.</div></div>
+  </details>
+
+  <details class="card fold" id="clearance-sec">
+    <summary>Clearance, weigh stations, and rest areas</summary>
+    <div class="assume" id="rig-height-box"></div>
+    <div id="clearance-body"><div class="muted small">Open this section to load OpenStreetMap clearance, weigh stations, and rest areas.</div></div>
+  </details>
+
+  <details class="card fold" id="fuel-cost-sec" open>
+    <summary>Trip fuel cost</summary>
+    <div id="fuel-cost-body"></div>
+  </details>
+
+  <details class="card fold" id="daylight-sec" open>
+    <summary>Arrive before dark</summary>
+    <div id="daylight-body"></div>
+  </details>
+
+  <section class="card" id="toll-sec">
+    <h2>E-470 toll</h2>
+    <div id="toll"></div>
+  </section>
+
+  <section class="card">
+    <h2>Pre-trip checklist</h2>
+    <div class="check" id="checklist"></div>
+    <div class="check" id="tow-checklist" hidden></div>
+    <p class="foot">Checks stay on this device.</p>
+  </section>
+
+
+  <p class="foot" id="sources"></p>
+</div>
+<div class="lightbox" id="lightbox" hidden>
+  <div class="box">
+    <img id="lb-img" alt="">
+    <div class="cap" id="lb-cap"></div>
+    <div class="row">
+      <a class="btn" id="lb-open" href="#" target="_blank" rel="noopener">Open live image</a>
+      <button type="button" class="btn" id="lb-close">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="../shared/roadtrip-app.js"></script>
 <script>
 (function(){
 'use strict';
@@ -242,10 +458,10 @@ function readForm(){
   state.via=$('via-addr').value.split(';').map(function(s){ return s.trim(); }).filter(Boolean);
   state.maxMiles=num($('max-miles').value)||300;
   state.maxHours=num($('max-hours').value)||6;
-  state.cruise=num($('cruise').value)||65;
-  state.rigLength=$('rig-length').value.trim()||'40';
-  state.combinedLength=$('combined-length').value.trim();
-  state.rigHeight=$('rig-height').value.trim();
+  state.cruise=num(($('cruise-rv')&&$('cruise-rv').value)||($('cruise')&&$('cruise').value))||65;
+  state.rigLength=(($('rig-length')&&$('rig-length').value)||'40').trim()||'40';
+  state.combinedLength=(($('combined-length')&&$('combined-length').value)||'').trim();
+  state.rigHeight=(($('rig-height-plan')&&$('rig-height-plan').value)||($('rig-height')&&$('rig-height').value)||'').trim();
   if($('rig-height-clearance')) $('rig-height-clearance').value=state.rigHeight;
   state.restHours=num($('rest-hours').value)||2;
   state.koaNear=num($('koa-near').value)||25;
@@ -554,6 +770,7 @@ function loadRidb(lat, lon, label){
 }
 function planTrip(){
   persist();
+  if(window.RoadtripApp) RoadtripApp.syncFromInputs();
   $('status').textContent='Looking up the route…';
   $('plan-trip').disabled=true;
   var names=[state.from].concat(state.via).concat([state.to]);
@@ -638,6 +855,7 @@ function planTrip(){
         renderItinerary();
         renderCamps();
         renderRests();
+        window.RV_FRIENDLY_STOPS=(state.favorites||[]).concat(state.koas||[]).concat((state.rests||[]).map(function(r,i){ return {name:r.name, lat:r.lat, lon:r.lon}; })).filter(function(s){ return s && isFinite(s.lat) && isFinite(s.lon); });
         var ridbNote=state.ridbKey?' RIDB results are included.':' RIDB was not queried because no API key is saved.';
         var campNote=camps.length?'':' Campground lookup did not return places.';
         $('status').textContent='Planned '+Math.round(route.miles)+' miles over '+state.days.length+' driving day'+(state.days.length===1?'':'s')+'.'+ridbNote+campNote;
@@ -909,10 +1127,12 @@ function boot(){
   $('max-miles').value=params.get('maxMiles')||stored.maxMiles||300;
   $('max-hours').value=params.get('maxHours')||stored.maxHours||6;
   $('cruise').value=sh.cruiseRv||stored.cruise||65;
-  $('rig-length').value=params.get('rig')||sh.rigLength||stored.rigLength||'40';
-  $('combined-length').value=sh.combinedLength||stored.combinedLength||'';
-  $('rig-height').value=sh.rigHeight||stored.rigHeight||'';
-  if($('rig-height-clearance')) $('rig-height-clearance').value=$('rig-height').value;
+  if($('cruise-rv')) $('cruise-rv').value=$('cruise').value;
+  if($('rig-length')) $('rig-length').value=params.get('rig')||sh.rigLength||stored.rigLength||'40';
+  if($('combined-length')) $('combined-length').value=sh.combinedLength||stored.combinedLength||'';
+  if($('rig-height')) $('rig-height').value=sh.rigHeight||stored.rigHeight||'';
+  if($('rig-height-plan')) $('rig-height-plan').value=sh.rigHeight||stored.rigHeight||'';
+  if($('rig-height-clearance') && $('rig-height')) $('rig-height-clearance').value=$('rig-height').value;
   $('rest-hours').value=stored.restHours||2;
   try{ $('ridb-key').value=localStorage.getItem('rv-ridb-key')||''; }catch(e){}
   state.overnights=stored.overnights||{};
@@ -926,6 +1146,7 @@ function boot(){
   persist();
   renderFavorites();
   if(params.get('from') || params.get('to') || params.get('home') || !stored.from) planTrip();
+  if(window.RoadtripApp) RoadtripApp.syncFromInputs();
 }
 $('plan-trip').addEventListener('click', planTrip);
 $('home-from').addEventListener('click', function(){ useHome('from'); });
