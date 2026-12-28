@@ -544,7 +544,8 @@ function boot(){
   var sh=shared();
   $('from-addr').value=params.get('from')||stored.from||'Omaha, NE';
   $('to-addr').value=params.get('to')||stored.to||'Estes Park, CO';
-  $('via-addr').value=params.get('via')||(stored.via||[]).join('; ');
+  var viaParams=params.getAll('via');
+  $('via-addr').value=viaParams.length ? viaParams.join('; ') : (stored.via||[]).join('; ');
   $('max-miles').value=params.get('maxMiles')||stored.maxMiles||300;
   $('max-hours').value=params.get('maxHours')||stored.maxHours||6;
   $('cruise').value=sh.cruiseRv||stored.cruise||65;

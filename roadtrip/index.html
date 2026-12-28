@@ -1296,7 +1296,10 @@ function rvPlannerHref(){
   q.set('from', state.fromAddr);
   q.set('to', state.toAddr);
   q.set('vehicle', 'rv');
-  state.specialStops.forEach(function(s){ if(s.name) q.append('via', s.name); });
+  var stops=[];
+  activeStops().forEach(function(s){ if(s && s.name && stops.indexOf(s.name)<0) stops.push(s.name); });
+  state.specialStops.forEach(function(s){ if(s && s.name && stops.indexOf(s.name)<0) stops.push(s.name); });
+  if(stops.length) q.set('via', stops.join('; '));
   return '../rv-planner/?'+q.toString();
 }
 function persistPlan(){
