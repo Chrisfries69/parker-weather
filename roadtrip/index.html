@@ -64,6 +64,7 @@ th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);vertic
 th{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
 tr:last-child td{border-bottom:0}
 .wx td:nth-child(n+2),.eta td:nth-child(n+2){white-space:nowrap}
+table.daylight td, table.daylight th{white-space:normal}
 .hourly{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;-webkit-overflow-scrolling:touch}
 .hr{flex:0 0 68px;background:var(--card2);border-radius:10px;padding:6px 4px;text-align:center;font-size:11px;color:var(--mu)}
 .hr b{display:block;color:var(--tx);font-size:15px}
@@ -187,6 +188,15 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
 .rv-warn b{display:block;margin-bottom:4px}
 .rv-warn ul{margin:6px 0 0 18px;padding:0}
 .rv-warn li{margin:3px 0;font-size:13px;color:#d5ddec}
+.mpg-note{font-size:12px;color:var(--mu);line-height:1.45;margin:0}
+details.fold{padding:0}
+details.fold>summary{cursor:pointer;list-style:none;padding:14px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);font-weight:700}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold[open]>summary{border-bottom:1px solid var(--line)}
+details.fold>.assume,details.fold>div{padding:12px 14px 14px}
+details.fold.tow-hot{border-color:#c9a227}
+.chip .mpg{display:block;font-size:11px;font-weight:650;opacity:.8}
+.chip{white-space:normal;text-align:center;line-height:1.25}
 .lightbox{position:fixed;inset:0;background:rgba(5,8,14,.88);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
 .lightbox[hidden]{display:none!important}
 .lightbox img{max-width:min(1100px,100%);max-height:78vh;border-radius:12px;background:#000}
@@ -214,7 +224,6 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
       <a class="back" href="../">Weather</a>
       <a class="back" href="../ski.html">Ski</a>
       <a class="back" href="./" aria-current="page">roadtrip</a>
-      <a class="back" href="https://github.com/Chrisfries69/parker-weather/issues/new?labels=enhancement&amp;title=Feature%20request%3A%20" target="_blank" rel="noopener noreferrer">Feature Request</a>
     </nav>
   </header>
 
@@ -260,6 +269,16 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
         <div class="rv-warn" id="rv-warning" hidden></div>
       </div>
       <div>
+        <div class="small muted" style="margin-bottom:6px">Fuel stops</div>
+        <div class="chips" id="fuel-chips" role="group" aria-label="Fuel type"></div>
+        <div class="assume" id="fuel-assumptions" style="margin-top:8px"></div>
+        <div class="planner-actions" style="margin-top:8px">
+          <button type="button" class="btn primary" id="find-fuel">Suggest fuel stops</button>
+        </div>
+        <div class="small muted" id="fuel-status">Fuel stops use OpenStreetMap station data. Enter a tank-size assumption to space them.</div>
+        <div class="stops" id="fuel-stops" style="margin-top:8px"></div>
+      </div>
+      <div>
         <div class="small muted" style="margin-bottom:6px">Number of stops</div>
         <div class="chips" id="stop-chips" role="group" aria-label="Number of stops"></div>
       </div>
@@ -288,7 +307,7 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
   <section class="card">
     <h2>The corridor</h2>
     <div id="diagram"></div>
-    <p class="foot" id="diagram-foot">Distances are route miles from the start. The fuel line is a planning illustration for a 24-gallon tank at 17 mpg. Weather colors update from the live NWS forecast.</p>
+    <p class="foot" id="diagram-foot">Distances are route miles from the start. The fuel line is a planning illustration using the editable MPG assumption and a 24-gallon tank assumption, not a published tank size. Weather colors update from the live NWS forecast.</p>
   </section>
 
   <section class="card">
@@ -387,9 +406,40 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
   </section>
 
   <section class="card">
-    <h2>Fuel in the Silverado</h2>
+    <h2>Fuel estimate</h2>
     <div id="fuel"></div>
   </section>
+
+  <details class="card fold" id="grade-sec">
+    <summary>Grades, runaway ramps, and chain law</summary>
+    <div id="grade-body"><div class="muted small">Open this section to load grades, ramps, and chain-law status.</div></div>
+  </details>
+
+  <details class="card fold" id="wind-restrict-sec">
+    <summary>High wind and high-profile restrictions</summary>
+    <div id="wind-restrict-body"><div class="muted small">Waiting for live road and wind data.</div></div>
+  </details>
+
+  <details class="card fold" id="rv-services-sec">
+    <summary>RV overnight parking, dump stations, and propane</summary>
+    <div id="rv-services-body"><div class="muted small">Shown for Pulling with RV. Open this section to load OpenStreetMap places.</div></div>
+  </details>
+
+  <details class="card fold" id="clearance-sec">
+    <summary>Clearance, weigh stations, and rest areas</summary>
+    <div class="assume" id="rig-height-box"></div>
+    <div id="clearance-body"><div class="muted small">Open this section to load OpenStreetMap clearance, weigh stations, and rest areas.</div></div>
+  </details>
+
+  <details class="card fold" id="fuel-cost-sec" open>
+    <summary>Trip fuel cost</summary>
+    <div id="fuel-cost-body"></div>
+  </details>
+
+  <details class="card fold" id="daylight-sec" open>
+    <summary>Arrive before dark</summary>
+    <div id="daylight-body"></div>
+  </details>
 
   <section class="card" id="toll-sec">
     <h2>E-470 toll</h2>
@@ -397,8 +447,9 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
   </section>
 
   <section class="card">
-    <h2>Winter and Oscar checklist</h2>
+    <h2>Pre-trip checklist</h2>
     <div class="check" id="checklist"></div>
+    <div class="check" id="tow-checklist" hidden></div>
     <p class="foot">Checks stay on this device.</p>
   </section>
 
@@ -538,8 +589,19 @@ var state = {
   stopCount: 2,
   vehicle: 'sierra',
   cruiseNormal: 70,
-  cruiseRv: 55,
+  cruiseRv: 65,
+  mpgSierra: 13.9,
+  mpgYukon: 16,
+  mpgRv: 9,
+  mpgBoat: '',
+  boatTow: false,
+  fuelType: 'diesel',
+  fuelTouched: false,
+  tankGal: '',
+  fuelStops: [],
   windWarnMph: 35,
+  rigHeight: '',
+  fuelPrice: '',
   fromAddr: DEFAULT_FROM,
   toAddr: DEFAULT_TO,
   specialStops: [],
@@ -944,7 +1006,7 @@ function weatherForCorridor(kind, miles){
 }
 function fuelFills(stops, miles){
   var fills=[{miles:0, gal:trip.fuel.tank}];
-  var tank=trip.fuel.tank, mpg=trip.fuel.mpg, gal=tank, last=0;
+  var tank=trip.fuel.tank, mpg=selectedMpg()||trip.fuel.mpg, gal=tank, last=0;
   stops.forEach(function(s){
     gal -= (s.miles-last)/mpg;
     last=s.miles;
@@ -1203,7 +1265,7 @@ function parseVia(raw){
 }
 function persistPlan(){
   try{
-    localStorage.setItem('roadtrip-plan-'+trip.id, JSON.stringify({from:state.fromAddr, to:state.toAddr, stops:state.stopCount, special:state.specialStops, vehicle:state.vehicle, cruiseNormal:state.cruiseNormal, cruiseRv:state.cruiseRv, windWarnMph:state.windWarnMph}));
+    localStorage.setItem('roadtrip-plan-'+trip.id, JSON.stringify({from:state.fromAddr, to:state.toAddr, stops:state.stopCount, special:state.specialStops, vehicle:state.vehicle, cruiseNormal:state.cruiseNormal, cruiseRv:state.cruiseRv, windWarnMph:state.windWarnMph, mpgSierra:state.mpgSierra, mpgYukon:state.mpgYukon, mpgRv:state.mpgRv, mpgBoat:state.mpgBoat, boatTow:state.boatTow, fuelType:state.fuelType, fuelTouched:state.fuelTouched, tankGal:state.tankGal, rigHeight:state.rigHeight, fuelPrice:state.fuelPrice}));
   }catch(e){}
   var q=new URLSearchParams();
   var tripParam=params.get('trip');
@@ -1212,6 +1274,7 @@ function persistPlan(){
   q.set('to', state.toAddr);
   q.set('stops', String(state.stopCount));
   q.set('vehicle', state.vehicle);
+  q.set('fuel', state.fuelType);
   state.specialStops.forEach(function(s){ q.append('via', viaToken(s)); });
   history.replaceState(null, '', location.pathname+'?'+q.toString());
 }
@@ -1723,7 +1786,27 @@ function clampAssumption(n, fallback, min, max){
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 function vehicleLabel(id){
-  return {sierra:'GMC Sierra', yukon:'GMC Yukon', rv:'Pulling with RV'}[id]||'GMC Sierra';
+  return {
+    sierra:'2021 GMC Sierra 3500HD AT4 Duramax',
+    yukon:'2022 GMC Yukon AT4 6.2L',
+    rv:'Pulling with RV: Keystone Fuzion 379'
+  }[id]||'2021 GMC Sierra 3500HD AT4 Duramax';
+}
+function clampMpg(n, fallback){
+  if(n==='' || n==null) return fallback;
+  n=Number(n);
+  if(!isFinite(n)) return fallback;
+  return Math.max(4, Math.min(40, Math.round(n*10)/10));
+}
+function selectedMpg(){
+  if(state.vehicle==='yukon') return state.mpgYukon;
+  if(state.vehicle==='rv') return state.boatTow ? (state.mpgBoat===''?null:state.mpgBoat) : state.mpgRv;
+  return state.mpgSierra;
+}
+function tripGallons(){
+  var mpg=selectedMpg();
+  if(!plan || !mpg) return null;
+  return plan.miles / mpg;
 }
 function applyVehicleDriveTime(target){
   target=target||plan;
@@ -1736,17 +1819,27 @@ function renderVehicleControls(){
   var chips=$('vehicle-chips');
   if(!chips) return;
   chips.innerHTML=[
-    ['sierra','GMC Sierra'],
-    ['yukon','GMC Yukon'],
-    ['rv','Pulling with RV']
+    ['sierra','2021 GMC Sierra 3500HD AT4 Duramax', state.mpgSierra],
+    ['yukon','2022 GMC Yukon AT4 6.2L', state.mpgYukon],
+    ['rv','Pulling with RV: Keystone Fuzion 379', state.boatTow ? (state.mpgBoat||'MPG needed') : state.mpgRv]
   ].map(function(v){
-    return '<button type="button" class="chip" data-vehicle="'+v[0]+'" aria-pressed="'+(state.vehicle===v[0]?'true':'false')+'">'+v[1]+'</button>';
+    return '<button type="button" class="chip" data-vehicle="'+v[0]+'" aria-pressed="'+(state.vehicle===v[0]?'true':'false')+'">'+esc(v[1])+'<span class="mpg">'+esc(v[2])+(typeof v[2]==='number'?' MPG':'')+'</span></button>';
   }).join('');
+  var gal=tripGallons();
   $('vehicle-assumptions').innerHTML=
+    '<div><label for="mpg-sierra">Sierra MPG assumption</label><input id="mpg-sierra" type="text" inputmode="decimal" value="'+esc(state.mpgSierra)+'"></div>'+
+    '<div><label for="mpg-yukon">Yukon MPG assumption</label><input id="mpg-yukon" type="text" inputmode="decimal" value="'+esc(state.mpgYukon)+'"></div>'+
+    '<div><label for="mpg-rv">Fuzion towing MPG assumption</label><input id="mpg-rv" type="text" inputmode="decimal" value="'+esc(state.mpgRv)+'"></div>'+
+    '<div><label for="mpg-boat">Boat towing MPG, if towing a boat</label><input id="mpg-boat" type="text" inputmode="decimal" value="'+esc(state.mpgBoat)+'" placeholder="Enter MPG"></div>'+
     '<div><label for="cruise-normal">Sierra / Yukon cruise assumption (mph)</label><input id="cruise-normal" type="text" inputmode="decimal" value="'+esc(state.cruiseNormal)+'"></div>'+
-    '<div><label for="cruise-rv">RV cruise assumption (mph)</label><input id="cruise-rv" type="text" inputmode="decimal" value="'+esc(state.cruiseRv)+'"></div>'+
-    '<div><label for="wind-warn">RV crosswind warning gust (mph)</label><input id="wind-warn" type="text" inputmode="decimal" value="'+esc(state.windWarnMph)+'"></div>'+
-    '<p class="small muted" style="grid-column:1/-1;margin:0">These are editable planning assumptions, not measured vehicle speeds or official limits. Sierra and Yukon share the normal cruise assumption. Pulling with RV uses the slower RV cruise assumption for drive time and ETAs.</p>';
+    '<div><label for="cruise-rv">Towing cruise assumption (mph)</label><input id="cruise-rv" type="text" inputmode="decimal" value="'+esc(state.cruiseRv)+'"></div>'+
+    '<div><label for="wind-warn">Towing crosswind warning gust (mph)</label><input id="wind-warn" type="text" inputmode="decimal" value="'+esc(state.windWarnMph)+'"></div>'+
+    '<p class="mpg-note" style="grid-column:1/-1">Estimated fuel for this trip: <b style="color:var(--tx)">'+(gal==null?'enter an MPG assumption':gal.toFixed(1)+' gal')+'</b>'+(gal==null?'':' ('+Math.round(plan.miles)+' mi ÷ '+esc(selectedMpg())+' MPG)')+'. This is distance divided by the editable MPG assumption.</p>'+
+    '<p class="mpg-note" style="grid-column:1/-1">Sierra: 13.9 MPG average from Fuelly, 40 owners and about 1.49 million miles. Heavy-duty pickups have no EPA rating. <a href="https://www.fuelly.com/car/gmc/sierra_3500_hd/2021" target="_blank" rel="noopener noreferrer">Fuelly 2021 Sierra 3500 HD</a>. The Sierra is a 6.6L Duramax diesel.</p>'+
+    '<p class="mpg-note" style="grid-column:1/-1">Yukon: EPA 14 city / 19 highway / 16 combined MPG for the 2022 AT4 6.2L 4WD. Premium gas is recommended. The picker starts from the 16 combined figure. <a href="https://www.fueleconomy.gov/feg/noframes/44982.shtml" target="_blank" rel="noopener noreferrer">EPA fuel economy</a>.</p>'+
+    '<p class="mpg-note" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center"><input id="boat-tow" type="checkbox"'+(state.boatTow?' checked':'')+'> Towing a boat instead of the Fuzion</label></p>'+
+    '<p class="mpg-note" style="grid-column:1/-1">Pulling with RV: Keystone Fuzion 379, a 2021 toy hauler about 14,000 lb empty and heavier loaded, towed by the 2021 Sierra 3500HD AT4 Duramax. Default towing MPG is 9, an editable owner-reported estimate. Duramax owners towing 15,000 to 16,800 lb campers report about 9 to 10 MPG at 65 mph and about 7.5 to 8 MPG at 70 mph. <a href="https://www.duramaxforum.com/threads/fuel-economy-gmc-sierra-denali-3500hd-towing.1010414/" target="_blank" rel="noopener noreferrer">Duramax Forum towing reports</a>. Boat towing MPG is unknown, so that field stays blank until you enter it. No Yukon towing MPG is assumed.</p>'+
+    '<p class="small muted" style="grid-column:1/-1;margin:0">MPG, cruise speed, and the gust threshold are editable planning assumptions, not measured results for this trip. Sierra and Yukon share the normal cruise assumption. Pulling with RV uses the slower towing cruise assumption for drive time and ETAs.</p>';
   renderRvWarning();
 }
 function signWindHits(){
@@ -1779,8 +1872,8 @@ function renderRvWarning(){
   });
   var windy=items.some(function(t){ return /gusts/.test(t); });
   box.className='rv-warn'+(windy?' bad':'');
-  box.innerHTML='<b>Pulling with RV · high-profile and crosswind check</b>'+
-    '<div class="small">A trailer or RV catches crosswind more than a pickup or SUV. This check uses the live route gust forecast and current highway-sign messages. It is a planning warning, not a road closure.</div>'+
+  box.innerHTML='<b>Keystone Fuzion 379 · high-profile and crosswind check</b>'+
+    '<div class="small">This toy hauler is tall and catches crosswind more than the truck alone. This check uses the live route gust forecast and current highway-sign messages. It is a planning warning, not a road closure.</div>'+
     (items.length?'<ul>'+items.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>':'<div class="small" style="margin-top:6px">No route gust is at or above the '+esc(state.windWarnMph)+' mph assumption, and no current corridor sign message mentions wind or high-profile vehicles.</div>');
 }
 function renderChrome(){
@@ -1802,7 +1895,8 @@ function renderChrome(){
   var notes=['Leave with a full tank.'];
   fillStops.forEach(function(s){ notes.push((s.fuel||'Fuel')+' at '+s.name+', about '+Math.round(s.miles)+' miles in.'); });
   notes.push('Keep the gauge above a quarter tank, especially where services are farther apart.');
-  $('fuel').innerHTML='<p>A 2020 Silverado 1500 standard or short box 4WD holds 24 gallons; a long box holds 28. Cold air and steady plains wind pull mileage down, so the plan uses 17 mpg.</p><ul class="fuel-list">'+
+  var gal=tripGallons();
+  $('fuel').innerHTML='<p>Estimated fuel for this trip is '+(gal==null?'unavailable':gal.toFixed(1)+' gallons')+', from '+Math.round(plan.miles)+' miles divided by the editable '+esc(selectedMpg())+' MPG assumption for '+esc(vehicleLabel(state.vehicle))+'. The diagram still uses the existing 24-gallon planning illustration.</p><ul class="fuel-list">'+
     notes.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join('')+'</ul>';
   $('toll').innerHTML='<p>'+trip.tollHtml+'</p>';
   $('toll-sec').hidden=!plan.showCorridorFeeds;
@@ -1928,7 +2022,7 @@ function renderDiagram(){
     band+
     '<line x1="'+x(0)+'" y1="104" x2="'+x(TOTAL)+'" y2="104" stroke="#eef2f8" stroke-width="3" stroke-linecap="round"></line>'+
     routeBits+tzLine+dots+labels+
-    '<text x="'+L+'" y="'+(fuelTop-6)+'" font-size="11" fill="#93a0b8">Illustrated fuel level, 24 gal tank at 17 mpg</text>'+
+    '<text x="'+L+'" y="'+(fuelTop-6)+'" font-size="11" fill="#93a0b8">Illustrated fuel level, 24 gal tank at '+esc(selectedMpg())+' mpg assumption</text>'+
     '<line x1="'+L+'" y1="'+fy(tank/4)+'" x2="'+(W-R)+'" y2="'+fy(tank/4)+'" stroke="#93a0b8" stroke-dasharray="3 3"></line>'+
     '<text x="'+(W-R)+'" y="'+(fy(tank/4)-4)+'" font-size="10" fill="#93a0b8" text-anchor="end">Quarter tank</text>'+
     '<polyline points="'+pts+'" fill="none" stroke="#7fb3e6" stroke-width="2.5" stroke-linejoin="round"></polyline>'+
@@ -2099,6 +2193,297 @@ function renderChecklist(){
     var on=!!saved[item.id];
     return '<label class="'+(on?'done':'')+'"><input type="checkbox" data-check="'+esc(item.id)+'"'+(on?' checked':'')+'><span>'+esc(item.text)+'</span></label>';
   }).join('');
+  var tow=$('tow-checklist');
+  if(!tow) return;
+  var show=state.vehicle==='rv';
+  tow.hidden=!show;
+  if(!show) return;
+  var items=[
+    {id:'hitch', text:'Hitch locked, pin in, and coupler seated.'},
+    {id:'chains', text:'Safety chains crossed under the tongue.'},
+    {id:'breakaway', text:'Breakaway cable attached to the truck, not to the chains.'},
+    {id:'lights', text:'Running lights, brake lights, and turn signals checked.'},
+    {id:'brakes', text:'Trailer brakes and brake controller checked.'},
+    {id:'tires', text:'Truck and trailer tire pressure checked, including the spare.'}
+  ];
+  tow.innerHTML='<p class="small muted" style="margin:8px 0">Towing checks for the Keystone Fuzion 379. Saved on this device.</p>'+items.map(function(item){
+    var on=!!saved[item.id];
+    return '<label class="'+(on?'done':'')+'"><input type="checkbox" data-check="'+esc(item.id)+'"'+(on?' checked':'')+'><span>'+esc(item.text)+'</span></label>';
+  }).join('');
+}
+function parseIncline(v){
+  var m=String(v||'').match(/(-?\d+(?:\.\d+)?)\s*%/);
+  return m?Math.abs(+m[1]):null;
+}
+function heightFeet(v){
+  var s=String(v||'').trim().toLowerCase();
+  var m=s.match(/(\d+(?:\.\d+)?)\s*(m|meter|meters|ft|feet|')?/);
+  if(!m) return null;
+  var n=+m[1];
+  if(m[2]==='m' || m[2]==='meter' || m[2]==='meters') return n*3.28084;
+  if(!m[2] && n<10) return n*3.28084;
+  return n;
+}
+function renderRigHeight(){
+  var box=$('rig-height-box');
+  if(!box) return;
+  box.innerHTML='<div><label for="rig-height">Rig height assumption (feet)</label><input id="rig-height" type="text" inputmode="decimal" value="'+esc(state.rigHeight||'')+'" placeholder="Enter height"></div>'+
+    '<p class="mpg-note">Leave this blank unless you enter a measured height. No default rig height is assumed.</p>';
+}
+function placeName(tags, fallback){
+  tags=tags||{};
+  return tags.name||tags.brand||fallback;
+}
+function renderCorridorPlaces(){
+  var places=state.places||[];
+  var grade=$('grade-body'), wind=$('wind-restrict-body'), rv=$('rv-services-body'), clear=$('clearance-body');
+  var tow=state.vehicle==='rv';
+  ['grade-sec','wind-restrict-sec','clearance-sec'].forEach(function(id){
+    var el=$(id); if(el) el.classList.toggle('tow-hot', tow);
+  });
+  if(grade){
+    var chains=((state.roads&&state.roads.co&&state.roads.co.events)||[]).filter(function(e){ return e.kind==='chain'; });
+    var grades=places.filter(function(p){ return p.kind==='grade'; });
+    var ramps=places.filter(function(p){ return p.kind==='ramp'; });
+    var html='';
+    if(!state.roads) html+='<p class="muted small">Chain-law status is still loading.</p>';
+    else if(!state.roads.co.ok) html+='<p class="err">COtrip chain-law status could not be loaded.</p>';
+    else if(!chains.length) html+='<p class="muted small">COtrip has no active traction or chain law on the I-76 / E-470 corridor right now.</p>';
+    else html+=chains.map(function(e){ return '<div class="ev chain"><div class="k">Chain / traction · COtrip</div><div class="t">'+esc(e.title)+'</div>'+(e.detail?'<div class="d">'+esc(e.detail)+'</div>':'')+'</div>'; }).join('');
+    if(state.placesLoading) html+='<p class="muted small">Loading grades and runaway ramps from OpenStreetMap…</p>';
+    else if(state.placesError) html+='<p class="err">'+esc(state.placesError)+'</p>';
+    else if(!state.placesLoaded) html+='<p class="muted small">Grades and runaway ramps load from OpenStreetMap when this section opens.</p>';
+    else{
+      html+='<p class="small muted">'+(grades.length?grades.length+' mapped road grade'+(grades.length===1?'':'s')+' of 6% or more within about 1.2 miles of the route.':'No OpenStreetMap motorway, trunk, primary, or secondary incline of 6% or more was found within about 1.2 miles of the route.')+'</p>';
+      html+=grades.slice(0,8).map(function(p){ return '<div class="ev'+(tow?' chain':'')+'"><div class="k">Grade · OpenStreetMap</div><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join('');
+      html+='<p class="small muted">'+(ramps.length?ramps.length+' runaway truck ramp'+(ramps.length===1?'':'s')+' mapped near the route.':'No OpenStreetMap runaway truck ramp was found within 4 miles of the route.')+'</p>';
+      html+=ramps.slice(0,6).map(function(p){ return '<div class="ev"><div class="k">Runaway ramp · OpenStreetMap</div><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join('');
+    }
+    html+='<p class="foot">Grades and ramps are only as complete as OpenStreetMap tags. A missing tag does not mean the road is flat or that no ramp exists.</p>';
+    grade.innerHTML=html;
+  }
+  if(wind){
+    var hits=[];
+    corridorEvents().concat([]).forEach(function(e){
+      var text=((e.title||'')+' '+(e.detail||'')).toLowerCase();
+      if(/wind|high.?profile|blow|gust/.test(text)) hits.push(e.source+': '+e.title);
+    });
+    corridorSigns().forEach(function(s){
+      var text=((s.lines||[]).join(' ')+' '+(s.name||'')).toLowerCase();
+      if(/wind|high.?profile|blow|gust/.test(text)) hits.push('Sign: '+((s.lines||[]).join(' ')||s.name));
+    });
+    var gusts=((state.weather&&state.weather.places)||[]).filter(function(p){ return p.ok && p.gust!=null && p.gust>=state.windWarnMph; });
+    var html='';
+    if(!state.weather) html+='<p class="muted small">Wind forecast is still loading.</p>';
+    else if(!gusts.length) html+='<p class="muted small">No route forecast gust is at or above the '+esc(state.windWarnMph)+' mph assumption.</p>';
+    else html+=gusts.map(function(p){ return '<div class="ev chain"><div class="k">Wind forecast</div><div class="t">'+esc(p.name)+' gusts '+esc(p.gust)+' mph</div></div>'; }).join('');
+    if(!hits.length) html+='<p class="muted small">No current Nebraska 511 or COtrip report or sign message on this corridor mentions a high-wind or high-profile restriction.</p>';
+    else html+=hits.map(function(t){ return '<div class="ev"><div class="k">Restriction or sign</div><div class="t">'+esc(t)+'</div></div>'; }).join('');
+    html+='<p class="foot">The default Omaha to Parker route stays in Nebraska and Colorado, so WYDOT is not used unless a custom route enters Wyoming. If it does, this page will say WYDOT was not loaded rather than invent a Wyoming restriction.</p>';
+    if(routeEntersWyoming()) html+='<p class="err">This route enters Wyoming. WYDOT restrictions are not loaded on this page. Check WYDOT before driving.</p>';
+    wind.innerHTML=html;
+  }
+  if(rv){
+    if(state.vehicle!=='rv') rv.innerHTML='<p class="muted small">Overnight parking, dump stations, and propane are listed in Pulling with RV mode.</p>';
+    else if(state.placesLoading) rv.innerHTML='<p class="muted small">Loading campgrounds, dump stations, and propane from OpenStreetMap…</p>';
+    else if(state.placesError) rv.innerHTML='<p class="err">'+esc(state.placesError)+'</p>';
+    else if(!state.placesLoaded) rv.innerHTML='<p class="muted small">OpenStreetMap places have not loaded yet.</p>';
+    else{
+      var groups=[['camp','Campground or RV parking'],['dump','Dump station'],['propane','Propane']];
+      rv.innerHTML=groups.map(function(g){
+        var rows=places.filter(function(p){ return p.kind===g[0]; }).slice(0,6);
+        return '<div class="lbl">'+g[1]+'</div>'+(rows.length?rows.map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join(''):'<p class="muted small">No '+g[1].toLowerCase()+' with the expected OpenStreetMap tags was found within 4 miles of the route.</p>');
+      }).join('')+'<p class="foot">Missing OpenStreetMap tags are a data gap, not proof that a town has no dump station or propane.</p>';
+    }
+  }
+  if(clear){
+    if(state.placesLoading) clear.innerHTML='<p class="muted small">Loading clearance, weigh stations, and rest areas from OpenStreetMap…</p>';
+    else if(state.placesError) clear.innerHTML='<p class="err">'+esc(state.placesError)+'</p>';
+    else if(!state.placesLoaded) clear.innerHTML='<p class="muted small">OpenStreetMap clearance, weigh stations, and rest areas have not loaded yet.</p>';
+    else{
+      var lows=places.filter(function(p){ return p.kind==='clearance'; });
+      var rig=Number(state.rigHeight);
+      var html='';
+      if(!lows.length) html+='<p class="muted small">No maxheight tag was found within 4 miles of the route. That is an OpenStreetMap gap, not a guarantee of clearance.</p>';
+      else html+=lows.slice(0,8).map(function(p){
+        var warn=isFinite(rig) && p.feet!=null && rig>=p.feet;
+        return '<div class="ev'+(warn?' closure':'')+'"><div class="k">Clearance · OpenStreetMap</div><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+(warn?' Your entered rig height is at or above this tagged clearance.':'')+'</div></div>';
+      }).join('');
+      var weigh=places.filter(function(p){ return p.kind==='weigh'; });
+      html+='<div class="lbl">Weigh stations</div>'+(weigh.length?weigh.slice(0,6).map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join(''):'<p class="muted small">No weigh station was found within 4 miles of the route.</p>');
+      html+='<p class="foot">Weigh-station rules for private RVs vary by state. This page does not claim that a private RV must or must not stop.</p>';
+      var rests=places.filter(function(p){ return p.kind==='rest'; });
+      html+='<div class="lbl">Rest areas</div>'+(rests.length?rests.slice(0,6).map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join(''):'<p class="muted small">No rest area was found within 4 miles of the route.</p>');
+      html+='<p class="foot">Pull-through access is shown only when OpenStreetMap has an hgv or similar tag. Missing tags are labeled as unknown.</p>';
+      clear.innerHTML=html;
+    }
+  }
+}
+function routeEntersWyoming(){
+  var line=routeLatLngs();
+  return line.some(function(p){ return p[0]>=41.0 && p[0]<=45.1 && p[1]>=-111.1 && p[1]<=-104.05 && p[1] < -104.06; });
+}
+function loadCorridorPlaces(){
+  if(state.placesLoading || state.placesLoaded) return Promise.resolve();
+  state.placesLoading=true;
+  state.placesError='';
+  renderCorridorPlaces();
+  return ensureRouteGeometry().catch(function(){}).then(function(){
+  var bbox=routeBBox();
+  var queries=[
+    '[out:json][timeout:25];(way["highway"]["incline"~"([6-9]|[1-9][0-9])"]('+bbox+');node["highway"="escape"]('+bbox+');way["highway"="escape"]('+bbox+'););out center tags;',
+    '[out:json][timeout:25];(node["tourism"="camp_site"]('+bbox+');node["tourism"="caravan_site"]('+bbox+');node["amenity"="sanitary_dump_station"]('+bbox+');node["fuel:lpg"="yes"]('+bbox+');node["amenity"="fuel"]["fuel:propane"="yes"]('+bbox+'););out center tags;',
+    '[out:json][timeout:25];(way["maxheight"]('+bbox+');node["maxheight"]('+bbox+');node["amenity"="weighbridge"]('+bbox+');node["highway"="rest_area"]('+bbox+');way["highway"="rest_area"]('+bbox+'););out center tags;'
+  ];
+  var merged={elements:[]};
+  var chain=Promise.resolve();
+  queries.forEach(function(q){
+    chain=chain.then(function(){ return overpassFuelQuery(q); }).then(function(j){
+      merged.elements=merged.elements.concat(j.elements||[]);
+    });
+  });
+  return chain.then(function(){ return merged; }).then(function(j){
+    var out=[];
+    (j.elements||[]).forEach(function(el){
+      var pt=stationPoint(el); if(!pt) return;
+      var near=nearRoute(pt.lat, pt.lon); if(!near) return;
+      var t=el.tags||{};
+      var detail='About mile '+Math.round(near.miles)+' · '+near.off.toFixed(1)+' mi off the route';
+      if(t.incline){
+        var pct=parseIncline(t.incline);
+        var road=/^(motorway|trunk|primary|secondary|motorway_link|trunk_link)$/.test(t.highway||'');
+        if(road && near.off<=1.2 && pct!=null && pct>=6) out.push({kind:'grade', name:placeName(t, t.ref||t.highway||'Mapped grade'), detail:pct+'% incline. '+detail});
+      }else if(t.highway==='escape') out.push({kind:'ramp', name:placeName(t,'Runaway truck ramp'), detail:detail});
+      else if(t.tourism==='camp_site'||t.tourism==='caravan_site') out.push({kind:'camp', name:placeName(t,'Campground'), detail:detail});
+      else if(t.amenity==='sanitary_dump_station') out.push({kind:'dump', name:placeName(t,'Dump station'), detail:detail});
+      else if(t['fuel:lpg']==='yes'||t['fuel:propane']==='yes') out.push({kind:'propane', name:placeName(t,'Propane'), detail:detail});
+      else if(t.maxheight){
+        var ft=heightFeet(t.maxheight);
+        out.push({kind:'clearance', name:placeName(t,'Clearance restriction'), feet:ft, detail:(ft?ft.toFixed(1)+' ft tagged. ':'Height tag '+t.maxheight+'. ')+detail});
+      }else if(t.amenity==='weighbridge') out.push({kind:'weigh', name:placeName(t,'Weigh station'), detail:detail});
+      else if(t.highway==='rest_area') out.push({kind:'rest', name:placeName(t,'Rest area'), detail:detail+(t.hgv==='yes'?'. HGV / pull-through tag present.':'. Pull-through access not tagged.')});
+    });
+    state.places=out;
+    state.placesLoaded=true;
+    renderCorridorPlaces();
+  }).catch(function(e){
+    state.placesLoaded=false;
+    state.placesError='OpenStreetMap corridor places could not be loaded ('+String(e.message||e)+').';
+  }).then(function(){ state.placesLoading=false; renderCorridorPlaces(); });
+  });
+}
+function overpassFuelQuery(q){
+  var cacheKey='roadtrip-places-'+q.length+'-'+q.slice(-40);
+  try{
+    var cached=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
+    if(cached && cached.elements) return Promise.resolve(cached);
+  }catch(e){}
+  var endpoints=[
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass-api.de/api/interpreter'
+  ];
+  var body='data='+encodeURIComponent(q);
+  function tryOne(i, retried){
+    if(i>=endpoints.length) return Promise.reject(new Error('all Overpass mirrors failed'));
+    return fetch(endpoints[i],{method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
+      .then(function(r){
+        if(r.status===429 || r.status===504) throw new Error('HTTP '+r.status);
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return r.json();
+      })
+      .then(function(j){
+        try{ sessionStorage.setItem(cacheKey, JSON.stringify(j)); }catch(e){}
+        return j;
+      })
+      .catch(function(){
+        if(!retried) return wait(1200).then(function(){ return tryOne(i, true); });
+        return tryOne(i+1, false);
+      });
+  }
+  return tryOne(0, false);
+}
+function renderFuelCost(){
+  var box=$('fuel-cost-body');
+  if(!box) return;
+  var gal=tripGallons();
+  var price=Number(state.fuelPrice);
+  var html='<div class="assume"><div><label for="fuel-price">Fuel price assumption ($/gal)</label><input id="fuel-price" type="text" inputmode="decimal" value="'+esc(state.fuelPrice||'')+'" placeholder="Enter price"></div></div>';
+  if(state.eiaPrice && !state.fuelPrice) price=state.eiaPrice;
+  if(gal!=null && isFinite(price) && price>0) html+='<p>Estimated trip fuel cost: <b>$'+(gal*price).toFixed(0)+'</b> ('+gal.toFixed(1)+' gal × $'+price.toFixed(3)+').</p>';
+  else html+='<p class="muted small">Enter a fuel price to estimate trip cost.</p>';
+  html+='<p class="foot">EIA weekly regional diesel and gasoline prices are the official source for this estimate, but this page cannot read them: the EIA API requires a key, and the public EIA pages block browser requests. Enter the price you want to use. No price was invented. <a href="https://www.eia.gov/petroleum/gasdiesel/" target="_blank" rel="noopener noreferrer">EIA weekly retail prices</a>.</p>';
+  box.innerHTML=html;
+}
+function sunsetMinsFromIso(iso){
+  var m=String(iso||'').match(/T(\d\d):(\d\d)/);
+  return m ? (+m[1])*60+(+m[2]) : null;
+}
+function localArrivalMins(dep, stop){
+  var t=arrivalAt(dep, stop.miles);
+  var zone=tzForLon(stop.lon);
+  if(zone.tag==='MT' && plan.startTag==='CT') t -= 60;
+  if(zone.tag==='CT' && plan.startTag==='MT') t += 60;
+  return t;
+}
+function calculatedSunsetMins(lat, lon, tz){
+  var now=new Date();
+  var start=Date.UTC(now.getUTCFullYear(), 0, 0);
+  var day=Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())-start)/86400000);
+  var rad=Math.PI/180;
+  var gamma=2*Math.PI/365*(day-1);
+  var eq=229.18*(0.000075+0.001868*Math.cos(gamma)-0.032077*Math.sin(gamma)-0.014615*Math.cos(2*gamma)-0.040849*Math.sin(2*gamma));
+  var decl=0.006918-0.399912*Math.cos(gamma)+0.070257*Math.sin(gamma)-0.006758*Math.cos(2*gamma)+0.000907*Math.sin(2*gamma)-0.002697*Math.cos(3*gamma)+0.00148*Math.sin(3*gamma);
+  var ha=Math.acos(Math.cos(90.833*rad)/(Math.cos(lat*rad)*Math.cos(decl))-Math.tan(lat*rad)*Math.tan(decl))/rad;
+  var utcMin=720-4*(lon-ha)-eq;
+  var local=new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, Math.round(utcMin)));
+  var parts=new Intl.DateTimeFormat('en-US',{timeZone:tz, hour:'numeric', minute:'numeric', hour12:false}).formatToParts(local);
+  var hour=+(parts.filter(function(p){ return p.type==='hour'; })[0]||{}).value;
+  var minute=+(parts.filter(function(p){ return p.type==='minute'; })[0]||{}).value;
+  if(hour===24) hour=0;
+  return hour*60+minute;
+}
+function loadStopSunsets(){
+  var rows=[];
+  activeStops().concat([destStop()]).forEach(function(s){
+    if(s.lat==null || s.lon==null){ rows.push({name:s.name, sunset:'', calculated:false}); return; }
+    var zone=tzForLon(s.lon);
+    var mins=calculatedSunsetMins(s.lat, s.lon, zone.tz);
+    rows.push({name:s.name, mins:mins, calculated:true});
+  });
+  if(state.sunset && state.sunset.ok && state.sunset.sunsets && state.sunset.sunsets.length){
+    var dest=destStop();
+    var live=sunsetMinsFromIso(state.sunset.sunsets[0]);
+    rows=rows.map(function(r){ return r.name===dest.name && live!=null ? {name:r.name, mins:live, calculated:false} : r; });
+  }
+  state.stopSunsets=rows;
+  renderDaylight();
+  return Promise.resolve();
+}
+function renderDaylight(){
+  var box=$('daylight-body');
+  if(!box || !plan) return;
+  var dep=currentDep();
+  var sun=sunsetMinutes();
+  var dest=destStop();
+  var destLocal=localArrivalMins(dep, dest);
+  var destSun=(state.stopSunsets||[]).filter(function(r){ return r.name===dest.name; })[0];
+  var destSunset=destSun && destSun.mins!=null ? destSun.mins : sunsetMinsFromIso(destSun && destSun.sunset);
+  if(destSunset==null) destSunset=sun.mins;
+  var late=destLocal>destSunset;
+  var destLabel=sun.live ? sun.label+' from the live forecast' : (fmtClock(destSunset)+' '+plan.destTag+' calculated');
+  var html='<p>'+(late?'Arrival is after destination sunset. ':'Arrival is before destination sunset. ')+'Destination sunset is '+esc(destLabel)+'.</p>';
+  html+='<div class="day-rows">';
+  activeStops().concat([dest]).forEach(function(s){
+    var row=(state.stopSunsets||[]).filter(function(r){ return r.name===s.name; })[0];
+    var mins=row && row.mins!=null ? row.mins : sunsetMinsFromIso(row && row.sunset);
+    var eta=localArrivalMins(dep, s);
+    var label=mins==null ? 'Sunset not loaded' : (fmtClock(mins)+(row && row.calculated?' calculated':''));
+    var day=mins==null ? 'Unknown' : (eta>mins ? 'After dark' : 'Before dark');
+    html+='<div class="ev'+(day==='After dark'?' closure':'')+'"><div class="t">'+esc(s.name)+'</div><div class="d">ETA '+esc(localArrival(dep, s))+' · sunset '+esc(label)+' · '+day+'</div></div>';
+  });
+  html+='</div>';
+  html+='<p class="foot">Destination sunset uses the live Open-Meteo forecast when that feed loads. Stop sunsets are calculated for each stop location and labeled calculated. A calculated sunset is an astronomical estimate, not a weather-service observation.</p>';
+  box.innerHTML=html;
 }
 
 var tripMap={map:null, layers:null};
@@ -2408,9 +2793,173 @@ function focusMapIncident(i){
   var sec=$('map-sec');
   if(sec && sec.scrollIntoView) sec.scrollIntoView({behavior:'smooth', block:'start'});
 }
+function defaultFuelForVehicle(){
+  return state.vehicle==='yukon' ? 'gas' : 'diesel';
+}
+function fuelTags(tags){
+  tags=tags||{};
+  var keys=Object.keys(tags).filter(function(k){ return k.indexOf('fuel:')===0; });
+  var diesel=tags['fuel:diesel']==='yes';
+  var gas=tags['fuel:gasoline']==='yes' || tags['fuel:octane_87']==='yes' || tags['fuel:octane_91']==='yes' || tags['fuel:HGV_diesel']==='yes';
+  return {known:keys.length>0, diesel:diesel, gas:gas};
+}
+function stationPoint(el){
+  if(isFinite(el.lat) && isFinite(el.lon)) return {lat:el.lat, lon:el.lon};
+  if(el.center && isFinite(el.center.lat) && isFinite(el.center.lon)) return {lat:el.center.lat, lon:el.center.lon};
+  return null;
+}
+function nearRoute(lat, lon){
+  var line=routeLatLngs();
+  if(!line.length) return null;
+  var best=null;
+  for(var i=0;i<line.length;i++){
+    var d=milesBetween(lat, lon, line[i][0], line[i][1]);
+    if(!best || d<best.off) best={off:d, idx:i};
+  }
+  if(!best || best.off>4) return null;
+  var miles=0;
+  if(plan.routeCoords && plan.routeCoords.length>1) miles=progressOnRoute(lat, lon, plan.routeCoords);
+  else miles=plan.miles * (best.idx/Math.max(line.length-1,1));
+  return {off:best.off, miles:miles};
+}
+function truckFriendly(tags){
+  tags=tags||{};
+  var name=((tags.name||'')+' '+(tags.brand||'')+' '+(tags.operator||'')).toLowerCase();
+  return tags.hgv==='yes' || /love'?s|pilot|flying j|travel.?center|\bta\b|petro|sapp bros|bosselman/.test(name);
+}
+function renderFuelControls(){
+  var chips=$('fuel-chips');
+  if(!chips) return;
+  chips.innerHTML=[
+    ['diesel','Diesel'],
+    ['gas','Gasoline']
+  ].map(function(v){
+    return '<button type="button" class="chip" data-fuel="'+v[0]+'" aria-pressed="'+(state.fuelType===v[0]?'true':'false')+'">'+v[1]+'</button>';
+  }).join('');
+  var mpg=selectedMpg();
+  var tank=Number(state.tankGal);
+  var range=(isFinite(tank) && tank>0 && mpg) ? tank*mpg : null;
+  $('fuel-assumptions').innerHTML=
+    '<div><label for="tank-gal">Tank-size assumption (gallons)</label><input id="tank-gal" type="text" inputmode="decimal" value="'+esc(state.tankGal)+'" placeholder="Enter gallons"></div>'+
+    '<p class="mpg-note" style="grid-column:1/-1">Range assumption: '+(range?Math.round(range)+' mi':'enter tank gallons and MPG')+'. This is tank gallons times the editable MPG assumption, not a published tank size. Fuel-stop spacing uses about 80% of that range so the plan does not assume an empty tank.</p>';
+  renderFuelStops();
+}
+function renderFuelStops(){
+  var box=$('fuel-stops');
+  if(!box) return;
+  if(!state.fuelStops.length){ box.innerHTML=''; return; }
+  box.innerHTML=state.fuelStops.map(function(s){
+    return '<article class="stop"><div class="nm">'+esc(s.name)+'<span class="badge">Fuel Stop</span></div>'+
+      '<div class="meta">About mile '+Math.round(s.miles)+' · '+esc(s.fuelNote)+'</div>'+
+      '<p>'+esc(s.note)+'</p>'+
+      '<div class="links"><a class="btn" href="'+esc(appleStop(s))+'" target="_blank" rel="noopener">Apple Maps</a>'+
+      '<a class="btn" href="'+esc(googleStop(s))+'" target="_blank" rel="noopener">Google Maps</a></div></article>';
+  }).join('');
+}
+function overpassFuel(bbox){
+  var q='[out:json][timeout:25];(node["amenity"="fuel"]('+bbox+');way["amenity"="fuel"]('+bbox+'););out center tags;';
+  var cacheKey='roadtrip-fuel-'+bbox;
+  try{
+    var cached=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
+    if(cached && cached.elements) return Promise.resolve(cached);
+  }catch(e){}
+  var endpoints=[
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass-api.de/api/interpreter'
+  ];
+  var body='data='+encodeURIComponent(q);
+  function tryOne(i, retried){
+    if(i>=endpoints.length) return Promise.reject(new Error('OpenStreetMap fuel stations could not be loaded'));
+    return fetch(endpoints[i],{method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
+      .then(function(r){
+        if(r.status===429 || r.status===504) throw new Error('HTTP '+r.status);
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return r.json();
+      })
+      .then(function(j){
+        try{ sessionStorage.setItem(cacheKey, JSON.stringify(j)); }catch(e){}
+        return j;
+      })
+      .catch(function(){
+        if(!retried) return wait(1200).then(function(){ return tryOne(i, true); });
+        return tryOne(i+1, false);
+      });
+  }
+  return tryOne(0, false);
+}
+function routeBBox(){
+  var line=routeLatLngs();
+  if(!line.length && plan.fromGeo && plan.toGeo) line=[[plan.fromGeo.lat, plan.fromGeo.lon],[plan.toGeo.lat, plan.toGeo.lon]];
+  var s=90,n=-90,w=180,e=-180;
+  line.forEach(function(p){ s=Math.min(s,p[0]); n=Math.max(n,p[0]); w=Math.min(w,p[1]); e=Math.max(e,p[1]); });
+  return (s-0.15)+','+(w-0.15)+','+(n+0.15)+','+(e+0.15);
+}
+function findFuelStops(){
+  var tank=Number($('tank-gal') ? $('tank-gal').value : state.tankGal);
+  var mpg=selectedMpg();
+  state.tankGal=$('tank-gal') ? $('tank-gal').value : state.tankGal;
+  if(!isFinite(tank) || tank<=0 || !mpg){
+    $('fuel-status').textContent='Enter a tank-size assumption and an MPG assumption before spacing fuel stops.';
+    return Promise.resolve();
+  }
+  $('find-fuel').disabled=true;
+  $('fuel-status').textContent='Looking up OpenStreetMap fuel stations along the route…';
+  var range=tank*mpg*0.8;
+  return ensureRouteGeometry().then(function(){ return overpassFuel(routeBBox()); }).then(function(j){
+    var wantDiesel=state.fuelType==='diesel';
+    var preferTruck=wantDiesel || state.vehicle==='rv';
+    var candidates=[];
+    (j.elements||[]).forEach(function(el){
+      var pt=stationPoint(el);
+      if(!pt) return;
+      var near=nearRoute(pt.lat, pt.lon);
+      if(!near) return;
+      var tags=el.tags||{};
+      var fuel=fuelTags(tags);
+      var sells=wantDiesel ? fuel.diesel : fuel.gas;
+      if(fuel.known && !sells) return;
+      var name=tags.name || tags.brand || 'Fuel station';
+      candidates.push({
+        id:'fuel-'+el.type+'-'+el.id,
+        name:name,
+        lat:pt.lat, lon:pt.lon,
+        miles:near.miles,
+        off:near.off,
+        truck:truckFriendly(tags),
+        confirmed:fuel.known && sells,
+        fuelNote: fuel.known ? (wantDiesel?'Diesel tagged yes':'Gasoline tagged yes') : 'Fuel tags missing, '+ (wantDiesel?'diesel':'gasoline') +' not confirmed',
+        note:(preferTruck && truckFriendly(tags)?'Truck-friendly or travel-center tags are present. ':'')+(near.off.toFixed(1)+' mi off the route line.')
+      });
+    });
+    candidates.sort(function(a,b){ return a.miles-b.miles; });
+    var picks=[];
+    var nextAt=range;
+    while(nextAt < plan.miles-20){
+      var window=candidates.filter(function(s){ return s.miles>=nextAt-40 && s.miles<=nextAt+40; });
+      window.sort(function(a,b){
+        var as=(a.confirmed?4:0)+(preferTruck&&a.truck?3:0)-a.off;
+        var bs=(b.confirmed?4:0)+(preferTruck&&b.truck?3:0)-b.off;
+        return bs-as;
+      });
+      if(window.length) picks.push(window[0]);
+      nextAt += range;
+    }
+    state.fuelStops=picks;
+    var missing=picks.filter(function(s){ return !s.confirmed; }).length;
+    $('fuel-status').textContent=picks.length
+      ? ('Suggested '+picks.length+' fuel stop'+(picks.length===1?'':'s')+' using a '+Math.round(range)+' mi spacing assumption.'+(missing?' '+missing+' of those stations have missing fuel tags, so '+state.fuelType+' is not confirmed there.':''))
+      : 'No matching OpenStreetMap fuel stations were found close enough to this route.';
+    persistPlan();
+    renderFuelStops();
+    renderTripMap();
+  }).catch(function(e){
+    $('fuel-status').textContent=String(e.message||e)+'. Try again in a moment.';
+  }).then(function(){ $('find-fuel').disabled=false; });
+}
 function renderPlannerViews(){
   renderChrome();
   renderVehicleControls();
+  renderFuelControls();
   renderSpecialControls();
   renderStops();
   renderTiming();
@@ -2426,6 +2975,10 @@ function renderAll(){
   renderWeather();
   renderRadar();
   renderChecklist();
+  renderRigHeight();
+  renderFuelCost();
+  renderDaylight();
+  renderCorridorPlaces();
 }
 
 function setStamp(ok){
@@ -2449,7 +3002,8 @@ function refreshAll(forceWeather){
     loadWeather().catch(function(e){ state.weather={places:plan.weather.map(function(p){ return {name:p.name, ok:false, err:String(e.message||e), alerts:[], hourly:[]}; })}; }),
     loadRoads().catch(function(e){ state.roads={ne:{ok:false, err:String(e.message||e), events:[], signsOk:false, signs:[]}, co:{ok:false, err:String(e.message||e), events:[], signsOk:false, signs:[]}}; })
   ]).then(function(){
-    renderDiagram(); renderAlerts(); renderWeather(); renderIncidents(); renderSigns(); renderCameras(); renderTiming(); renderTripMap(); renderRvWarning();
+    renderDiagram(); renderAlerts(); renderWeather(); renderIncidents(); renderSigns(); renderCameras(); renderTiming(); renderTripMap(); renderRvWarning(); renderCorridorPlaces(); renderDaylight(); renderFuelCost();
+    loadStopSunsets();
     var wxOk=state.weather && (state.weather.places||[]).some(function(p){ return p.ok; });
     var rdOk=!plan.showCorridorFeeds || (state.roads && (state.roads.ne.ok || state.roads.co.ok || state.roads.ne.signsOk || state.roads.co.signsOk));
     setStamp(wxOk||rdOk);
@@ -2518,24 +3072,64 @@ $('stop-chips').addEventListener('click', function(e){
 $('vehicle-chips').addEventListener('click', function(e){
   var b=e.target.closest('[data-vehicle]'); if(!b) return;
   state.vehicle=b.getAttribute('data-vehicle');
+  if(!state.fuelTouched) state.fuelType=defaultFuelForVehicle();
   applyVehicleDriveTime();
   persistPlan();
   renderPlannerViews();
   renderRvWarning();
 });
+$('fuel-chips').addEventListener('click', function(e){
+  var b=e.target.closest('[data-fuel]'); if(!b) return;
+  state.fuelType=b.getAttribute('data-fuel');
+  state.fuelTouched=true;
+  state.fuelStops=[];
+  persistPlan();
+  renderFuelControls();
+});
+$('find-fuel').addEventListener('click', function(){ findFuelStops(); });
+$('fuel-assumptions').addEventListener('change', function(e){
+  if(e.target && e.target.id==='tank-gal'){ state.tankGal=e.target.value; persistPlan(); renderFuelControls(); }
+});
+$('clearance-sec').addEventListener('change', function(e){
+  if(e.target && e.target.id==='rig-height'){ state.rigHeight=e.target.value; persistPlan(); renderCorridorPlaces(); }
+});
+$('fuel-cost-sec').addEventListener('change', function(e){
+  if(e.target && e.target.id==='fuel-price'){ state.fuelPrice=e.target.value; persistPlan(); renderFuelCost(); }
+});
+$('tow-checklist').addEventListener('change', function(e){
+  var inp=e.target; if(!inp || !inp.getAttribute('data-check')) return;
+  var saved=loadChecks();
+  saved[inp.getAttribute('data-check')]=!!inp.checked;
+  try{ localStorage.setItem(checkKey(), JSON.stringify(saved)); }catch(err){}
+  renderChecklist();
+});
+['grade-sec','rv-services-sec','clearance-sec'].forEach(function(id){
+  $(id).addEventListener('toggle', function(){ if(this.open && !state.placesLoaded) loadCorridorPlaces(); });
+});
+$('vehicle-assumptions').addEventListener('change', function(e){
+  if(e.target && e.target.id==='boat-tow'){
+    state.boatTow=!!e.target.checked;
+    persistPlan();
+    renderPlannerViews();
+  }
+});
 function readVehicleAssumptions(){
   state.cruiseNormal=clampAssumption($('cruise-normal').value, state.cruiseNormal, 35, 85);
   state.cruiseRv=clampAssumption($('cruise-rv').value, state.cruiseRv, 30, 70);
   state.windWarnMph=clampAssumption($('wind-warn').value, state.windWarnMph, 15, 70);
+  state.mpgSierra=clampMpg($('mpg-sierra').value, state.mpgSierra);
+  state.mpgYukon=clampMpg($('mpg-yukon').value, state.mpgYukon);
+  state.mpgRv=clampMpg($('mpg-rv').value, state.mpgRv);
+  state.mpgBoat=$('mpg-boat').value.trim()===''?'':clampMpg($('mpg-boat').value, state.mpgBoat||9);
   applyVehicleDriveTime();
+  if(plan) plan.fills=fuelFills(plan.activeStops, plan.miles);
   persistPlan();
-  renderChrome();
-  renderTiming();
+  renderPlannerViews();
   renderRvWarning();
 }
 $('vehicle-assumptions').addEventListener('change', function(e){
   if(!e.target || !e.target.id) return;
-  if(e.target.id==='cruise-normal' || e.target.id==='cruise-rv' || e.target.id==='wind-warn') readVehicleAssumptions();
+  if(/^(cruise-normal|cruise-rv|wind-warn|mpg-sierra|mpg-yukon|mpg-rv|mpg-boat)$/.test(e.target.id)) readVehicleAssumptions();
 });
 $('dep-chips').addEventListener('click', function(e){
   var b=e.target.closest('[data-dep]'); if(!b) return;
@@ -2548,6 +3142,7 @@ $('dep-chips').addEventListener('click', function(e){
 $('dep-custom').addEventListener('input', function(){
   state.depCustom=this.value;
   renderTiming();
+  renderDaylight();
 });
 $('road-filters').addEventListener('click', function(e){
   var b=e.target.closest('[data-road]'); if(!b) return;
@@ -2787,8 +3382,21 @@ $('stops').addEventListener('click', function(e){
   var vehicle=(urlVehicle || stored.vehicle || 'sierra').toLowerCase();
   state.vehicle=(vehicle==='yukon'||vehicle==='rv'||vehicle==='sierra')?vehicle:'sierra';
   state.cruiseNormal=clampAssumption(stored.cruiseNormal, 70, 35, 85);
-  state.cruiseRv=clampAssumption(stored.cruiseRv, 55, 30, 70);
+  state.cruiseRv=clampAssumption(stored.cruiseRv, 65, 30, 70);
   state.windWarnMph=clampAssumption(stored.windWarnMph, 35, 15, 70);
+  state.mpgSierra=clampMpg(stored.mpgSierra, 13.9);
+  state.mpgYukon=clampMpg(stored.mpgYukon, 16);
+  state.mpgRv=clampMpg(stored.mpgRv, 9);
+  state.mpgBoat=stored.mpgBoat===''||stored.mpgBoat==null?'':clampMpg(stored.mpgBoat, '');
+  state.boatTow=!!stored.boatTow;
+  state.tankGal=stored.tankGal||'';
+  state.rigHeight=stored.rigHeight||'';
+  state.fuelPrice=stored.fuelPrice||'';
+  var urlFuel=(params.get('fuel')||'').toLowerCase();
+  if(urlFuel==='gas' || urlFuel==='gasoline'){ state.fuelType='gas'; state.fuelTouched=true; }
+  else if(urlFuel==='diesel'){ state.fuelType='diesel'; state.fuelTouched=true; }
+  else if(stored.fuelTouched){ state.fuelType=stored.fuelType==='gas'?'gas':'diesel'; state.fuelTouched=true; }
+  else state.fuelType=state.vehicle==='yukon'?'gas':'diesel';
   var urlVia=params.getAll('via').concat(params.getAll('special'));
   var rawSpecials=urlVia.length ? urlVia : (stored.special || []);
   state.specialStops=[];
