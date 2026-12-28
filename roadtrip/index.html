@@ -179,6 +179,9 @@ input[type=text],input[type=time]{background:var(--card2);color:var(--tx);border
 @media (min-width:760px){.planner-grid{grid-template-columns:1fr 1fr}}
 .planner label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}
 .planner input[type=text]{max-width:100%}
+.addr-row{display:flex;gap:6px;align-items:stretch;min-width:0}
+.addr-row input{flex:1;min-width:0}
+.addr-row .btn{flex:0 0 auto;min-width:64px}
 .planner-actions{display:flex;gap:8px;flex-wrap:wrap}
 .assume{display:grid;gap:8px;grid-template-columns:1fr}
 @media (min-width:760px){.assume{grid-template-columns:repeat(3,1fr)}}
@@ -250,12 +253,23 @@ details.fold.tow-hot{border-color:#c9a227}
       <div class="planner-grid">
         <div>
           <label for="from-addr">Starting address</label>
-          <input id="from-addr" type="text" value="Omaha, NE" autocomplete="street-address" spellcheck="false">
+          <div class="addr-row">
+            <input id="from-addr" type="text" value="Omaha, NE" autocomplete="street-address" spellcheck="false">
+            <button type="button" class="btn" id="home-from" aria-label="Use home base as the starting address">Home</button>
+          </div>
         </div>
         <div>
           <label for="to-addr">Ending address</label>
-          <input id="to-addr" type="text" value="Parker, CO" autocomplete="street-address" spellcheck="false">
+          <div class="addr-row">
+            <input id="to-addr" type="text" value="Parker, CO" autocomplete="street-address" spellcheck="false">
+            <button type="button" class="btn" id="home-to" aria-label="Use home base as the ending address">Home</button>
+          </div>
         </div>
+      </div>
+      <div>
+        <label for="home-base">Home base</label>
+        <input id="home-base" type="text" placeholder="Parker, CO" autocomplete="street-address" spellcheck="false">
+        <p class="small muted" style="margin:6px 0 0">Saved on this device. A setup link can fill this with <code>home=</code>. When no trip is loaded, the starting address uses home base.</p>
       </div>
       <div class="planner-actions">
         <button type="button" class="btn" id="swap-route">Swap</button>
@@ -1267,6 +1281,41 @@ function parseVia(raw){
   if(m) return {id:'via-'+m[2]+'-'+m[3], name:normAddr(m[1])||raw, query:normAddr(m[1])||raw, lat:+m[2], lon:+m[3], note:'Food stop added to this trip.'};
   return {id:'via-'+raw.toLowerCase(), name:raw, query:raw, pending:true};
 }
+function normHome(v){ return String(v||'').replace(/\s+/g,' ').trim(); }
+function loadHome(){
+  try{ return normHome(localStorage.getItem('home-base')||''); }catch(e){ return ''; }
+}
+function saveHome(v){
+  v=normHome(v);
+  try{
+    if(v) localStorage.setItem('home-base', v);
+    else localStorage.removeItem('home-base');
+  }catch(e){}
+  if($('home-base') && $('home-base').value!==v) $('home-base').value=v;
+  return v;
+}
+function applyHomeParam(){
+  var fromUrl=normHome(params.get('home'));
+  if(fromUrl) saveHome(fromUrl);
+  var home=loadHome();
+  if($('home-base')) $('home-base').value=home;
+  return home;
+}
+function useHome(which){
+  var home=saveHome($('home-base') ? $('home-base').value : '') || loadHome();
+  if(!home){
+    setRouteStatus('Set a home base first.', true);
+    if($('home-base')) $('home-base').focus();
+    return;
+  }
+  if(which==='from') $('from-addr').value=home;
+  else $('to-addr').value=home;
+  function go(){
+    if(state.routing){ setTimeout(go, 200); return; }
+    updateRoute({reloadLive:true});
+  }
+  go();
+}
 function sharedSettings(){
   try{ return JSON.parse(localStorage.getItem('rv-shared-settings')||'{}')||{}; }catch(e){ return {}; }
 }
@@ -1432,7 +1481,7 @@ function setRouteStatus(msg, isErr){
 function updateRoute(opts){
   opts=opts||{};
   if(state.routing) return Promise.resolve();
-  state.fromAddr=normAddr($('from-addr').value) || DEFAULT_FROM;
+  state.fromAddr=normAddr($('from-addr').value) || loadHome() || DEFAULT_FROM;
   state.toAddr=normAddr($('to-addr').value) || DEFAULT_TO;
   persistPlan();
   fillPlannerInputs();
@@ -3410,6 +3459,10 @@ $('checklist').addEventListener('change', function(e){
 });
 $('from-addr').addEventListener('keydown', function(e){ if(e.key==='Enter') updateRoute({reloadLive:true}); });
 $('to-addr').addEventListener('keydown', function(e){ if(e.key==='Enter') updateRoute({reloadLive:true}); });
+$('home-from').addEventListener('click', function(){ useHome('from'); });
+$('home-to').addEventListener('click', function(){ useHome('to'); });
+$('home-base').addEventListener('change', function(){ saveHome(this.value); });
+$('home-base').addEventListener('keydown', function(e){ if(e.key==='Enter'){ saveHome(this.value); this.blur(); } });
 $('add-special').addEventListener('click', addTypedSpecial);
 $('special-input').addEventListener('keydown', function(e){ if(e.key==='Enter') addTypedSpecial(); });
 $('copy-trip').addEventListener('click', copyTripLink);
@@ -3435,7 +3488,10 @@ $('stops').addEventListener('click', function(e){
   var urlFrom=params.get('from');
   var urlTo=params.get('to');
   var urlStops=params.get('stops');
-  state.fromAddr=normAddr(urlFrom || stored.from || DEFAULT_FROM);
+  var home=applyHomeParam();
+  var setupHome=!!normHome(params.get('home')) && !urlFrom && !urlTo;
+  var noTrip=!urlFrom && !urlTo && !stored.from && !stored.to;
+  state.fromAddr=normAddr(urlFrom || ((setupHome || noTrip) && home) || stored.from || DEFAULT_FROM);
   state.toAddr=normAddr(urlTo || stored.to || DEFAULT_TO);
   state.stopCount=clampStops(urlStops || stored.stops || 2);
   if(!urlStops && !stored.stops) state.stopCount=2;

@@ -46,6 +46,9 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
 .pillrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .star{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--gold);border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
 .star[aria-pressed="true"]{background:#3a3014}
+.addr-row{display:flex;gap:6px;align-items:stretch}
+.addr-row input{flex:1;min-width:0}
+.addr-row .btn{flex:0 0 auto;min-width:64px}
 </style>
 </head>
 <body>
@@ -66,9 +69,11 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
   <section class="card" id="setup">
     <h2>Trip</h2>
     <div class="grid two">
-      <div><label for="from-addr">Origin</label><input id="from-addr" value="Omaha, NE" autocomplete="street-address"></div>
-      <div><label for="to-addr">Destination</label><input id="to-addr" value="Estes Park, CO" autocomplete="street-address"></div>
+      <div><label for="from-addr">Origin</label><div class="addr-row"><input id="from-addr" value="Omaha, NE" autocomplete="street-address"><button type="button" class="btn" id="home-from" aria-label="Use home base as the origin">Home</button></div></div>
+      <div><label for="to-addr">Destination</label><div class="addr-row"><input id="to-addr" value="Estes Park, CO" autocomplete="street-address"><button type="button" class="btn" id="home-to" aria-label="Use home base as the destination">Home</button></div></div>
     </div>
+    <div style="margin-top:10px"><label for="home-base">Home base</label><input id="home-base" placeholder="Parker, CO" autocomplete="street-address"></div>
+    <p class="note">Home base is saved on this device and shared with roadtrip. A setup link can fill it with <code>home=</code>. When no trip is loaded, the origin uses home base.</p>
     <div style="margin-top:10px"><label for="via-addr">Optional stops, separated by semicolons</label><input id="via-addr" placeholder="North Platte, NE; Sterling, CO"></div>
     <div class="grid three" style="margin-top:10px">
       <div><label for="max-miles">Max miles per day</label><input id="max-miles" inputmode="decimal" value="300"></div>
@@ -177,6 +182,37 @@ function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function num(v){ if(v===''||v==null) return null; var n=Number(v); return isFinite(n)?n:null; }
 function shared(){ try{ return JSON.parse(localStorage.getItem('rv-shared-settings')||'{}')||{}; }catch(e){ return {}; } }
+function normHome(v){ return String(v||'').replace(/\s+/g,' ').trim(); }
+function loadHome(){
+  try{ return normHome(localStorage.getItem('home-base')||''); }catch(e){ return ''; }
+}
+function saveHome(v){
+  v=normHome(v);
+  try{
+    if(v) localStorage.setItem('home-base', v);
+    else localStorage.removeItem('home-base');
+  }catch(e){}
+  if($('home-base') && $('home-base').value!==v) $('home-base').value=v;
+  return v;
+}
+function applyHomeParam(params){
+  var fromUrl=normHome(params.get('home'));
+  if(fromUrl) saveHome(fromUrl);
+  var home=loadHome();
+  if($('home-base')) $('home-base').value=home;
+  return home;
+}
+function useHome(which){
+  var home=saveHome($('home-base') ? $('home-base').value : '') || loadHome();
+  if(!home){
+    $('status').textContent='Set a home base first.';
+    if($('home-base')) $('home-base').focus();
+    return;
+  }
+  if(which==='from') $('from-addr').value=home;
+  else $('to-addr').value=home;
+  planTrip();
+}
 function saveShared(){
   try{
     localStorage.setItem('rv-shared-settings', JSON.stringify({
@@ -186,7 +222,7 @@ function saveShared(){
   }catch(e){}
 }
 function readForm(){
-  state.from=$('from-addr').value.trim()||'Omaha, NE';
+  state.from=$('from-addr').value.trim()||loadHome()||'Omaha, NE';
   state.to=$('to-addr').value.trim()||'Estes Park, CO';
   state.via=$('via-addr').value.split(';').map(function(s){ return s.trim(); }).filter(Boolean);
   state.maxMiles=num($('max-miles').value)||300;
@@ -796,7 +832,10 @@ function boot(){
   var stored={};
   try{ stored=JSON.parse(localStorage.getItem('rv-planner-trip')||'{}')||{}; }catch(e){}
   var sh=shared();
-  $('from-addr').value=params.get('from')||stored.from||'Omaha, NE';
+  var home=applyHomeParam(params);
+  var setupHome=!!normHome(params.get('home')) && !params.get('from') && !params.get('to');
+  var noTrip=!params.get('from') && !params.get('to') && !stored.from && !stored.to;
+  $('from-addr').value=params.get('from')||((setupHome || noTrip) && home)||stored.from||'Omaha, NE';
   $('to-addr').value=params.get('to')||stored.to||'Estes Park, CO';
   var viaParams=params.getAll('via');
   $('via-addr').value=viaParams.length ? viaParams.join('; ') : (stored.via||[]).join('; ');
@@ -819,9 +858,12 @@ function boot(){
   loadFavorites(params.get('fav'));
   persist();
   renderFavorites();
-  if(params.get('from') || params.get('to') || !stored.from) planTrip();
+  if(params.get('from') || params.get('to') || params.get('home') || !stored.from) planTrip();
 }
 $('plan-trip').addEventListener('click', planTrip);
+$('home-from').addEventListener('click', function(){ useHome('from'); });
+$('home-to').addEventListener('click', function(){ useHome('to'); });
+$('home-base').addEventListener('change', function(){ saveHome(this.value); });
 $('copy-trip').addEventListener('click', function(){
   persist();
   var url=location.href;
