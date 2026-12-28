@@ -1918,7 +1918,7 @@ function renderRvWarning(){
   var windy=items.some(function(t){ return /gusts/.test(t); });
   box.className='rv-warn'+(windy?' bad':'');
   box.innerHTML='<b>Keystone Fuzion 379 · high-profile and crosswind check</b>'+
-    '<div class="small">This toy hauler is tall and catches crosswind more than the truck alone. This check uses the live route gust forecast and current highway-sign messages. It is a planning warning, not a road closure.</div>'+
+    '<div class="small">This fifth-wheel toy hauler is tall and catches crosswind more than the truck alone. This check uses the live route gust forecast and current highway-sign messages. It is a planning warning, not a road closure.</div>'+
     (items.length?'<ul>'+items.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>':'<div class="small" style="margin-top:6px">No route gust is at or above the '+esc(state.windWarnMph)+' mph assumption, and no current corridor sign message mentions wind or high-profile vehicles.</div>');
 }
 function renderChrome(){
@@ -2364,7 +2364,7 @@ function renderCorridorPlaces(){
       if(!lows.length) html+='<p class="muted small">No maxheight tag was found within 4 miles of the route. That is an OpenStreetMap gap, not a guarantee of clearance.</p>';
       else html+=lows.slice(0,8).map(function(p){
         var warn=isFinite(rig) && p.feet!=null && rig>=p.feet;
-        return '<div class="ev'+(warn?' closure':'')+'"><div class="k">Clearance · OpenStreetMap</div><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+(warn?' Your entered rig height is at or above this tagged clearance.':'')+'</div></div>';
+        return '<div class="ev'+(warn?' closure':'')+'"><div class="k">Clearance · OpenStreetMap</div><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+(warn?' Your entered rig height is at or above this tagged clearance.':(state.rigHeight?'':' Enter the measured fifth-wheel height to compare.'))+'</div></div>';
       }).join('');
       var weigh=places.filter(function(p){ return p.kind==='weigh'; });
       html+='<div class="lbl">Weigh stations</div>'+(weigh.length?weigh.slice(0,6).map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join(''):'<p class="muted small">No weigh station was found within 4 miles of the route.</p>');

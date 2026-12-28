@@ -78,7 +78,7 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
       <div><label for="combined-length">Combined length (ft)</label><input id="combined-length" inputmode="decimal" placeholder="Leave blank if unknown"></div>
       <div><label for="rig-height">Rig height (ft)</label><input id="rig-height" inputmode="decimal" placeholder="Enter measured height"></div>
     </div>
-    <p class="note">The Fuzion 379 is a 2021 fifth-wheel toy hauler. Trailer length starts at 40 ft, an editable planning default. Published listings say 39 ft 6 in. Combined truck-and-trailer length is longer than the trailer alone. Enter it for road and parking length checks, or leave it blank. If it is blank, those checks use the trailer length and say so. Rig height stays blank until you enter a measured height. Max miles, max hours, and cruise speed are editable assumptions. A day ends when either the mile limit or the hour limit is reached.</p>
+    <p class="note">The towing MPG shared from roadtrip applies to fifth-wheel towing. The Fuzion 379 is a 2021 fifth-wheel toy hauler. Trailer length starts at 40 ft, an editable planning default. Published listings say 39 ft 6 in. Combined truck-and-trailer length is longer than the trailer alone. Enter it for road and parking length checks, or leave it blank. If it is blank, those checks use the trailer length and say so. Rig height stays blank until you enter a measured height. Max miles, max hours, and cruise speed are editable assumptions. A day ends when either the mile limit or the hour limit is reached.</p>
     <div class="actions">
       <button type="button" class="btn primary" id="plan-trip">Plan trip</button>
       <button type="button" class="btn" id="copy-trip">Copy trip link</button>
@@ -114,6 +114,8 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
 
   <section class="card" id="camps-sec">
     <h2>Campgrounds</h2>
+    <div style="margin-bottom:10px"><label for="rig-height-clearance">Rig height for low-clearance warnings (ft)</label><input id="rig-height-clearance" inputmode="decimal" placeholder="Enter measured height"></div>
+    <p class="note">The Fuzion is a tall fifth wheel. Enter the measured rig height before using clearance warnings. No height is assumed, and no Keystone-published height was confirmed.</p>
     <div id="camps"><p class="muted small">Campgrounds load after the route is planned.</p></div>
   </section>
 
@@ -158,6 +160,7 @@ function readForm(){
   state.rigLength=$('rig-length').value.trim()||'40';
   state.combinedLength=$('combined-length').value.trim();
   state.rigHeight=$('rig-height').value.trim();
+  if($('rig-height-clearance')) $('rig-height-clearance').value=state.rigHeight;
   state.restHours=num($('rest-hours').value)||2;
   state.ridbKey=$('ridb-key').value.trim();
   state.filters={};
@@ -526,6 +529,7 @@ function planTrip(){
         });
       }).catch(function(){ rests=[]; });
     }).then(function(){
+      state.hazards=hazards;
       camps.forEach(function(c){ c.notes=accessNotes(c, hazards); });
       state.camps=camps;
       state.rests=rests;
@@ -556,6 +560,7 @@ function boot(){
   $('rig-length').value=params.get('rig')||sh.rigLength||stored.rigLength||'40';
   $('combined-length').value=sh.combinedLength||stored.combinedLength||'';
   $('rig-height').value=sh.rigHeight||stored.rigHeight||'';
+  if($('rig-height-clearance')) $('rig-height-clearance').value=$('rig-height').value;
   $('rest-hours').value=stored.restHours||2;
   try{ $('ridb-key').value=localStorage.getItem('rv-ridb-key')||''; }catch(e){}
   state.overnights=stored.overnights||{};
@@ -582,6 +587,17 @@ $('itinerary').addEventListener('change', function(e){
   persist();
 });
 $('rest-hours').addEventListener('change', function(){ readForm(); persist(); renderRests(); });
+$('rig-height').addEventListener('change', function(){
+  if($('rig-height-clearance')) $('rig-height-clearance').value=this.value;
+});
+$('rig-height-clearance').addEventListener('change', function(){
+  $('rig-height').value=this.value;
+  persist();
+  if(state.camps.length){
+    state.camps.forEach(function(c){ c.notes=accessNotes(c, state.hazards||[]); });
+    renderCamps();
+  }
+});
 boot();
 })();
 </script>
