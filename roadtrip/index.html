@@ -224,6 +224,7 @@ details.fold.tow-hot{border-color:#c9a227}
       <a class="back" href="../">Weather</a>
       <a class="back" href="../ski.html">Ski</a>
       <a class="back" href="./" aria-current="page">roadtrip</a>
+      <a class="back" href="../rv-planner/">RV planner</a>
     </nav>
   </header>
 
@@ -260,6 +261,7 @@ details.fold.tow-hot{border-color:#c9a227}
         <button type="button" class="btn" id="swap-route">Swap</button>
         <button type="button" class="btn primary" id="update-route">Update route</button>
         <button type="button" class="btn" id="copy-trip">Copy trip link</button>
+        <a class="btn" id="plan-rv-trip" href="../rv-planner/">Plan as an RV trip</a>
         <span class="copy-ok" id="copy-status" hidden>Copied!</span>
       </div>
       <div>
@@ -601,6 +603,8 @@ var state = {
   fuelStops: [],
   windWarnMph: 35,
   rigHeight: '',
+  rigLength: '40',
+  combinedLength: '',
   fuelPrice: '',
   fromAddr: DEFAULT_FROM,
   toAddr: DEFAULT_TO,
@@ -1263,10 +1267,45 @@ function parseVia(raw){
   if(m) return {id:'via-'+m[2]+'-'+m[3], name:normAddr(m[1])||raw, query:normAddr(m[1])||raw, lat:+m[2], lon:+m[3], note:'Food stop added to this trip.'};
   return {id:'via-'+raw.toLowerCase(), name:raw, query:raw, pending:true};
 }
+function sharedSettings(){
+  try{ return JSON.parse(localStorage.getItem('rv-shared-settings')||'{}')||{}; }catch(e){ return {}; }
+}
+function saveSharedSettings(){
+  try{
+    localStorage.setItem('rv-shared-settings', JSON.stringify({
+      vehicle: state.vehicle,
+      mpgRv: state.mpgRv,
+      cruiseRv: state.cruiseRv,
+      rigLength: state.rigLength || '40',
+      combinedLength: state.combinedLength || '',
+      rigHeight: state.rigHeight || ''
+    }));
+  }catch(e){}
+}
+function applySharedSettings(){
+  var shared=sharedSettings();
+  if(shared.vehicle==='sierra' || shared.vehicle==='yukon' || shared.vehicle==='rv') state.vehicle=shared.vehicle;
+  if(shared.mpgRv!=null && shared.mpgRv!=='') state.mpgRv=clampMpg(shared.mpgRv, state.mpgRv);
+  if(shared.cruiseRv!=null && shared.cruiseRv!=='') state.cruiseRv=clampAssumption(shared.cruiseRv, state.cruiseRv, 30, 70);
+  if(shared.rigLength) state.rigLength=String(shared.rigLength);
+  if(shared.combinedLength!=null) state.combinedLength=String(shared.combinedLength||'');
+  if(shared.rigHeight!=null) state.rigHeight=String(shared.rigHeight||'');
+}
+function rvPlannerHref(){
+  var q=new URLSearchParams();
+  q.set('from', state.fromAddr);
+  q.set('to', state.toAddr);
+  q.set('vehicle', 'rv');
+  state.specialStops.forEach(function(s){ if(s.name) q.append('via', s.name); });
+  return '../rv-planner/?'+q.toString();
+}
 function persistPlan(){
   try{
-    localStorage.setItem('roadtrip-plan-'+trip.id, JSON.stringify({from:state.fromAddr, to:state.toAddr, stops:state.stopCount, special:state.specialStops, vehicle:state.vehicle, cruiseNormal:state.cruiseNormal, cruiseRv:state.cruiseRv, windWarnMph:state.windWarnMph, mpgSierra:state.mpgSierra, mpgYukon:state.mpgYukon, mpgRv:state.mpgRv, mpgBoat:state.mpgBoat, boatTow:state.boatTow, fuelType:state.fuelType, fuelTouched:state.fuelTouched, tankGal:state.tankGal, rigHeight:state.rigHeight, fuelPrice:state.fuelPrice}));
+    localStorage.setItem('roadtrip-plan-'+trip.id, JSON.stringify({from:state.fromAddr, to:state.toAddr, stops:state.stopCount, special:state.specialStops, vehicle:state.vehicle, cruiseNormal:state.cruiseNormal, cruiseRv:state.cruiseRv, windWarnMph:state.windWarnMph, mpgSierra:state.mpgSierra, mpgYukon:state.mpgYukon, mpgRv:state.mpgRv, mpgBoat:state.mpgBoat, boatTow:state.boatTow, fuelType:state.fuelType, fuelTouched:state.fuelTouched, tankGal:state.tankGal, rigHeight:state.rigHeight, rigLength:state.rigLength, combinedLength:state.combinedLength, fuelPrice:state.fuelPrice}));
   }catch(e){}
+  saveSharedSettings();
+  var rvLink=$('plan-rv-trip');
+  if(rvLink) rvLink.href=rvPlannerHref();
   var q=new URLSearchParams();
   var tripParam=params.get('trip');
   if(tripParam) q.set('trip', tripParam);
@@ -1789,7 +1828,7 @@ function vehicleLabel(id){
   return {
     sierra:'2021 GMC Sierra 3500HD AT4 Duramax',
     yukon:'2022 GMC Yukon AT4 6.2L',
-    rv:'Pulling with RV: Keystone Fuzion 379'
+    rv:'Pulling with RV: Keystone Fuzion 379 fifth wheel'
   }[id]||'2021 GMC Sierra 3500HD AT4 Duramax';
 }
 function clampMpg(n, fallback){
@@ -1821,7 +1860,7 @@ function renderVehicleControls(){
   chips.innerHTML=[
     ['sierra','2021 GMC Sierra 3500HD AT4 Duramax', state.mpgSierra],
     ['yukon','2022 GMC Yukon AT4 6.2L', state.mpgYukon],
-    ['rv','Pulling with RV: Keystone Fuzion 379', state.boatTow ? (state.mpgBoat||'MPG needed') : state.mpgRv]
+    ['rv','Pulling with RV: Keystone Fuzion 379 fifth wheel', state.boatTow ? (state.mpgBoat||'MPG needed') : state.mpgRv]
   ].map(function(v){
     return '<button type="button" class="chip" data-vehicle="'+v[0]+'" aria-pressed="'+(state.vehicle===v[0]?'true':'false')+'">'+esc(v[1])+'<span class="mpg">'+esc(v[2])+(typeof v[2]==='number'?' MPG':'')+'</span></button>';
   }).join('');
@@ -1834,11 +1873,14 @@ function renderVehicleControls(){
     '<div><label for="cruise-normal">Sierra / Yukon cruise assumption (mph)</label><input id="cruise-normal" type="text" inputmode="decimal" value="'+esc(state.cruiseNormal)+'"></div>'+
     '<div><label for="cruise-rv">Towing cruise assumption (mph)</label><input id="cruise-rv" type="text" inputmode="decimal" value="'+esc(state.cruiseRv)+'"></div>'+
     '<div><label for="wind-warn">Towing crosswind warning gust (mph)</label><input id="wind-warn" type="text" inputmode="decimal" value="'+esc(state.windWarnMph)+'"></div>'+
+    '<div><label for="rig-length">Fuzion trailer length (ft)</label><input id="rig-length" type="text" inputmode="decimal" value="'+esc(state.rigLength||'40')+'"></div>'+
+    '<div><label for="combined-length">Combined truck and trailer length (ft)</label><input id="combined-length" type="text" inputmode="decimal" value="'+esc(state.combinedLength||'')+'" placeholder="Leave blank if unknown"></div>'+
+    '<div><label for="rig-height-plan">Rig height (ft)</label><input id="rig-height-plan" type="text" inputmode="decimal" value="'+esc(state.rigHeight||'')+'" placeholder="Enter measured height"></div>'+
     '<p class="mpg-note" style="grid-column:1/-1">Estimated fuel for this trip: <b style="color:var(--tx)">'+(gal==null?'enter an MPG assumption':gal.toFixed(1)+' gal')+'</b>'+(gal==null?'':' ('+Math.round(plan.miles)+' mi ÷ '+esc(selectedMpg())+' MPG)')+'. This is distance divided by the editable MPG assumption.</p>'+
     '<p class="mpg-note" style="grid-column:1/-1">Sierra: 13.9 MPG average from Fuelly, 40 owners and about 1.49 million miles. Heavy-duty pickups have no EPA rating. <a href="https://www.fuelly.com/car/gmc/sierra_3500_hd/2021" target="_blank" rel="noopener noreferrer">Fuelly 2021 Sierra 3500 HD</a>. The Sierra is a 6.6L Duramax diesel.</p>'+
     '<p class="mpg-note" style="grid-column:1/-1">Yukon: EPA 14 city / 19 highway / 16 combined MPG for the 2022 AT4 6.2L 4WD. Premium gas is recommended. The picker starts from the 16 combined figure. <a href="https://www.fueleconomy.gov/feg/noframes/44982.shtml" target="_blank" rel="noopener noreferrer">EPA fuel economy</a>.</p>'+
     '<p class="mpg-note" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center"><input id="boat-tow" type="checkbox"'+(state.boatTow?' checked':'')+'> Towing a boat instead of the Fuzion</label></p>'+
-    '<p class="mpg-note" style="grid-column:1/-1">Pulling with RV: Keystone Fuzion 379, a 2021 toy hauler about 14,000 lb empty and heavier loaded, towed by the 2021 Sierra 3500HD AT4 Duramax. Default towing MPG is 9, an editable owner-reported estimate. Duramax owners towing 15,000 to 16,800 lb campers report about 9 to 10 MPG at 65 mph and about 7.5 to 8 MPG at 70 mph. <a href="https://www.duramaxforum.com/threads/fuel-economy-gmc-sierra-denali-3500hd-towing.1010414/" target="_blank" rel="noopener noreferrer">Duramax Forum towing reports</a>. Boat towing MPG is unknown, so that field stays blank until you enter it. No Yukon towing MPG is assumed.</p>'+
+    '<p class="mpg-note" style="grid-column:1/-1">Pulling with RV: Keystone Fuzion 379, a 2021 fifth-wheel toy hauler about 14,000 lb empty and heavier loaded, towed by the 2021 Sierra 3500HD AT4 Duramax. The 40 ft trailer length is an editable planning default. Published listings put the 2021 Fuzion 379 at 39 ft 6 in. Combined length stays blank until you enter it, because the truck adds length. Rig height stays blank until you enter a measured height. Default towing MPG is 9, an editable owner-reported estimate for fifth-wheel towing. Duramax owners towing 15,000 to 16,800 lb campers report about 9 to 10 MPG at 65 mph and about 7.5 to 8 MPG at 70 mph. <a href="https://www.duramaxforum.com/threads/fuel-economy-gmc-sierra-denali-3500hd-towing.1010414/" target="_blank" rel="noopener noreferrer">Duramax Forum towing reports</a>. Boat towing MPG is unknown, so that field stays blank until you enter it. No Yukon towing MPG is assumed.</p>'+
     '<p class="small muted" style="grid-column:1/-1;margin:0">MPG, cruise speed, and the gust threshold are editable planning assumptions, not measured results for this trip. Sierra and Yukon share the normal cruise assumption. Pulling with RV uses the slower towing cruise assumption for drive time and ETAs.</p>';
   renderRvWarning();
 }
@@ -2199,14 +2241,17 @@ function renderChecklist(){
   tow.hidden=!show;
   if(!show) return;
   var items=[
-    {id:'hitch', text:'Hitch locked, pin in, and coupler seated.'},
-    {id:'chains', text:'Safety chains crossed under the tongue.'},
-    {id:'breakaway', text:'Breakaway cable attached to the truck, not to the chains.'},
+    {id:'kingpin', text:'Kingpin seated and jaws locked, with a pull test.'},
+    {id:'hitch-pin', text:'Hitch handle and safety pin in place.'},
+    {id:'breakaway', text:'Breakaway cable attached.'},
+    {id:'seven-pin', text:'7-pin cord connected.'},
+    {id:'tailgate', text:'Tailgate cleared.'},
+    {id:'landing-gear', text:'Landing gear fully raised.'},
     {id:'lights', text:'Running lights, brake lights, and turn signals checked.'},
     {id:'brakes', text:'Trailer brakes and brake controller checked.'},
     {id:'tires', text:'Truck and trailer tire pressure checked, including the spare.'}
   ];
-  tow.innerHTML='<p class="small muted" style="margin:8px 0">Towing checks for the Keystone Fuzion 379. Saved on this device.</p>'+items.map(function(item){
+  tow.innerHTML='<p class="small muted" style="margin:8px 0">Fifth-wheel checks for the Keystone Fuzion 379. Saved on this device.</p>'+items.map(function(item){
     var on=!!saved[item.id];
     return '<label class="'+(on?'done':'')+'"><input type="checkbox" data-check="'+esc(item.id)+'"'+(on?' checked':'')+'><span>'+esc(item.text)+'</span></label>';
   }).join('');
@@ -2227,8 +2272,8 @@ function heightFeet(v){
 function renderRigHeight(){
   var box=$('rig-height-box');
   if(!box) return;
-  box.innerHTML='<div><label for="rig-height">Rig height assumption (feet)</label><input id="rig-height" type="text" inputmode="decimal" value="'+esc(state.rigHeight||'')+'" placeholder="Enter height"></div>'+
-    '<p class="mpg-note">Leave this blank unless you enter a measured height. No default rig height is assumed.</p>';
+  box.innerHTML='<div><label for="rig-height">Rig height (feet)</label><input id="rig-height" type="text" inputmode="decimal" value="'+esc(state.rigHeight||'')+'" placeholder="Enter measured height"></div>'+
+    '<p class="mpg-note">The Fuzion is a tall fifth wheel. Enter the measured rig height before using clearance warnings. No height is assumed. Third-party listings mention about 13 ft 4 in, but that is not a confirmed Keystone spec, so the field stays blank.</p>';
 }
 function placeName(tags, fallback){
   tags=tags||{};
@@ -3091,7 +3136,7 @@ $('fuel-assumptions').addEventListener('change', function(e){
   if(e.target && e.target.id==='tank-gal'){ state.tankGal=e.target.value; persistPlan(); renderFuelControls(); }
 });
 $('clearance-sec').addEventListener('change', function(e){
-  if(e.target && e.target.id==='rig-height'){ state.rigHeight=e.target.value; persistPlan(); renderCorridorPlaces(); }
+  if(e.target && e.target.id==='rig-height'){ state.rigHeight=e.target.value; persistPlan(); renderVehicleControls(); renderCorridorPlaces(); }
 });
 $('fuel-cost-sec').addEventListener('change', function(e){
   if(e.target && e.target.id==='fuel-price'){ state.fuelPrice=e.target.value; persistPlan(); renderFuelCost(); }
@@ -3121,6 +3166,9 @@ function readVehicleAssumptions(){
   state.mpgYukon=clampMpg($('mpg-yukon').value, state.mpgYukon);
   state.mpgRv=clampMpg($('mpg-rv').value, state.mpgRv);
   state.mpgBoat=$('mpg-boat').value.trim()===''?'':clampMpg($('mpg-boat').value, state.mpgBoat||9);
+  if($('rig-length')) state.rigLength=$('rig-length').value.trim()||'40';
+  if($('combined-length')) state.combinedLength=$('combined-length').value.trim();
+  if($('rig-height-plan')) state.rigHeight=$('rig-height-plan').value.trim();
   applyVehicleDriveTime();
   if(plan) plan.fills=fuelFills(plan.activeStops, plan.miles);
   persistPlan();
@@ -3129,7 +3177,7 @@ function readVehicleAssumptions(){
 }
 $('vehicle-assumptions').addEventListener('change', function(e){
   if(!e.target || !e.target.id) return;
-  if(/^(cruise-normal|cruise-rv|wind-warn|mpg-sierra|mpg-yukon|mpg-rv|mpg-boat)$/.test(e.target.id)) readVehicleAssumptions();
+  if(/^(cruise-normal|cruise-rv|wind-warn|mpg-sierra|mpg-yukon|mpg-rv|mpg-boat|rig-length|combined-length|rig-height-plan)$/.test(e.target.id)) readVehicleAssumptions();
 });
 $('dep-chips').addEventListener('click', function(e){
   var b=e.target.closest('[data-dep]'); if(!b) return;
@@ -3391,7 +3439,14 @@ $('stops').addEventListener('click', function(e){
   state.boatTow=!!stored.boatTow;
   state.tankGal=stored.tankGal||'';
   state.rigHeight=stored.rigHeight||'';
+  state.rigLength=stored.rigLength||'40';
+  state.combinedLength=stored.combinedLength||'';
   state.fuelPrice=stored.fuelPrice||'';
+  applySharedSettings();
+  if(urlVehicle){
+    var forced=urlVehicle.toLowerCase();
+    if(forced==='yukon'||forced==='rv'||forced==='sierra') state.vehicle=forced;
+  }
   var urlFuel=(params.get('fuel')||'').toLowerCase();
   if(urlFuel==='gas' || urlFuel==='gasoline'){ state.fuelType='gas'; state.fuelTouched=true; }
   else if(urlFuel==='diesel'){ state.fuelType='diesel'; state.fuelTouched=true; }

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RV planner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Multi-day RV trip planner for scouting camping trips with the Keystone Fuzion 379 fifth wheel.">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../favicon-32.png">
+<style>
+:root{--bg:#0b1220;--card:#121a2b;--card2:#182238;--line:#24314d;--tx:#eef2f8;--mu:#93a0b8;--accent:#7fb3e6;--gold:#f2c14e;--ok:#3ecf8e;--warn:#f5b73b;--bad:#ff6b7a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:920px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:22px}
+.brand .tag{color:var(--mu);font-size:13px;margin-top:2px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.back,.btn{appearance:none;font:inherit;font-size:13px;font-weight:650;color:var(--tx);text-decoration:none;border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.back{border-radius:999px;color:var(--mu);font-size:12px;padding:6px 10px;min-height:34px}
+.back[aria-current="page"]{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc}
+.btn.primary{background:#e8f1fc;color:#0b1220;border-color:#e8f1fc}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu)}
+label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}
+input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.grid{display:grid;gap:10px}
+@media (min-width:720px){.grid.two{grid-template-columns:1fr 1fr}.grid.three{grid-template-columns:1fr 1fr 1fr}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.muted{color:var(--mu)}
+.small{font-size:12px}
+.note{font-size:12px;color:var(--mu);line-height:1.45;margin:8px 0 0}
+.err{color:var(--warn)}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters label{display:flex;gap:6px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 10px;margin:0;color:var(--tx);font-size:13px}
+.filters input{width:16px;height:16px;min-height:0}
+.day,.camp{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}
+.day b,.camp b{display:block}
+.meta{font-size:12px;color:var(--mu);margin-top:3px}
+.unknown{color:var(--warn)}
+.ok{color:var(--ok)}
+.bad{color:var(--bad)}
+.pillrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>RV planner</h1>
+      <div class="tag">Multi-day camping trips for the Keystone Fuzion 379 fifth wheel</div>
+    </div>
+    <nav class="nav" aria-label="Site">
+      <a class="back" href="../">Weather</a>
+      <a class="back" href="../ski.html">Ski</a>
+      <a class="back" href="../roadtrip/">roadtrip</a>
+      <a class="back" href="./" aria-current="page">RV planner</a>
+    </nav>
+  </header>
+
+  <section class="card" id="setup">
+    <h2>Trip</h2>
+    <div class="grid two">
+      <div><label for="from-addr">Origin</label><input id="from-addr" value="Omaha, NE" autocomplete="street-address"></div>
+      <div><label for="to-addr">Destination</label><input id="to-addr" value="Estes Park, CO" autocomplete="street-address"></div>
+    </div>
+    <div style="margin-top:10px"><label for="via-addr">Optional stops, separated by semicolons</label><input id="via-addr" placeholder="North Platte, NE; Sterling, CO"></div>
+    <div class="grid three" style="margin-top:10px">
+      <div><label for="max-miles">Max miles per day</label><input id="max-miles" inputmode="decimal" value="300"></div>
+      <div><label for="max-hours">Max hours per day</label><input id="max-hours" inputmode="decimal" value="6"></div>
+      <div><label for="cruise">Towing cruise assumption (mph)</label><input id="cruise" inputmode="decimal" value="65"></div>
+    </div>
+    <div class="grid three" style="margin-top:10px">
+      <div><label for="rig-length">Trailer length (ft)</label><input id="rig-length" inputmode="decimal" value="40"></div>
+      <div><label for="combined-length">Combined length (ft)</label><input id="combined-length" inputmode="decimal" placeholder="Leave blank if unknown"></div>
+      <div><label for="rig-height">Rig height (ft)</label><input id="rig-height" inputmode="decimal" placeholder="Enter measured height"></div>
+    </div>
+    <p class="note">The Fuzion 379 is a 2021 fifth-wheel toy hauler. Trailer length starts at 40 ft, an editable planning default. Published listings say 39 ft 6 in. Combined length stays blank until you enter it. Rig height stays blank until you enter a measured height. Max miles, max hours, and cruise speed are editable assumptions. A day ends when either the mile limit or the hour limit is reached.</p>
+    <div class="actions">
+      <button type="button" class="btn primary" id="plan-trip">Plan trip</button>
+      <button type="button" class="btn" id="copy-trip">Copy trip link</button>
+      <a class="btn" id="back-roadtrip" href="../roadtrip/">Back to roadtrip</a>
+      <span class="small" id="copy-status" hidden>Copied</span>
+    </div>
+    <p class="small muted" id="status">Default sample trip is Omaha, NE to Estes Park, CO.</p>
+  </section>
+
+  <section class="card">
+    <h2>Campground filters</h2>
+    <div class="filters" id="filters">
+      <label><input type="checkbox" data-filter="length"> Fits rig length</label>
+      <label><input type="checkbox" data-filter="pull"> Pull-through</label>
+      <label><input type="checkbox" data-filter="amp30"> 30 amp</label>
+      <label><input type="checkbox" data-filter="amp50"> 50 amp</label>
+      <label><input type="checkbox" data-filter="water"> Water</label>
+      <label><input type="checkbox" data-filter="sewer"> Sewer</label>
+      <label><input type="checkbox" data-filter="dump"> Dump station</label>
+      <label><input type="checkbox" data-filter="bigrig"> Big-rig friendly</label>
+      <label><input type="checkbox" data-filter="public"> Public</label>
+      <label><input type="checkbox" data-filter="private"> Private</label>
+    </div>
+    <p class="note">A checked filter keeps a campground only when the data says it matches. Unknown fields stay labeled Unknown and are listed separately when a filter is on, so a missing tag is not treated as a yes.</p>
+    <div style="margin-top:10px"><label for="ridb-key">Recreation.gov RIDB API key</label><input id="ridb-key" type="password" autocomplete="off" placeholder="Paste a free RIDB key"></div>
+    <p class="note">RIDB needs a free API key from <a href="https://ridb.recreation.gov/" target="_blank" rel="noopener noreferrer">ridb.recreation.gov</a>. Without a key, federal campsite length, pull-through, and hookup attributes are not loaded. The key stays on this device.</p>
+  </section>
+
+  <section class="card" id="itinerary-sec">
+    <h2>Driving days and overnights</h2>
+    <div id="itinerary"><p class="muted small">Plan the trip to split the drive and pick an overnight for each night.</p></div>
+  </section>
+
+  <section class="card" id="camps-sec">
+    <h2>Campgrounds</h2>
+    <div id="camps"><p class="muted small">Campgrounds load after the route is planned.</p></div>
+  </section>
+
+  <section class="card" id="rest-sec">
+    <h2>Rest areas and pull-through stops</h2>
+    <div class="grid two">
+      <div><label for="rest-hours">Rest spacing assumption (hours)</label><input id="rest-hours" inputmode="decimal" value="2"></div>
+    </div>
+    <p class="note">Rest spacing is an editable towing assumption, not a required stop interval. Pull-through access is shown only when OpenStreetMap tags it.</p>
+    <div id="rests"></div>
+  </section>
+</div>
+<script>
+(function(){
+'use strict';
+var state={
+  from:'Omaha, NE', to:'Estes Park, CO', via:[],
+  maxMiles:300, maxHours:6, cruise:65,
+  rigLength:'40', combinedLength:'', rigHeight:'',
+  restHours:2, ridbKey:'', filters:{},
+  route:null, camps:[], rests:[], overnights:{}, days:[]
+};
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function num(v){ if(v===''||v==null) return null; var n=Number(v); return isFinite(n)?n:null; }
+function shared(){ try{ return JSON.parse(localStorage.getItem('rv-shared-settings')||'{}')||{}; }catch(e){ return {}; } }
+function saveShared(){
+  try{
+    localStorage.setItem('rv-shared-settings', JSON.stringify({
+      vehicle:'rv', mpgRv:shared().mpgRv||9, cruiseRv:state.cruise,
+      rigLength:state.rigLength||'40', combinedLength:state.combinedLength||'', rigHeight:state.rigHeight||''
+    }));
+  }catch(e){}
+}
+function readForm(){
+  state.from=$('from-addr').value.trim()||'Omaha, NE';
+  state.to=$('to-addr').value.trim()||'Estes Park, CO';
+  state.via=$('via-addr').value.split(';').map(function(s){ return s.trim(); }).filter(Boolean);
+  state.maxMiles=num($('max-miles').value)||300;
+  state.maxHours=num($('max-hours').value)||6;
+  state.cruise=num($('cruise').value)||65;
+  state.rigLength=$('rig-length').value.trim()||'40';
+  state.combinedLength=$('combined-length').value.trim();
+  state.rigHeight=$('rig-height').value.trim();
+  state.restHours=num($('rest-hours').value)||2;
+  state.ridbKey=$('ridb-key').value.trim();
+  state.filters={};
+  document.querySelectorAll('[data-filter]').forEach(function(el){ state.filters[el.getAttribute('data-filter')]=!!el.checked; });
+}
+function persist(){
+  readForm();
+  saveShared();
+  try{ localStorage.setItem('rv-planner-trip', JSON.stringify({from:state.from,to:state.to,via:state.via,maxMiles:state.maxMiles,maxHours:state.maxHours,cruise:state.cruise,rigLength:state.rigLength,combinedLength:state.combinedLength,rigHeight:state.rigHeight,restHours:state.restHours,overnights:state.overnights,filters:state.filters})); }catch(e){}
+  try{ if(state.ridbKey) localStorage.setItem('rv-ridb-key', state.ridbKey); }catch(e){}
+  var q=new URLSearchParams();
+  q.set('from', state.from); q.set('to', state.to);
+  if(state.via.length) q.set('via', state.via.join(';'));
+  q.set('maxMiles', String(state.maxMiles));
+  q.set('maxHours', String(state.maxHours));
+  q.set('rig', state.rigLength);
+  history.replaceState(null,'', location.pathname+'?'+q.toString());
+  $('back-roadtrip').href='../roadtrip/?from='+encodeURIComponent(state.from)+'&to='+encodeURIComponent(state.to)+'&vehicle=rv';
+}
+function getJSON(url, headers){
+  return fetch(url, headers?{headers:headers}:undefined).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  });
+}
+function geocode(q){
+  return getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q='+encodeURIComponent(q)).then(function(rows){
+    if(rows && rows[0]) return {name:q, lat:+rows[0].lat, lon:+rows[0].lon, label:rows[0].display_name};
+    return getJSON('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&countryCode=US&count=1&language=en&format=json').then(function(j){
+      var r=j && j.results && j.results[0];
+      if(!r) throw new Error('No match for '+q);
+      return {name:q, lat:r.latitude, lon:r.longitude, label:r.name};
+    });
+  });
+}
+function milesBetween(a,b,c,d){
+  var R=3958.8, p1=a*Math.PI/180, p2=c*Math.PI/180, dp=(c-a)*Math.PI/180, dl=(d-b)*Math.PI/180;
+  var x=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+  return 2*R*Math.asin(Math.min(1, Math.sqrt(x)));
+}
+function routeTrip(points){
+  var path=points.map(function(p){ return p.lon+','+p.lat; }).join(';');
+  return getJSON('https://router.project-osrm.org/route/v1/driving/'+path+'?overview=full&geometries=geojson').then(function(j){
+    if(!j || !j.routes || !j.routes[0]) throw new Error('No driving route found');
+    var r=j.routes[0];
+    return {miles:r.distance/1609.344, coords:r.geometry.coordinates||[], points:points};
+  });
+}
+function pointAtMile(coords, target){
+  var walked=0;
+  for(var i=1;i<coords.length;i++){
+    var a=coords[i-1], b=coords[i];
+    var seg=milesBetween(a[1], a[0], b[1], b[0]);
+    if(walked+seg>=target){
+      var t=seg? (target-walked)/seg : 0;
+      return {lat:a[1]+(b[1]-a[1])*t, lon:a[0]+(b[0]-a[0])*t, miles:target};
+    }
+    walked+=seg;
+  }
+  var last=coords[coords.length-1];
+  return {lat:last[1], lon:last[0], miles:walked};
+}
+function splitDays(route){
+  var dayMiles=Math.min(state.maxMiles, state.maxHours*state.cruise);
+  var days=[];
+  var start=0;
+  var n=1;
+  while(start < route.miles-1){
+    var end=Math.min(route.miles, start+dayMiles);
+    var overnight=end < route.miles-1;
+    days.push({
+      n:n,
+      startMiles:start,
+      endMiles:end,
+      miles:end-start,
+      hours:(end-start)/state.cruise,
+      overnight:overnight,
+      point:pointAtMile(route.coords, end)
+    });
+    start=end;
+    n++;
+    if(n>12) break;
+  }
+  return days;
+}
+function overpass(q){
+  var body='data='+encodeURIComponent(q);
+  var endpoints=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter'];
+  function tryOne(i){
+    if(i>=endpoints.length) return Promise.reject(new Error('OpenStreetMap lookup failed'));
+    return fetch(endpoints[i], {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .catch(function(){
+        return new Promise(function(res){ setTimeout(res, 1500); }).then(function(){
+          return fetch(endpoints[i], {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
+            .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+            .catch(function(){ return tryOne(i+1); });
+        });
+      });
+  }
+  return tryOne(0);
+}
+function bboxAround(lat, lon, miles){
+  var dlat=miles/69, dlon=miles/(69*Math.cos(lat*Math.PI/180));
+  return (lat-dlat)+','+(lon-dlon)+','+(lat+dlat)+','+(lon+dlon);
+}
+function tagYes(v){ return v==='yes' || v==='true' || v==='1'; }
+function known(v){ return v==null || v==='' ? 'Unknown' : v; }
+function osmCamp(el, near){
+  var t=el.tags||{};
+  var lat=el.lat || (el.center && el.center.lat);
+  var lon=el.lon || (el.center && el.center.lon);
+  if(!isFinite(lat) || !isFinite(lon)) return null;
+  var access=t.access||t.motor_vehicle||'';
+  var owner='Unknown';
+  if(/private|customers/.test(access) || /llc|inc|resort|rv park/i.test(t.operator||t.name||'')) owner='Private';
+  if(/yes|permissive|designated/.test(access) && /state|county|city|forest|park service|corps|blm|national/i.test((t.operator||'')+' '+(t.owner||''))) owner='Public';
+  if(t.operator && /state|county|city|forest service|national park|corps of engineers|blm/i.test(t.operator)) owner='Public';
+  return {
+    id:'osm-'+(el.type||'n')+'-'+el.id,
+    source:'OpenStreetMap',
+    name:(t.name && !/^\d+$/.test(t.name)) ? t.name : 'Unnamed campground',
+    lat:lat, lon:lon,
+    near:near,
+    length:t.maxlength||t['maxlength:physical']||'',
+    pull:t.pull_through || t['caravan:pull_through'] || '',
+    amp30:t['power_supply:30'] || '',
+    amp50:t['power_supply:50'] || '',
+    power:t.power_supply||'',
+    water:t.drinking_water || t.water || '',
+    sewer:t.sanitary_dump_station || t.sewer || '',
+    dump:t.sanitary_dump_station || '',
+    bigrig:t.hgv || t.caravans || '',
+    owner:owner,
+    hours:t.opening_hours || t.seasonal || '',
+    website:t.website||'',
+    notes:[]
+  };
+}
+function lengthCheck(camp){
+  var need=num(state.combinedLength) || num(state.rigLength);
+  var raw=String(camp.length||'').replace(/[^\d.]/g,'');
+  var have=raw?num(raw):null;
+  if(need==null) return 'Unknown';
+  if(have==null) return 'Unknown';
+  return have>=need ? 'Fits' : 'Too short';
+}
+function fieldState(value, wantYes){
+  if(value==null || value==='') return 'Unknown';
+  if(wantYes) return tagYes(value) || /^(30|50|yes)$/i.test(value) ? 'Yes' : 'No';
+  return String(value);
+}
+function campPasses(camp){
+  var f=state.filters;
+  function gate(on, status){
+    if(!on) return true;
+    return status==='Yes' || status==='Fits' || status==='Public' || status==='Private';
+  }
+  if(f.length && lengthCheck(camp)!=='Fits') return false;
+  if(f.pull && fieldState(camp.pull, true)!=='Yes') return false;
+  if(f.amp30 && !(fieldState(camp.amp30, true)==='Yes' || camp.power==='30' || /30/.test(camp.power||''))) return false;
+  if(f.amp50 && !(fieldState(camp.amp50, true)==='Yes' || camp.power==='50' || /50/.test(camp.power||''))) return false;
+  if(f.water && fieldState(camp.water, true)!=='Yes') return false;
+  if(f.sewer && fieldState(camp.sewer, true)!=='Yes') return false;
+  if(f.dump && fieldState(camp.dump, true)!=='Yes') return false;
+  if(f.bigrig && !(tagYes(camp.bigrig) || camp.bigrig==='designated')) return false;
+  if(f.public && camp.owner!=='Public') return false;
+  if(f.private && camp.owner!=='Private') return false;
+  return true;
+}
+function campUnknownForFilters(camp){
+  var f=state.filters;
+  if(f.length && lengthCheck(camp)==='Unknown') return true;
+  if(f.pull && fieldState(camp.pull, true)==='Unknown') return true;
+  if((f.amp30 || f.amp50) && !camp.power && !camp.amp30 && !camp.amp50) return true;
+  if(f.water && fieldState(camp.water, true)==='Unknown') return true;
+  if(f.sewer && fieldState(camp.sewer, true)==='Unknown') return true;
+  if(f.dump && fieldState(camp.dump, true)==='Unknown') return true;
+  if(f.bigrig && !camp.bigrig) return true;
+  if((f.public || f.private) && camp.owner==='Unknown') return true;
+  return false;
+}
+function accessNotes(camp, hazards){
+  var notes=[];
+  var near=(hazards||[]).filter(function(h){ return milesBetween(camp.lat, camp.lon, h.lat, h.lon)<=2; });
+  var clear=near.filter(function(h){ return h.kind==='clearance'; });
+  var grade=near.filter(function(h){ return h.kind==='grade'; });
+  if(!clear.length) notes.push('Low clearance nearby: Unknown');
+  else clear.slice(0,2).forEach(function(h){
+    var warn=state.rigHeight && h.feet && num(state.rigHeight)>=h.feet;
+    notes.push('Low clearance '+h.feet.toFixed(1)+' ft within 2 miles'+(warn?'. Entered rig height is at or above this.':state.rigHeight?'':' Enter rig height to compare.'));
+  });
+  if(!grade.length) notes.push('Steep approach: Unknown');
+  else notes.push('Mapped grade '+grade[0].pct+'% within 2 miles');
+  notes.push(camp.hours ? 'Season or hours: '+camp.hours : 'Seasonal closure: Unknown');
+  notes.push('Narrow approach: Unknown unless a width or access tag is present');
+  return notes;
+}
+function renderCamps(){
+  var box=$('camps');
+  if(!state.camps.length){ box.innerHTML='<p class="muted small">No campgrounds loaded yet.</p>'; return; }
+  function rank(a,b){
+    var an=a.name && a.name!=='Unnamed campground' ? 0 : 1;
+    var bn=b.name && b.name!=='Unnamed campground' ? 0 : 1;
+    if(an!==bn) return an-bn;
+    var ak=Object.keys(a).filter(function(k){ return a[k] && a[k]!=='Unknown'; }).length;
+    var bk=Object.keys(b).filter(function(k){ return b[k] && b[k]!=='Unknown'; }).length;
+    return bk-ak;
+  }
+  var matched=state.camps.filter(campPasses).sort(rank);
+  var unknown=state.camps.filter(function(c){ return !campPasses(c) && campUnknownForFilters(c); }).sort(rank);
+  function card(c){
+    return '<div class="camp"><b>'+esc(c.name)+'</b><div class="meta">'+esc(c.source)+' · '+esc(c.near)+' · '+esc(c.owner)+'</div>'+
+      '<div class="meta">Length '+esc(known(c.length))+' · fit '+esc(lengthCheck(c))+' · pull-through '+esc(known(c.pull||''))+'</div>'+
+      '<div class="meta">Power '+esc(known(c.power||c.amp30||c.amp50))+' · water '+esc(known(c.water))+' · sewer '+esc(known(c.sewer))+' · dump '+esc(known(c.dump))+' · big-rig '+esc(known(c.bigrig))+'</div>'+
+      '<div class="meta">'+c.notes.map(esc).join(' · ')+'</div>'+
+      (c.website?'<div class="meta"><a href="'+esc(c.website)+'" target="_blank" rel="noopener noreferrer">Website</a></div>':'')+
+      '</div>';
+  }
+  box.innerHTML='<p class="small muted">'+matched.length+' campground'+(matched.length===1?'':'s')+' match the checked filters. '+unknown.length+' more have unknown fields for those filters.</p>'+
+    matched.slice(0,12).map(card).join('')+
+    (unknown.length?'<p class="lbl" style="margin-top:12px">Unknown for the checked filters</p>'+unknown.slice(0,8).map(card).join(''):'')+
+    '<p class="note">OpenStreetMap camp tags are often incomplete. RIDB campsite attributes load only when a key is saved. Missing data is labeled Unknown.</p>';
+}
+function renderItinerary(){
+  var box=$('itinerary');
+  if(!state.days.length){ box.innerHTML='<p class="muted small">Plan the trip to split the drive and pick an overnight for each night.</p>'; return; }
+  box.innerHTML=state.days.map(function(day){
+    var html='<div class="day"><b>Day '+day.n+'</b><div class="meta">'+Math.round(day.miles)+' mi · about '+day.hours.toFixed(1)+' hours at the '+esc(state.cruise)+' mph towing assumption</div>';
+    if(!day.overnight) html+='<div class="meta">Arrive at the destination.</div>';
+    else{
+      var picks=state.camps.filter(function(c){ return c.day===day.n; }).sort(function(a,b){
+        var an=a.name!=='Unnamed campground'?0:1, bn=b.name!=='Unnamed campground'?0:1;
+        return an-bn;
+      }).slice(0,6);
+      html+='<label for="night-'+day.n+'" style="margin-top:8px">Overnight pick</label><select id="night-'+day.n+'" data-night="'+day.n+'"><option value="">Choose a campground</option>'+
+        picks.map(function(c){ return '<option value="'+esc(c.id)+'"'+(state.overnights[day.n]===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>';
+      if(!picks.length) html+='<div class="meta">No campground was found near this day-end point. That is a data gap, not proof that none exist. If the OpenStreetMap lookup failed, plan the trip again.</div>';
+    }
+    return html+'</div>';
+  }).join('')+'<p class="note">Day length uses the lower of the max-mile assumption and max hours times the towing cruise assumption. Drive hours come from route miles divided by that cruise assumption, not from a live traffic ETA.</p>';
+}
+function renderRests(){
+  var box=$('rests');
+  if(!state.route){ box.innerHTML=''; return; }
+  var spacing=state.restHours*state.cruise;
+  var picks=[];
+  var next=spacing;
+  state.rests.forEach(function(r){
+    if(r.miles>=next-40 && r.miles<=next+40){ picks.push(r); next+=spacing; }
+  });
+  if(!picks.length) picks=state.rests.slice(0,6);
+  box.innerHTML=(picks.length?picks.map(function(r){
+    return '<div class="camp"><b>'+esc(r.name)+'</b><div class="meta">About mile '+Math.round(r.miles)+' · '+r.off.toFixed(1)+' mi off the route · pull-through '+esc(r.pull)+'</div></div>';
+  }).join(''):'<p class="muted small">No OpenStreetMap rest area was found along this route.</p>')+
+    '<p class="note">Suggested spacing uses the '+esc(state.restHours)+' hour rest assumption and the '+esc(state.cruise)+' mph cruise assumption.</p>';
+}
+function loadRidb(lat, lon, label){
+  if(!state.ridbKey) return Promise.resolve([]);
+  var url='https://ridb.recreation.gov/api/v1/facilities?limit=10&latitude='+lat+'&longitude='+lon+'&radius=25&activity=CAMPING';
+  return getJSON(url, {apikey:state.ridbKey}).then(function(j){
+    var facilities=(j.RECDATA||[]).filter(function(f){ return /camp/i.test(f.FacilityTypeDescription||f.FacilityName||''); }).slice(0,4);
+    return Promise.all(facilities.map(function(f){
+      return getJSON('https://ridb.recreation.gov/api/v1/facilities/'+f.FacilityID+'/campsites?limit=50', {apikey:state.ridbKey}).then(function(cs){
+        var sites=cs.RECDATA||[];
+        var lengths=sites.map(function(s){
+          var attr=(s.ATTRIBUTES||[]).filter(function(a){ return /max.*vehicle.*length|vehicle length/i.test(a.AttributeName||''); })[0];
+          return attr?num(attr.AttributeValue):null;
+        }).filter(function(n){ return n!=null; });
+        var pull=sites.some(function(s){ return /pull/i.test(s.CampsiteType||'') || (s.ATTRIBUTES||[]).some(function(a){ return /pull.?through/i.test((a.AttributeName||'')+' '+(a.AttributeValue||'')); }); });
+        var amps=sites.map(function(s){
+          var attr=(s.ATTRIBUTES||[]).filter(function(a){ return /amp/i.test(a.AttributeName||''); })[0];
+          return attr?String(attr.AttributeValue):'';
+        }).filter(Boolean);
+        return {
+          id:'ridb-'+f.FacilityID, source:'Recreation.gov RIDB', name:f.FacilityName||'RIDB campground',
+          lat:+f.FacilityLatitude, lon:+f.FacilityLongitude, near:label,
+          length:lengths.length?String(Math.max.apply(null, lengths)):'',
+          pull:pull?'yes':'',
+          power:amps.join(', '), amp30:'', amp50:'',
+          water:'', sewer:'', dump:'', bigrig:'',
+          owner:'Public', hours:'', website:f.FacilityReservationURL||'', notes:[]
+        };
+      }).catch(function(){
+        return {id:'ridb-'+f.FacilityID, source:'Recreation.gov RIDB', name:f.FacilityName||'RIDB campground', lat:+f.FacilityLatitude, lon:+f.FacilityLongitude, near:label, length:'', pull:'', power:'', water:'', sewer:'', dump:'', bigrig:'', owner:'Public', hours:'', website:'', notes:['Campsite attributes did not load']};
+      });
+    }));
+  }).catch(function(e){
+    $('status').textContent='RIDB campgrounds could not be loaded ('+e.message+'). OpenStreetMap results are still shown.';
+    return [];
+  });
+}
+function planTrip(){
+  persist();
+  $('status').textContent='Looking up the route…';
+  $('plan-trip').disabled=true;
+  var names=[state.from].concat(state.via).concat([state.to]);
+  var chain=Promise.resolve([]);
+  names.forEach(function(name){
+    chain=chain.then(function(points){
+      return geocode(name).then(function(geo){ points.push(geo); return points; });
+    });
+  });
+  chain.then(function(points){ return routeTrip(points); }).then(function(route){
+    state.route=route;
+    state.days=splitDays(route);
+    var searches=state.days.filter(function(d){ return d.overnight; }).map(function(d){
+      return {lat:d.point.lat, lon:d.point.lon, label:'Near day '+d.n+' overnight', day:d.n, radius:20};
+    });
+    var dest=route.points[route.points.length-1];
+    searches.push({lat:dest.lat, lon:dest.lon, label:'Around destination', day:0, radius:25});
+    var camps=[];
+    var hazards=[];
+    var rests=[];
+    var seq=Promise.resolve();
+    searches.forEach(function(area){
+      seq=seq.then(function(){
+        var bbox=bboxAround(area.lat, area.lon, area.radius);
+        var q='[out:json][timeout:25];(node["tourism"~"camp_site|caravan_site"]('+bbox+');way["tourism"~"camp_site|caravan_site"]('+bbox+');node["amenity"="sanitary_dump_station"]('+bbox+');way["maxheight"]('+bbox+');way["highway"]["incline"]('+bbox+'););out center tags;';
+        return overpass(q).catch(function(){
+          area.failed=true;
+          return {elements:[]};
+        }).then(function(j){
+          if(!(j.elements||[]).length) area.failed=true;
+          (j.elements||[]).forEach(function(el){
+            var t=el.tags||{};
+            var lat=el.lat || (el.center && el.center.lat);
+            var lon=el.lon || (el.center && el.center.lon);
+            if(t.tourism==='camp_site' || t.tourism==='caravan_site'){
+              var camp=osmCamp(el, area.label);
+              if(camp){ camp.day=area.day; camps.push(camp); }
+            }else if(t.maxheight && isFinite(lat)){
+              var feet=num(String(t.maxheight).replace(/[^\d.]/g,''));
+              if(feet!=null && feet<20) hazards.push({kind:'clearance', lat:lat, lon:lon, feet:feet});
+            }else if(t.incline && isFinite(lat)){
+              var m=String(t.incline).match(/(\d+(?:\.\d+)?)\s*%/);
+              if(m && +m[1]>=6) hazards.push({kind:'grade', lat:lat, lon:lon, pct:+m[1]});
+            }
+          });
+        }).then(function(){ return loadRidb(area.lat, area.lon, area.label); }).then(function(rows){
+          rows.forEach(function(c){ c.day=area.day; camps.push(c); });
+        });
+      });
+    });
+    return seq.then(function(){
+      var rb=bboxAround(route.points[0].lat, route.points[0].lon, 8);
+      var lats=route.coords.map(function(c){ return c[1]; });
+      var lons=route.coords.map(function(c){ return c[0]; });
+      var bbox=(Math.min.apply(null,lats)-0.2)+','+(Math.min.apply(null,lons)-0.2)+','+(Math.max.apply(null,lats)+0.2)+','+(Math.max.apply(null,lons)+0.2);
+      return overpass('[out:json][timeout:25];(node["highway"="rest_area"]('+bbox+');way["highway"="rest_area"]('+bbox+'););out center tags;').then(function(j){
+        (j.elements||[]).forEach(function(el){
+          var lat=el.lat || (el.center && el.center.lat);
+          var lon=el.lon || (el.center && el.center.lon);
+          if(!isFinite(lat)) return;
+          var best=null;
+          route.coords.forEach(function(c, idx){
+            var d=milesBetween(lat, lon, c[1], c[0]);
+            if(!best || d<best.off) best={off:d, idx:idx};
+          });
+          if(!best || best.off>4) return;
+          rests.push({name:(el.tags&&el.tags.name)||'Rest area', miles:route.miles*(best.idx/Math.max(route.coords.length-1,1)), off:best.off, pull:(el.tags&&el.tags.hgv==='yes')?'Tagged for HGV':'Unknown'});
+        });
+      }).catch(function(){ rests=[]; });
+    }).then(function(){
+      camps.forEach(function(c){ c.notes=accessNotes(c, hazards); });
+      state.camps=camps;
+      state.rests=rests;
+      renderItinerary();
+      renderCamps();
+      renderRests();
+      var ridbNote=state.ridbKey?' RIDB results are included.':' RIDB was not queried because no API key is saved.';
+      var campNote=camps.length?'':' Campground lookup did not return places.';
+      $('status').textContent='Planned '+Math.round(route.miles)+' miles over '+state.days.length+' driving day'+(state.days.length===1?'':'s')+'.'+ridbNote+campNote;
+      persist();
+    });
+  }).catch(function(e){
+    $('status').innerHTML='<span class="err">'+esc(e.message||e)+'</span>';
+  }).then(function(){ $('plan-trip').disabled=false; });
+}
+function boot(){
+  var params=new URLSearchParams(location.search);
+  var stored={};
+  try{ stored=JSON.parse(localStorage.getItem('rv-planner-trip')||'{}')||{}; }catch(e){}
+  var sh=shared();
+  $('from-addr').value=params.get('from')||stored.from||'Omaha, NE';
+  $('to-addr').value=params.get('to')||stored.to||'Estes Park, CO';
+  $('via-addr').value=params.get('via')||(stored.via||[]).join('; ');
+  $('max-miles').value=params.get('maxMiles')||stored.maxMiles||300;
+  $('max-hours').value=params.get('maxHours')||stored.maxHours||6;
+  $('cruise').value=sh.cruiseRv||stored.cruise||65;
+  $('rig-length').value=params.get('rig')||sh.rigLength||stored.rigLength||'40';
+  $('combined-length').value=sh.combinedLength||stored.combinedLength||'';
+  $('rig-height').value=sh.rigHeight||stored.rigHeight||'';
+  $('rest-hours').value=stored.restHours||2;
+  try{ $('ridb-key').value=localStorage.getItem('rv-ridb-key')||''; }catch(e){}
+  state.overnights=stored.overnights||{};
+  if(stored.filters){
+    Object.keys(stored.filters).forEach(function(k){
+      var el=document.querySelector('[data-filter="'+k+'"]');
+      if(el) el.checked=!!stored.filters[k];
+    });
+  }
+  persist();
+  if(params.get('from') || params.get('to') || !stored.from) planTrip();
+}
+$('plan-trip').addEventListener('click', planTrip);
+$('copy-trip').addEventListener('click', function(){
+  persist();
+  var url=location.href;
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ $('copy-status').hidden=false; });
+  else $('copy-status').hidden=false;
+});
+$('filters').addEventListener('change', function(){ readForm(); persist(); renderCamps(); });
+$('itinerary').addEventListener('change', function(e){
+  if(!e.target || !e.target.getAttribute('data-night')) return;
+  state.overnights[e.target.getAttribute('data-night')]=e.target.value;
+  persist();
+});
+$('rest-hours').addEventListener('change', function(){ readForm(); persist(); renderRests(); });
+boot();
+})();
+</script>
+</body>
+</html>
