@@ -44,6 +44,8 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
 .ok{color:var(--ok)}
 .bad{color:var(--bad)}
 .pillrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.star{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--gold);border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-top:8px}
+.star[aria-pressed="true"]{background:#3a3014}
 </style>
 </head>
 <body>
@@ -107,6 +109,21 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
     <p class="note">RIDB needs a free API key from <a href="https://ridb.recreation.gov/" target="_blank" rel="noopener noreferrer">ridb.recreation.gov</a>. Without a key, federal campsite length, pull-through, and hookup attributes are not loaded. The key stays on this device.</p>
   </section>
 
+  <section class="card" id="favorites-sec">
+    <h2>Favorites</h2>
+    <div id="favorites"><p class="muted small">Favorites load with the trip.</p></div>
+    <p class="note">Favorites stay on this device and in the trip URL. The list starts with the West Omaha / NE Lincoln KOA Holiday, the KOA matched to “Omaha West.”</p>
+  </section>
+
+  <section class="card" id="koa-sec">
+    <h2>KOA campgrounds</h2>
+    <div class="grid two">
+      <div><label for="koa-near">Near-route distance assumption (miles)</label><input id="koa-near" inputmode="decimal" value="25"></div>
+    </div>
+    <p class="note">KOA locations come from OpenStreetMap brand or name tags and from KOA’s public campground pages. koa.com blocks browser requests, so published KOA details are the facts confirmed from those pages. Missing pull-through, max length, or 50 amp details are marked Unknown.</p>
+    <div id="koas"><p class="muted small">KOA locations load after the route is planned.</p></div>
+  </section>
+
   <section class="card" id="itinerary-sec">
     <h2>Driving days and overnights</h2>
     <div id="itinerary"><p class="muted small">Plan the trip to split the drive and pick an overnight for each night.</p></div>
@@ -135,9 +152,26 @@ var state={
   from:'Omaha, NE', to:'Estes Park, CO', via:[],
   maxMiles:300, maxHours:6, cruise:65,
   rigLength:'40', combinedLength:'', rigHeight:'',
-  restHours:2, ridbKey:'', filters:{},
-  route:null, camps:[], rests:[], overnights:{}, days:[]
+  restHours:2, ridbKey:'', filters:{}, koaNear:25,
+  route:null, camps:[], rests:[], koas:[], favorites:[], overnights:{}, days:[]
 };
+var OMAHA_KOA={
+  id:'koa-west-omaha',
+  name:'West Omaha / NE Lincoln KOA Holiday',
+  address:'14601 Highway 6, Gretna, NE 68028',
+  url:'https://koa.com/campgrounds/west-omaha/',
+  lat:41.095075, lon:-96.264106,
+  pull:'yes', length:'80', amp50:'yes',
+  source:'koa.com'
+};
+var KOA_PAGES=[
+  OMAHA_KOA,
+  {id:'koa-lincoln-west', name:'Seward / Lincoln West KOA Holiday', address:'923 280th Rd, Seward, NE 68434', url:'https://koa.com/campgrounds/lincoln-west/', lat:40.81753, lon:-97.10242, pull:'yes', length:'85', amp50:'yes', source:'koa.com'},
+  {id:'koa-grand-island', name:'Grand Island KOA Journey', address:'904 South B Road, Doniphan, NE 68832', url:'https://koa.com/campgrounds/grand-island/', query:'Grand Island KOA Journey, Doniphan, NE', pull:'yes', length:'85', amp50:'yes', source:'koa.com'},
+  {id:'koa-ogallala-i80', name:'Ogallala / I-80 KOA Journey', address:'221 Road East 85, Ogallala, NE 69153', url:'https://koa.com/campgrounds/ogallala/', lat:41.1133298, lon:-101.7084, pull:'yes', length:'75', amp50:'yes', source:'koa.com'},
+  {id:'koa-ogallala-tri', name:'Ogallala / Tri Trails KOA Journey', address:'120 Road East 80, Ogallala, NE 69153', url:'https://koa.com/campgrounds/ogallala-tri-trails/', lat:41.1053485, lon:-101.7166172, pull:'yes', length:'80', amp50:'yes', source:'koa.com'},
+  {id:'koa-denver-east', name:'Denver East / Strasburg KOA Holiday', address:'1312 Monroe Street, Strasburg, CO 80136', url:'https://koa.com/campgrounds/denver-east/', lat:39.7351154, lon:-104.3197271, pull:'yes', length:'75', amp50:'yes', source:'koa.com'}
+];
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function num(v){ if(v===''||v==null) return null; var n=Number(v); return isFinite(n)?n:null; }
@@ -162,6 +196,7 @@ function readForm(){
   state.rigHeight=$('rig-height').value.trim();
   if($('rig-height-clearance')) $('rig-height-clearance').value=state.rigHeight;
   state.restHours=num($('rest-hours').value)||2;
+  state.koaNear=num($('koa-near').value)||25;
   state.ridbKey=$('ridb-key').value.trim();
   state.filters={};
   document.querySelectorAll('[data-filter]').forEach(function(el){ state.filters[el.getAttribute('data-filter')]=!!el.checked; });
@@ -170,6 +205,7 @@ function persist(){
   readForm();
   saveShared();
   try{ localStorage.setItem('rv-planner-trip', JSON.stringify({from:state.from,to:state.to,via:state.via,maxMiles:state.maxMiles,maxHours:state.maxHours,cruise:state.cruise,rigLength:state.rigLength,combinedLength:state.combinedLength,rigHeight:state.rigHeight,restHours:state.restHours,overnights:state.overnights,filters:state.filters})); }catch(e){}
+  try{ localStorage.setItem('rv-planner-favorites', JSON.stringify(state.favorites)); }catch(e){}
   try{ if(state.ridbKey) localStorage.setItem('rv-ridb-key', state.ridbKey); }catch(e){}
   var q=new URLSearchParams();
   q.set('from', state.from); q.set('to', state.to);
@@ -177,6 +213,7 @@ function persist(){
   q.set('maxMiles', String(state.maxMiles));
   q.set('maxHours', String(state.maxHours));
   q.set('rig', state.rigLength);
+  if(state.favorites.length) q.set('fav', state.favorites.map(function(f){ return f.id; }).join(','));
   history.replaceState(null,'', location.pathname+'?'+q.toString());
   $('back-roadtrip').href='../roadtrip/?from='+encodeURIComponent(state.from)+'&to='+encodeURIComponent(state.to)+'&vehicle=rv';
 }
@@ -377,11 +414,13 @@ function renderCamps(){
   var matched=state.camps.filter(campPasses).sort(rank);
   var unknown=state.camps.filter(function(c){ return !campPasses(c) && campUnknownForFilters(c); }).sort(rank);
   function card(c){
+    var starred=state.favorites.some(function(f){ return f.id===c.id; });
     return '<div class="camp"><b>'+esc(c.name)+'</b><div class="meta">'+esc(c.source)+' · '+esc(c.near)+' · '+esc(c.owner)+'</div>'+
       '<div class="meta">Length '+esc(known(c.length))+' · fit '+esc(lengthCheck(c))+' · pull-through '+esc(known(c.pull||''))+'</div>'+
       '<div class="meta">Power '+esc(known(c.power||c.amp30||c.amp50))+' · water '+esc(known(c.water))+' · sewer '+esc(known(c.sewer))+' · dump '+esc(known(c.dump))+' · big-rig '+esc(known(c.bigrig))+'</div>'+
       '<div class="meta">'+c.notes.map(esc).join(' · ')+'</div>'+
       (c.website?'<div class="meta"><a href="'+esc(c.website)+'" target="_blank" rel="noopener noreferrer">Website</a></div>':'')+
+      '<button type="button" class="star" data-star="'+esc(c.id)+'" aria-pressed="'+(starred?'true':'false')+'">'+(starred?'Starred':'Star favorite')+'</button>'+
       '</div>';
   }
   box.innerHTML='<p class="small muted">'+matched.length+' campground'+(matched.length===1?'':'s')+' match the checked filters. '+unknown.length+' more have unknown fields for those filters.</p>'+
@@ -396,10 +435,15 @@ function renderItinerary(){
     var html='<div class="day"><b>Day '+day.n+'</b><div class="meta">'+Math.round(day.miles)+' mi · about '+day.hours.toFixed(1)+' hours at the '+esc(state.cruise)+' mph towing assumption</div>';
     if(!day.overnight) html+='<div class="meta">Arrive at the destination.</div>';
     else{
-      var picks=state.camps.filter(function(c){ return c.day===day.n; }).sort(function(a,b){
+      var favs=nearbyFavorites(day.point);
+      var picks=favs.concat(state.camps.filter(function(c){ return c.day===day.n && !favs.some(function(f){ return f.id===c.id; }); })).sort(function(a,b){
+        var af=favs.some(function(f){ return f.id===a.id; })?0:1;
+        var bf=favs.some(function(f){ return f.id===b.id; })?0:1;
+        if(af!==bf) return af-bf;
         var an=a.name!=='Unnamed campground'?0:1, bn=b.name!=='Unnamed campground'?0:1;
         return an-bn;
-      }).slice(0,6);
+      }).slice(0,8);
+      if(favs.length) html+='<div class="meta">Favorite nearby: '+esc(favs[0].name)+'. Suggested first for this overnight.</div>';
       html+='<label for="night-'+day.n+'" style="margin-top:8px">Overnight pick</label><select id="night-'+day.n+'" data-night="'+day.n+'"><option value="">Choose a campground</option>'+
         picks.map(function(c){ return '<option value="'+esc(c.id)+'"'+(state.overnights[day.n]===c.id?' selected':'')+'>'+esc(c.name)+'</option>'; }).join('')+'</select>';
       if(!picks.length) html+='<div class="meta">No campground was found near this day-end point. That is a data gap, not proof that none exist. If the OpenStreetMap lookup failed, plan the trip again.</div>';
@@ -533,17 +577,143 @@ function planTrip(){
       camps.forEach(function(c){ c.notes=accessNotes(c, hazards); });
       state.camps=camps;
       state.rests=rests;
-      renderItinerary();
-      renderCamps();
-      renderRests();
-      var ridbNote=state.ridbKey?' RIDB results are included.':' RIDB was not queried because no API key is saved.';
-      var campNote=camps.length?'':' Campground lookup did not return places.';
-      $('status').textContent='Planned '+Math.round(route.miles)+' miles over '+state.days.length+' driving day'+(state.days.length===1?'':'s')+'.'+ridbNote+campNote;
-      persist();
+      return loadKoas(route).then(function(){
+        suggestFavoriteOvernights();
+        renderFavorites();
+        renderKoas();
+        renderItinerary();
+        renderCamps();
+        renderRests();
+        var ridbNote=state.ridbKey?' RIDB results are included.':' RIDB was not queried because no API key is saved.';
+        var campNote=camps.length?'':' Campground lookup did not return places.';
+        $('status').textContent='Planned '+Math.round(route.miles)+' miles over '+state.days.length+' driving day'+(state.days.length===1?'':'s')+'.'+ridbNote+campNote;
+        persist();
+      });
     });
   }).catch(function(e){
     $('status').innerHTML='<span class="err">'+esc(e.message||e)+'</span>';
   }).then(function(){ $('plan-trip').disabled=false; });
+}
+function favoriteById(id){
+  var found=state.favorites.filter(function(f){ return f.id===id; })[0];
+  if(found) return found;
+  var page=KOA_PAGES.filter(function(k){ return k.id===id; })[0];
+  if(page) return page;
+  return state.camps.concat(state.koas).filter(function(c){ return c.id===id; })[0]||null;
+}
+function loadFavorites(urlFav){
+  var saved=null;
+  try{ saved=JSON.parse(localStorage.getItem('rv-planner-favorites')||'null'); }catch(e){ saved=null; }
+  var ids=urlFav ? urlFav.split(',').filter(Boolean) : null;
+  if(ids && ids.length){
+    state.favorites=ids.map(favoriteById).filter(Boolean);
+  }else if(saved && saved.length){
+    state.favorites=saved;
+  }else{
+    state.favorites=[OMAHA_KOA];
+  }
+  if(!state.favorites.some(function(f){ return f.id===OMAHA_KOA.id; }) && !saved && !urlFav) state.favorites.unshift(OMAHA_KOA);
+}
+function toggleFavorite(id){
+  var existing=state.favorites.filter(function(f){ return f.id===id; })[0];
+  if(existing) state.favorites=state.favorites.filter(function(f){ return f.id!==id; });
+  else{
+    var item=favoriteById(id) || state.camps.concat(state.koas).filter(function(c){ return c.id===id; })[0];
+    if(item) state.favorites.push({id:item.id, name:item.name, address:item.address||'', url:item.url||item.website||'', lat:item.lat, lon:item.lon, pull:item.pull||'', length:item.length||'', amp50:item.amp50||'', source:item.source||'campground'});
+  }
+  persist();
+  renderFavorites();
+  renderKoas();
+  renderCamps();
+  renderItinerary();
+}
+function nearRoute(lat, lon, route){
+  var best=null;
+  (route.coords||[]).forEach(function(c){
+    var d=milesBetween(lat, lon, c[1], c[0]);
+    if(best==null || d<best) best=d;
+  });
+  return best;
+}
+function koaCard(k){
+  var starred=state.favorites.some(function(f){ return f.id===k.id; });
+  return '<div class="camp"><b>'+esc(k.name)+'</b><div class="meta">'+esc(k.source||'KOA')+(k.address?' · '+esc(k.address):'')+(k.off!=null?' · '+k.off.toFixed(1)+' mi from the route':'')+'</div>'+
+    '<div class="meta">Pull-through '+esc(k.pull? 'Yes':'Unknown')+' · max length '+esc(k.length? k.length+' ft':'Unknown')+' · 50 amp '+esc(k.amp50? 'Yes':'Unknown')+'</div>'+
+    (k.url?'<div class="meta"><a href="'+esc(k.url)+'" target="_blank" rel="noopener noreferrer">koa.com page</a></div>':'<div class="meta">koa.com page Unknown</div>')+
+    '<button type="button" class="star" data-star="'+esc(k.id)+'" aria-pressed="'+(starred?'true':'false')+'">'+(starred?'Starred':'Star favorite')+'</button></div>';
+}
+function renderFavorites(){
+  var box=$('favorites');
+  if(!box) return;
+  if(!state.favorites.length){ box.innerHTML='<p class="muted small">No favorites yet. Star a campground to add one.</p>'; return; }
+  box.innerHTML=state.favorites.map(koaCard).join('');
+}
+function renderKoas(){
+  var box=$('koas');
+  if(!box) return;
+  if(!state.koas.length){ box.innerHTML='<p class="muted small">No KOA location was found within the near-route distance assumption.</p>'; return; }
+  box.innerHTML=state.koas.map(koaCard).join('');
+}
+function nearbyFavorites(point){
+  if(!point) return [];
+  return state.favorites.filter(function(f){
+    return f.lat!=null && f.lon!=null && milesBetween(point.lat, point.lon, f.lat, f.lon)<=state.koaNear;
+  });
+}
+function suggestFavoriteOvernights(){
+  var stops=(state.route && state.route.points ? state.route.points.slice(1) : []);
+  state.days.forEach(function(day){
+    if(!day.overnight || state.overnights[day.n]) return;
+    var point=day.point;
+    var nearStop=stops.some(function(s){ return milesBetween(point.lat, point.lon, s.lat, s.lon)<=state.koaNear; });
+    var favs=nearbyFavorites(point);
+    if(!favs.length && nearStop) favs=nearbyFavorites(stops.filter(function(s){ return milesBetween(point.lat, point.lon, s.lat, s.lon)<=state.koaNear; })[0]);
+    if(favs.length) state.overnights[day.n]=favs[0].id;
+  });
+  var dest=state.route && state.route.points ? state.route.points[state.route.points.length-1] : null;
+  state.destFavorite=dest ? nearbyFavorites(dest)[0]||null : null;
+}
+function loadKoas(route){
+  var found=[];
+  var chain=Promise.resolve();
+  KOA_PAGES.forEach(function(page){
+    chain=chain.then(function(){
+      if(page.lat!=null && page.lon!=null) return page;
+      return geocode(page.query||page.address).then(function(geo){
+        return Object.assign({}, page, {lat:geo.lat, lon:geo.lon});
+      }).catch(function(){ return page; });
+    }).then(function(item){
+      if(item.lat==null) return;
+      var off=nearRoute(item.lat, item.lon, route);
+      if(off!=null && off<=state.koaNear) found.push(Object.assign({}, item, {off:off, source:'koa.com'}));
+    });
+  });
+  return chain.then(function(){
+    var lats=route.coords.map(function(c){ return c[1]; });
+    var lons=route.coords.map(function(c){ return c[0]; });
+    var bbox=(Math.min.apply(null,lats)-0.3)+','+(Math.min.apply(null,lons)-0.3)+','+(Math.max.apply(null,lats)+0.3)+','+(Math.max.apply(null,lons)+0.3);
+    return overpass('[out:json][timeout:25];(node["brand"="KOA"]('+bbox+');way["brand"="KOA"]('+bbox+');node["tourism"~"camp_site|caravan_site"]["name"~"KOA",i]('+bbox+');way["tourism"~"camp_site|caravan_site"]["name"~"KOA",i]('+bbox+'););out center tags;').then(function(j){
+      (j.elements||[]).forEach(function(el){
+        var t=el.tags||{};
+        var lat=el.lat || (el.center && el.center.lat);
+        var lon=el.lon || (el.center && el.center.lon);
+        if(!isFinite(lat)) return;
+        var off=nearRoute(lat, lon, route);
+        if(off==null || off>state.koaNear) return;
+        var site=t.website||t['contact:website']||'';
+        if(site && site.indexOf('koa.com')<0) site='';
+        var dup=found.some(function(k){ return milesBetween(k.lat, k.lon, lat, lon)<1.5; });
+        if(dup) return;
+        found.push({
+          id:'osm-koa-'+el.id, name:t.name||'KOA', address:[t['addr:housenumber'], t['addr:street'], t['addr:city']].filter(Boolean).join(' '),
+          url:site, lat:lat, lon:lon, off:off, source:'OpenStreetMap',
+          pull:t.pull_through||'', length:t.maxlength||'', amp50:(t.power_supply==='50'||t['power_supply:50']==='yes')?'yes':''
+        });
+      });
+    }).catch(function(){});
+  }).then(function(){
+    state.koas=found.sort(function(a,b){ return (a.off||0)-(b.off||0); });
+  });
 }
 function boot(){
   var params=new URLSearchParams(location.search);
@@ -570,7 +740,9 @@ function boot(){
       if(el) el.checked=!!stored.filters[k];
     });
   }
+  loadFavorites(params.get('fav'));
   persist();
+  renderFavorites();
   if(params.get('from') || params.get('to') || !stored.from) planTrip();
 }
 $('plan-trip').addEventListener('click', planTrip);
@@ -587,6 +759,12 @@ $('itinerary').addEventListener('change', function(e){
   persist();
 });
 $('rest-hours').addEventListener('change', function(){ readForm(); persist(); renderRests(); });
+$('koa-near').addEventListener('change', function(){ readForm(); persist(); if(state.route) planTrip(); });
+document.addEventListener('click', function(e){
+  var btn=e.target.closest('[data-star]');
+  if(!btn) return;
+  toggleFavorite(btn.getAttribute('data-star'));
+});
 $('rig-height').addEventListener('change', function(){
   if($('rig-height-clearance')) $('rig-height-clearance').value=this.value;
 });
