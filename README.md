@@ -94,11 +94,13 @@ The incident map and list share filters that apply to both:
 - The count line reads **N of M shown** when any of those filters is active. **Reset filters** clears type, route, search, and time (not the mountain/statewide or road-weather toggles).
 - Choices are stored in `localStorage` (`ski-inc-filters`) and in URL query params (`inc_scope`, `inc_types`, `inc_route`, `inc_q`, `inc_hours`, `inc_rwis`). The URL wins over storage. Default values are omitted from the URL.
 
-## Omaha to Parker road trip (separate page)
+## roadtrip (separate page)
 
-Each page has the same top links for Weather, Ski, and Road Trip.
+Each page has the same top links for Weather, Ski, and roadtrip.
 
-`roadtrip.html` is a standalone live trip page. The default trip is Omaha, NE to Parker, CO via I-80 W, I-76 W, and E-470 S, planned around a 2020 Silverado and Oscar's gas and potty stops. Trip details live in a `TRIPS` config object in the page, so another trip can be added later and opened with `roadtrip.html?trip=id`.
+The roadtrip page lives at `roadtrip/index.html` and is served at `/roadtrip/`. `roadtrip.html` redirects there and keeps the query string, so older shared links such as `roadtrip.html?from=Omaha,%20NE&to=Parker,%20CO&stops=2` still open the planner. The default trip is Omaha, NE to Parker, CO via I-80 W, I-76 W, and E-470 S. Trip details live in a `TRIPS` config object in the page, so another trip can be added later and opened with `roadtrip/?trip=id`.
+
+The planner vehicle choices are GMC Sierra, GMC Yukon, and Pulling with RV. Sierra and Yukon share the normal cruise assumption. Pulling with RV uses a slower editable cruise assumption for drive time and ETAs, and shows a high-profile / crosswind check from the live route gust forecast and highway-sign messages. Those speeds and the gust threshold are labeled assumptions the user can change. The vehicle is saved in `localStorage` and in the `vehicle=` URL param (`sierra`, `yukon`, or `rv`).
 
 The browser fetches live data on load, on Refresh, and every 10 minutes:
 
@@ -110,7 +112,7 @@ The browser fetches live data on load, on Refresh, and every 10 minutes:
 
 If a feed fails, the page says so and keeps the official map links. Checklist ticks and the last departure preset stay in `localStorage`.
 
-The planner defaults to city-level `Omaha, NE` and `Parker, CO`, with 2 stops (`Love's North Platte` and `Love's Brush`). Change the stop count from 1 to 5, or enter other start and end addresses. `?from=<address>&to=<address>&stops=<n>` fills the planner and routes on load. If the start is in the Omaha metro and the end is in the Parker/Denver metro, the curated corridor stops, cameras, and 511/COtrip reports stay on. Other routes get evenly spaced stops with map searches for gas and dog parks. Address lookup uses Nominatim, with Open-Meteo as a fallback, and driving distance uses the public OSRM router.
+The planner defaults to city-level `Omaha, NE` and `Parker, CO`, with 2 stops (`Love's North Platte` and `Love's Brush`). Change the stop count from 1 to 5, or enter other start and end addresses. `?from=<address>&to=<address>&stops=<n>&vehicle=<sierra|yukon|rv>` fills the planner and routes on load. If the start is in the Omaha metro and the end is in the Parker/Denver metro, the curated corridor stops, cameras, and 511/COtrip reports stay on. Other routes get evenly spaced stops with map searches for gas and dog parks. Address lookup uses Nominatim, with Open-Meteo as a fallback, and driving distance uses the public OSRM router.
 
 Food / special stops such as a restaurant, diner, drive-thru, or coffee shop can be added in the planner. On the Omaha–Parker corridor, Runza quick-add chips use stored coordinates. Typed food spots geocode with Nominatim. Food stops are inserted in route order, marked with a Food Stop badge, added to the diagram, maps links, and ETAs at about 25 minutes each, and saved in `localStorage` plus repeatable `via=` URL params. **Copy trip link** copies the current shareable URL.
 
