@@ -78,7 +78,7 @@ input,select{width:100%;font:inherit;color:var(--tx);background:var(--card2);bor
       <div><label for="combined-length">Combined length (ft)</label><input id="combined-length" inputmode="decimal" placeholder="Leave blank if unknown"></div>
       <div><label for="rig-height">Rig height (ft)</label><input id="rig-height" inputmode="decimal" placeholder="Enter measured height"></div>
     </div>
-    <p class="note">The Fuzion 379 is a 2021 fifth-wheel toy hauler. Trailer length starts at 40 ft, an editable planning default. Published listings say 39 ft 6 in. Combined length stays blank until you enter it. Rig height stays blank until you enter a measured height. Max miles, max hours, and cruise speed are editable assumptions. A day ends when either the mile limit or the hour limit is reached.</p>
+    <p class="note">The Fuzion 379 is a 2021 fifth-wheel toy hauler. Trailer length starts at 40 ft, an editable planning default. Published listings say 39 ft 6 in. Combined truck-and-trailer length is longer than the trailer alone. Enter it for road and parking length checks, or leave it blank. If it is blank, those checks use the trailer length and say so. Rig height stays blank until you enter a measured height. Max miles, max hours, and cruise speed are editable assumptions. A day ends when either the mile limit or the hour limit is reached.</p>
     <div class="actions">
       <button type="button" class="btn primary" id="plan-trip">Plan trip</button>
       <button type="button" class="btn" id="copy-trip">Copy trip link</button>
@@ -297,13 +297,17 @@ function osmCamp(el, near){
     notes:[]
   };
 }
+function lengthBasis(){
+  var combined=num(state.combinedLength);
+  if(combined!=null) return {need:combined, label:'combined length'};
+  return {need:num(state.rigLength)||40, label:'trailer length, because combined length is blank'};
+}
 function lengthCheck(camp){
-  var need=num(state.combinedLength) || num(state.rigLength);
+  var basis=lengthBasis();
   var raw=String(camp.length||'').replace(/[^\d.]/g,'');
   var have=raw?num(raw):null;
-  if(need==null) return 'Unknown';
-  if(have==null) return 'Unknown';
-  return have>=need ? 'Fits' : 'Too short';
+  if(have==null) return 'Unknown, checked against '+basis.need+' ft '+basis.label;
+  return (have>=basis.need ? 'Fits' : 'Too short')+', checked against '+basis.need+' ft '+basis.label;
 }
 function fieldState(value, wantYes){
   if(value==null || value==='') return 'Unknown';
@@ -316,7 +320,7 @@ function campPasses(camp){
     if(!on) return true;
     return status==='Yes' || status==='Fits' || status==='Public' || status==='Private';
   }
-  if(f.length && lengthCheck(camp)!=='Fits') return false;
+  if(f.length && lengthCheck(camp).indexOf('Fits')!==0) return false;
   if(f.pull && fieldState(camp.pull, true)!=='Yes') return false;
   if(f.amp30 && !(fieldState(camp.amp30, true)==='Yes' || camp.power==='30' || /30/.test(camp.power||''))) return false;
   if(f.amp50 && !(fieldState(camp.amp50, true)==='Yes' || camp.power==='50' || /50/.test(camp.power||''))) return false;
@@ -330,7 +334,7 @@ function campPasses(camp){
 }
 function campUnknownForFilters(camp){
   var f=state.filters;
-  if(f.length && lengthCheck(camp)==='Unknown') return true;
+  if(f.length && lengthCheck(camp).indexOf('Unknown')===0) return true;
   if(f.pull && fieldState(camp.pull, true)==='Unknown') return true;
   if((f.amp30 || f.amp50) && !camp.power && !camp.amp30 && !camp.amp50) return true;
   if(f.water && fieldState(camp.water, true)==='Unknown') return true;
@@ -411,7 +415,7 @@ function renderRests(){
   });
   if(!picks.length) picks=state.rests.slice(0,6);
   box.innerHTML=(picks.length?picks.map(function(r){
-    return '<div class="camp"><b>'+esc(r.name)+'</b><div class="meta">About mile '+Math.round(r.miles)+' · '+r.off.toFixed(1)+' mi off the route · pull-through '+esc(r.pull)+'</div></div>';
+    return '<div class="camp"><b>'+esc(r.name)+'</b><div class="meta">About mile '+Math.round(r.miles)+' · '+r.off.toFixed(1)+' mi off the route · pull-through '+esc(r.pull)+' · length fit '+esc(lengthCheck(r))+'</div></div>';
   }).join(''):'<p class="muted small">No OpenStreetMap rest area was found along this route.</p>')+
     '<p class="note">Suggested spacing uses the '+esc(state.restHours)+' hour rest assumption and the '+esc(state.cruise)+' mph cruise assumption.</p>';
 }
@@ -518,7 +522,7 @@ function planTrip(){
             if(!best || d<best.off) best={off:d, idx:idx};
           });
           if(!best || best.off>4) return;
-          rests.push({name:(el.tags&&el.tags.name)||'Rest area', miles:route.miles*(best.idx/Math.max(route.coords.length-1,1)), off:best.off, pull:(el.tags&&el.tags.hgv==='yes')?'Tagged for HGV':'Unknown'});
+          rests.push({name:(el.tags&&el.tags.name)||'Rest area', miles:route.miles*(best.idx/Math.max(route.coords.length-1,1)), off:best.off, pull:(el.tags&&el.tags.hgv==='yes')?'Tagged for HGV':'Unknown', length:(el.tags&&(el.tags.maxlength||''))||''});
         });
       }).catch(function(){ rests=[]; });
     }).then(function(){

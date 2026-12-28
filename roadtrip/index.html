@@ -1883,7 +1883,7 @@ function renderVehicleControls(){
     '<p class="mpg-note" style="grid-column:1/-1">Sierra: 13.9 MPG average from Fuelly, 40 owners and about 1.49 million miles. Heavy-duty pickups have no EPA rating. <a href="https://www.fuelly.com/car/gmc/sierra_3500_hd/2021" target="_blank" rel="noopener noreferrer">Fuelly 2021 Sierra 3500 HD</a>. The Sierra is a 6.6L Duramax diesel.</p>'+
     '<p class="mpg-note" style="grid-column:1/-1">Yukon: EPA 14 city / 19 highway / 16 combined MPG for the 2022 AT4 6.2L 4WD. Premium gas is recommended. The picker starts from the 16 combined figure. <a href="https://www.fueleconomy.gov/feg/noframes/44982.shtml" target="_blank" rel="noopener noreferrer">EPA fuel economy</a>.</p>'+
     '<p class="mpg-note" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center"><input id="boat-tow" type="checkbox"'+(state.boatTow?' checked':'')+'> Towing a boat instead of the Fuzion</label></p>'+
-    '<p class="mpg-note" style="grid-column:1/-1">Pulling with RV: Keystone Fuzion 379, a 2021 fifth-wheel toy hauler about 14,000 lb empty and heavier loaded, towed by the 2021 Sierra 3500HD AT4 Duramax. The 40 ft trailer length is an editable planning default. Published listings put the 2021 Fuzion 379 at 39 ft 6 in. Combined length stays blank until you enter it, because the truck adds length. Rig height stays blank until you enter a measured height. Default towing MPG is 9, an editable owner-reported estimate for fifth-wheel towing. Duramax owners towing 15,000 to 16,800 lb campers report about 9 to 10 MPG at 65 mph and about 7.5 to 8 MPG at 70 mph. <a href="https://www.duramaxforum.com/threads/fuel-economy-gmc-sierra-denali-3500hd-towing.1010414/" target="_blank" rel="noopener noreferrer">Duramax Forum towing reports</a>. Boat towing MPG is unknown, so that field stays blank until you enter it. No Yukon towing MPG is assumed.</p>'+
+    '<p class="mpg-note" style="grid-column:1/-1">Pulling with RV: Keystone Fuzion 379, a 2021 fifth-wheel toy hauler about 14,000 lb empty and heavier loaded, towed by the 2021 Sierra 3500HD AT4 Duramax. The 40 ft trailer length is an editable planning default. Published listings put the 2021 Fuzion 379 at 39 ft 6 in. Combined truck-and-trailer length is longer than the trailer alone. Enter it for road and parking length checks, or leave it blank. If it is blank, those checks use the trailer length and say so. Rig height stays blank until you enter a measured height. Default towing MPG is 9, an editable owner-reported estimate for fifth-wheel towing. Duramax owners towing 15,000 to 16,800 lb campers report about 9 to 10 MPG at 65 mph and about 7.5 to 8 MPG at 70 mph. <a href="https://www.duramaxforum.com/threads/fuel-economy-gmc-sierra-denali-3500hd-towing.1010414/" target="_blank" rel="noopener noreferrer">Duramax Forum towing reports</a>. Boat towing MPG is unknown, so that field stays blank until you enter it. No Yukon towing MPG is assumed.</p>'+
     '<p class="small muted" style="grid-column:1/-1;margin:0">MPG, cruise speed, and the gust threshold are editable planning assumptions, not measured results for this trip. Sierra and Yukon share the normal cruise assumption. Pulling with RV uses the slower towing cruise assumption for drive time and ETAs.</p>';
   renderRvWarning();
 }
@@ -2278,6 +2278,15 @@ function renderRigHeight(){
   box.innerHTML='<div><label for="rig-height">Rig height (feet)</label><input id="rig-height" type="text" inputmode="decimal" value="'+esc(state.rigHeight||'')+'" placeholder="Enter measured height"></div>'+
     '<p class="mpg-note">The Fuzion is a tall fifth wheel. Enter the measured rig height before using clearance warnings. No height is assumed. Third-party listings mention about 13 ft 4 in, but that is not a confirmed Keystone spec, so the field stays blank.</p>';
 }
+function lengthFitNote(maxlength){
+  var combined=Number(state.combinedLength);
+  var trailer=Number(state.rigLength||40);
+  var need=isFinite(combined) && state.combinedLength!=='' ? combined : trailer;
+  var basis=isFinite(combined) && state.combinedLength!=='' ? 'combined length' : 'trailer length, because combined length is blank';
+  var have=Number(String(maxlength||'').replace(/[^\d.]/g,''));
+  if(!maxlength || !isFinite(have)) return 'Length fit Unknown. Checked against '+need+' ft '+basis+'.';
+  return (have>=need?'Fits':'Too short')+' a tagged '+have+' ft limit, checked against '+need+' ft '+basis+'.';
+}
 function placeName(tags, fallback){
   tags=tags||{};
   return tags.name||tags.brand||fallback;
@@ -2340,7 +2349,7 @@ function renderCorridorPlaces(){
       var groups=[['camp','Campground or RV parking'],['dump','Dump station'],['propane','Propane']];
       rv.innerHTML=groups.map(function(g){
         var rows=places.filter(function(p){ return p.kind===g[0]; }).slice(0,6);
-        return '<div class="lbl">'+g[1]+'</div>'+(rows.length?rows.map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join(''):'<p class="muted small">No '+g[1].toLowerCase()+' with the expected OpenStreetMap tags was found within 4 miles of the route.</p>');
+        return '<div class="lbl">'+g[1]+'</div>'+(rows.length?rows.map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+(g[0]==='camp'?' · '+esc(lengthFitNote(p.maxlength)):'')+'</div></div>'; }).join(''):'<p class="muted small">No '+g[1].toLowerCase()+' with the expected OpenStreetMap tags was found within 4 miles of the route.</p>');
       }).join('')+'<p class="foot">Missing OpenStreetMap tags are a data gap, not proof that a town has no dump station or propane.</p>';
     }
   }
@@ -2361,7 +2370,7 @@ function renderCorridorPlaces(){
       html+='<div class="lbl">Weigh stations</div>'+(weigh.length?weigh.slice(0,6).map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join(''):'<p class="muted small">No weigh station was found within 4 miles of the route.</p>');
       html+='<p class="foot">Weigh-station rules for private RVs vary by state. This page does not claim that a private RV must or must not stop.</p>';
       var rests=places.filter(function(p){ return p.kind==='rest'; });
-      html+='<div class="lbl">Rest areas</div>'+(rests.length?rests.slice(0,6).map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+'</div></div>'; }).join(''):'<p class="muted small">No rest area was found within 4 miles of the route.</p>');
+      html+='<div class="lbl">Rest areas</div>'+(rests.length?rests.slice(0,6).map(function(p){ return '<div class="ev"><div class="t">'+esc(p.name)+'</div><div class="d">'+esc(p.detail)+' · '+esc(lengthFitNote(p.maxlength))+'</div></div>'; }).join(''):'<p class="muted small">No rest area was found within 4 miles of the route.</p>');
       html+='<p class="foot">Pull-through access is shown only when OpenStreetMap has an hgv or similar tag. Missing tags are labeled as unknown.</p>';
       clear.innerHTML=html;
     }
@@ -2402,14 +2411,14 @@ function loadCorridorPlaces(){
         var road=/^(motorway|trunk|primary|secondary|motorway_link|trunk_link)$/.test(t.highway||'');
         if(road && near.off<=1.2 && pct!=null && pct>=6) out.push({kind:'grade', name:placeName(t, t.ref||t.highway||'Mapped grade'), detail:pct+'% incline. '+detail});
       }else if(t.highway==='escape') out.push({kind:'ramp', name:placeName(t,'Runaway truck ramp'), detail:detail});
-      else if(t.tourism==='camp_site'||t.tourism==='caravan_site') out.push({kind:'camp', name:placeName(t,'Campground'), detail:detail});
+      else if(t.tourism==='camp_site'||t.tourism==='caravan_site') out.push({kind:'camp', name:placeName(t,'Campground'), detail:detail, maxlength:t.maxlength||t['maxlength:physical']||''});
       else if(t.amenity==='sanitary_dump_station') out.push({kind:'dump', name:placeName(t,'Dump station'), detail:detail});
       else if(t['fuel:lpg']==='yes'||t['fuel:propane']==='yes') out.push({kind:'propane', name:placeName(t,'Propane'), detail:detail});
       else if(t.maxheight){
         var ft=heightFeet(t.maxheight);
         out.push({kind:'clearance', name:placeName(t,'Clearance restriction'), feet:ft, detail:(ft?ft.toFixed(1)+' ft tagged. ':'Height tag '+t.maxheight+'. ')+detail});
       }else if(t.amenity==='weighbridge') out.push({kind:'weigh', name:placeName(t,'Weigh station'), detail:detail});
-      else if(t.highway==='rest_area') out.push({kind:'rest', name:placeName(t,'Rest area'), detail:detail+(t.hgv==='yes'?'. HGV / pull-through tag present.':'. Pull-through access not tagged.')});
+      else if(t.highway==='rest_area') out.push({kind:'rest', name:placeName(t,'Rest area'), detail:detail+(t.hgv==='yes'?'. HGV / pull-through tag present.':'. Pull-through access not tagged.'), maxlength:t.maxlength||''});
     });
     state.places=out;
     state.placesLoaded=true;
@@ -3177,6 +3186,7 @@ function readVehicleAssumptions(){
   persistPlan();
   renderPlannerViews();
   renderRvWarning();
+  renderCorridorPlaces();
 }
 $('vehicle-assumptions').addEventListener('change', function(e){
   if(!e.target || !e.target.id) return;
